@@ -1,0 +1,120 @@
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/700.css';
+import './ui/style.css';
+import { Game } from './game/Game';
+import { HEROES } from './game/party';
+import { ITEMS } from './game/items';
+import { assetUrl, loadSurfaceTextures } from './render/assets';
+import { parseDir } from './core/grid';
+import { LEVEL_1 } from './world/levels/level1';
+
+const VERSION = '0.1 · этап 1';
+
+function showFatal(message: string): void {
+  let box = document.getElementById('fatal');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'fatal';
+    document.body.appendChild(box);
+  }
+  box.textContent = `Ошибка: ${message}\nСделай скриншот и пришли мне.`;
+}
+
+window.addEventListener('error', (e) => showFatal(e.message || String(e.error)));
+window.addEventListener('unhandledrejection', (e) => showFatal(String(e.reason?.message ?? e.reason)));
+
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
+async function enterFullscreen(): Promise<void> {
+  const root = document.documentElement;
+  try {
+    if (!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    /* not allowed (iOS Safari) — fine */
+  }
+  try {
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape');
+  } catch {
+    /* orientation lock unsupported — fine */
+  }
+}
+
+async function boot(): Promise<void> {
+  const debug = new URLSearchParams(location.search).has('debug');
+  const app = document.getElementById('app')!;
+  app.innerHTML = `
+    <main class="layout">
+      <section class="view" id="view">
+        <div class="vignette"></div>
+        ${debug ? '<div class="debug no-swipe" id="debug"></div>' : ''}
+      </section>
+      <aside class="panel" id="panel"></aside>
+    </main>
+    <div class="title" id="title">
+      <div class="title-inner">
+        <h1>Levers<br/>Adventure</h1>
+        <p class="subtitle">пре-альфа · ${VERSION}</p>
+        <div class="progress"><i id="progress"></i></div>
+        <button class="btn" id="start" type="button" disabled>Загрузка…</button>
+        <p class="hint">Крестовина или свайпы — ходьба и повороты</p>
+      </div>
+    </div>
+    <div class="rotate"><div>Поверни телефон<br/>горизонтально</div></div>
+  `;
+
+  const bar = document.getElementById('progress')!;
+  const images = [
+    ...HEROES.map((h) => assetUrl(`portraits/${h.portrait}.png`)),
+    ...[...ITEMS.values()].map((d) => assetUrl(`items/${d.icon}.png`)),
+  ];
+  let imagesDone = 0;
+  let texDone = 0;
+  let texTotal = 1;
+  const report = () => {
+    const done = imagesDone + texDone;
+    bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
+  };
+  const [textures] = await Promise.all([
+    loadSurfaceTextures((d, t) => {
+      texDone = d;
+      texTotal = t;
+      report();
+    }),
+    Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
+  ]);
+
+  // Debug: ?at=x,y,dir starts the party elsewhere (only with ?debug).
+  let level = LEVEL_1;
+  const at = new URLSearchParams(location.search).get('at');
+  if (debug && at) {
+    const [x, y, d] = at.split(',');
+    level = { ...LEVEL_1, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
+  }
+
+  const game = new Game(level, textures, {
+    view: document.getElementById('view')!,
+    panel: document.getElementById('panel')!,
+    debug: document.getElementById('debug'),
+  });
+  game.start();
+
+  const startBtn = document.getElementById('start') as HTMLButtonElement;
+  startBtn.disabled = false;
+  startBtn.textContent = 'Начать';
+  startBtn.addEventListener(
+    'click',
+    () => {
+      void enterFullscreen();
+      document.getElementById('title')!.classList.add('hidden');
+    },
+    { once: true },
+  );
+}
+
+boot().catch((e: unknown) => showFatal(e instanceof Error ? e.message : String(e)));
