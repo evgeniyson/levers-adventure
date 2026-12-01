@@ -27,6 +27,22 @@ released under **CC0** (public domain) — no attribution required, but thank yo
 | [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) | yd | CC0 |
 | [I swear I saw it - background track](https://opengameart.org/content/i-swear-i-saw-it-background-track) | yd | CC0 |
 
+## 3D models (monsters)
+
+From [Sketchfab](https://sketchfab.com). CC-BY models require attribution — given here and on the
+in-game «Авторы» screen. Materials were converted and meshes merged for the game (see `scripts/process_models.py`).
+
+| Model | Author | Licence |
+|---|---|---|
+| [Simple Cultist Girl model](https://sketchfab.com/3d-models/simple-cultist-girl-model-bd42a1a61a4241548480ee63cf8edc99) | Tenebrae_Mayhem | CC-BY-4.0 |
+| [Minecraft Rat - blockbench](https://sketchfab.com/3d-models/minecraft-rat-blockbench-51386409da1f417f8c45b46bf8da6e55) | EphemeralDarkness | CC-BY-4.0 |
+| [skeleton warrior](https://sketchfab.com/3d-models/skeleton-warrior-aa225d17845e4d84b582646b7573114f) | 3dMondra | CC-BY-4.0 |
+| [Corrupted Slime](https://sketchfab.com/3d-models/corrupted-slime-6bfe2b6e09bb43768e4e53fe64371d90) | voiding | CC-BY-4.0 |
+| [crystal spider](https://sketchfab.com/3d-models/crystal-spider-698775c9280a44ef952da9160ebcec53) | MicroTeu | Sketchfab Standard |
+| [Succubus Boss](https://sketchfab.com/3d-models/succubus-boss-8c44e0085b3245b3af4c00517af89f8d) | SuccubusInSc | CC-BY-4.0 |
+| [Minecraft Blue Troll](https://sketchfab.com/3d-models/minecraft-blue-troll-e7e5c3201f4841f0ba989120292ac6cb) | Creative Orc | CC-BY-4.0 |
+| [Ripper Zombie (FREE DOWNLOAD)](https://sketchfab.com/3d-models/ripper-zombie-free-download-c5a77a38545543ce9c64eaa534afc23b) | NZFawkes | CC-BY-4.0 |
+
 ## Font
 
-[Tiny5](https://fonts.google.com/specimen/Tiny5) — SIL Open Font License 1.1.
+[Tiny5](https://github.com/Gissio/font_tiny5) — Copyright 2022-2024 The Tiny5 Project Authors, SIL Open Font License 1.1.

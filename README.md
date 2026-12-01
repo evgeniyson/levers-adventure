@@ -13,7 +13,7 @@ npm test           # тесты логики
 npm run build      # сборка в dist/
 ```
 
-Отладка: `?debug=1` показывает FPS и координаты, `?debug=1&at=x,y,N` ставит партию в клетку.
+Отладка: `?debug=1` показывает FPS и координаты, `?debug=1&at=x,y,N` ставит партию в клетку, `&nobake` отключает склейку мешей монстров (для сравнения).
 
 ## Ассеты
 
@@ -29,7 +29,13 @@ npm run assets     # python3 + Pillow + numpy
 npm run audio      # ffmpeg + numpy + py7zr (или 7z); кэш оригиналов — art/audio-cache/
 ```
 
-Авторы и лицензии — в [CREDITS.md](CREDITS.md).
+Модели монстров (GLB с Sketchfab) лежат в `art/models/`, игровые версии собирает:
+
+```bash
+npm run models     # чинит устаревшие материалы → public/assets/models/
+```
+
+Авторы и лицензии — в [CREDITS.md](CREDITS.md) и на экране «Авторы» в игре.
 
 ## Структура
 

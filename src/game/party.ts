@@ -30,6 +30,9 @@ export interface HeroState {
   hp: number;
   mp: number;
   hands: [string | null, string | null];
+  /** Game time when each hand can attack again, and that hand's last cooldown length. */
+  ready: [number, number];
+  cooldown: [number, number];
 }
 
 export const BAG_SIZE = 32;
@@ -45,7 +48,14 @@ export function createParty(ids: readonly string[] = ['torvik', 'isolde', 'liore
     const def = HEROES.find((h) => h.id === id);
     if (!def) throw new Error(`Unknown hero ${id}`);
     for (const it of def.hands) if (it && !ITEMS.has(it)) throw new Error(`Unknown item ${it}`);
-    return { def, hp: def.maxHp, mp: def.maxMp, hands: [...def.hands] as [string | null, string | null] };
+    return {
+      def,
+      hp: def.maxHp,
+      mp: def.maxMp,
+      hands: [...def.hands] as [string | null, string | null],
+      ready: [0, 0] as [number, number],
+      cooldown: [1, 1] as [number, number],
+    };
   });
   const bag: (string | null)[] = new Array(BAG_SIZE).fill(null);
   bag[0] = 'potion_health';

@@ -1,5 +1,6 @@
 import { type Dir, dirDx, dirDy, parseDir } from '../core/grid';
 import { ITEMS } from '../game/items';
+import { MONSTERS, type MonsterKind } from '../game/monsters';
 import { Dungeon } from './Dungeon';
 
 export type FlameKind = 'fire' | 'cursed';
@@ -84,7 +85,19 @@ export interface SecretDef {
   y: number;
 }
 
-export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef;
+/** A monster waiting somewhere in the level. */
+export interface MonsterSpawnDef {
+  type: 'monster';
+  id: string;
+  x: number;
+  y: number;
+  kind: MonsterKind;
+  facing?: Dir;
+  /** Items it drops when slain. */
+  drops?: string[];
+}
+
+export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef;
 
 export interface LevelDef {
   id: string;
@@ -173,6 +186,11 @@ export function validateLevel(level: LevelDef): string[] {
       case 'item':
         if (!ITEMS.has(o.item)) errors.push(`${where}: unknown item '${o.item}'`);
         break;
+      case 'monster':
+        if (!MONSTERS[o.kind]) errors.push(`${where}: unknown monster kind '${o.kind}'`);
+        for (const it of o.drops ?? []) if (!ITEMS.has(it)) errors.push(`${where}: unknown drop '${it}'`);
+        if (o.x === start.x && o.y === start.y) errors.push(`${where}: sits on the start cell`);
+        break;
       default:
         break;
     }
@@ -180,6 +198,12 @@ export function validateLevel(level: LevelDef): string[] {
       const k = `${o.x},${o.y}`;
       if (blockers.has(k)) errors.push(`${where}: cell already has a door or chest`);
       blockers.add(k);
+    }
+    if (o.type === 'monster') {
+      const k = `${o.x},${o.y}`;
+      if (blockers.has(k) || level.objects.some((p) => p !== o && p.type === 'monster' && p.x === o.x && p.y === o.y)) {
+        errors.push(`${where}: cell is already occupied`);
+      }
     }
   }
   for (const o of level.objects) {

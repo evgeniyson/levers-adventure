@@ -1,14 +1,16 @@
 import '@fontsource/tiny5/400.css';
 import './ui/style.css';
 import { Sound } from './audio/Sound';
+import { MODEL_CREDITS, SOUND_PACKS } from './credits';
 import { Game } from './game/Game';
 import { HEROES } from './game/party';
 import { ITEMS } from './game/items';
 import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets';
+import { loadMonsterModels } from './render/monsterModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.3 · звук';
+const VERSION = '0.4 · бой';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -78,6 +80,25 @@ async function enterFullscreen(): Promise<void> {
   }
 }
 
+function showCredits(): void {
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const rows = (list: typeof MODEL_CREDITS) =>
+    list
+      .map((c) => `<li><b>${esc(c.what)}</b> — <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a>, ${esc(c.author)} <i>(${esc(c.license)})</i></li>`)
+      .join('');
+  const box = document.createElement('div');
+  box.className = 'credits';
+  box.innerHTML = `<div class="credits-inner">
+      <h2>Авторы</h2>
+      <p>Портреты, предметы и текстуры — созданы для этой игры.</p>
+      <h3>3D-модели</h3><ul>${rows(MODEL_CREDITS)}</ul>
+      <h3>Звук, музыка, шрифт</h3><ul>${rows(SOUND_PACKS)}</ul>
+      <button class="btn" type="button">Закрыть</button>
+    </div>`;
+  box.querySelector('button')!.addEventListener('click', () => box.remove());
+  document.body.appendChild(box);
+}
+
 async function boot(): Promise<void> {
   const debug = new URLSearchParams(location.search).has('debug');
   const app = document.getElementById('app')!;
@@ -95,7 +116,8 @@ async function boot(): Promise<void> {
         <p class="subtitle">пре-альфа · ${VERSION}<br/><span class="build">сборка ${__BUILD__}</span></p>
         <div class="progress"><i id="progress"></i></div>
         <button class="btn" id="start" type="button" disabled>Загрузка…</button>
-        <p class="hint">Крестовина или свайпы — ходьба. Тап по рычагу, двери, сундуку или предмету — действие.</p>
+        <p class="hint">Крестовина или свайпы — ходьба. Тап по рычагу, двери, сундуку или предмету — действие.<br/>Тап по оружию героя — удар, долгое нажатие — взять предмет. Часы — ждать.</p>
+        <button class="link-btn" id="credits-btn" type="button">Авторы</button>
       </div>
     </div>
     <div class="rotate"><div>Поверни телефон<br/>горизонтально</div></div>
@@ -107,6 +129,8 @@ async function boot(): Promise<void> {
     showFatal('Браузер не поддерживает WebGL2 — 3D-графика не запустится.', 'Обнови браузер или открой в Safari/Chrome.');
     return;
   }
+
+  document.getElementById('credits-btn')!.addEventListener('click', showCredits);
 
   const bar = document.getElementById('progress')!;
   const images = [
@@ -120,13 +144,15 @@ async function boot(): Promise<void> {
     const done = imagesDone + texDone;
     bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
   };
-  const [textures, icons] = await Promise.all([
+  const kinds = LEVEL_1.objects.flatMap((o) => (o.type === 'monster' ? [o.kind] : []));
+  const [textures, icons, monsters] = await Promise.all([
     loadSurfaceTextures((d, t) => {
       texDone = d;
       texTotal = t;
       report();
     }),
     loadIconTextures([...ITEMS.values()].map((d) => d.icon)),
+    loadMonsterModels(kinds),
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
@@ -141,7 +167,7 @@ async function boot(): Promise<void> {
   const sound = new Sound();
   const game = new Game(
     level,
-    { textures, icons },
+    { textures, icons, monsters },
     {
       view: document.getElementById('view')!,
       panel: document.getElementById('panel')!,

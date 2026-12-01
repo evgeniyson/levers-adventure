@@ -98,6 +98,39 @@ SFX: dict[str, list[list[Part]]] = {
                [(0.35, 1.13), (2.11, 2.69), (3.73, 4.11), (7.34, 8.08)]],
     "death_f": [[p("female_hurt_grunts_groans_1.ogg", 4.9, 6.12)]],
     "gameover": [[p("game_over_bad_chest.wav")]],
+    # ------------------------------------------------------------- combat
+    "swing": variants(f"{AD}battle/swing.wav", f"{AD}battle/swing2.wav", f"{AD}battle/swing3.wav"),
+    "hit": variants(f"{KN}knifeSlice.ogg", f"{KN}knifeSlice2.ogg", f"{KN}chop.ogg"),
+    "bow": [[p(f"{KN}beltHandle1.ogg"), p(f"{AD}battle/swing3.wav", delay=0.05, gain=0.7)]],
+    "spell": variants(f"{AD}battle/magic1.wav", f"{RD}spell_fire_01.ogg"),
+    "block": variants(f"{RD}metal_01.ogg", f"{RD}metal_03.ogg"),
+    "rat_aggro": variants(f"{RD}creature_misc_01.ogg"),
+    "rat_attack": variants(f"{AD}NPC/beetle/bite-small.wav", f"{AD}NPC/beetle/bite-small2.wav"),
+    "rat_hurt": variants(f"{RD}creature_misc_02.ogg"),
+    "rat_die": variants(f"{RD}creature_misc_05.ogg"),
+    "slime_aggro": variants(f"{AD}NPC/slime/slime1.wav"),
+    "slime_attack": variants(f"{AD}NPC/slime/slime3.wav", f"{AD}NPC/slime/slime5.wav"),
+    "slime_hurt": variants(f"{RD}creature_slime_01.ogg", f"{RD}creature_slime_02.ogg"),
+    "slime_die": variants(f"{AD}NPC/slime/slime9.wav"),
+    "cultist_aggro": variants(f"{AD}NPC/shade/shade10.wav"),
+    "zombie_aggro": variants(f"{AD}NPC/gutteral beast/mnstr1.wav", f"{AD}NPC/gutteral beast/mnstr2.wav"),
+    "zombie_attack": variants(f"{AD}NPC/gutteral beast/mnstr5.wav", f"{AD}NPC/gutteral beast/mnstr6.wav"),
+    "zombie_hurt": variants(f"{AD}NPC/gutteral beast/mnstr8.wav", f"{AD}NPC/gutteral beast/mnstr9.wav"),
+    "zombie_die": variants(f"{AD}NPC/gutteral beast/mnstr12.wav"),
+    "skeleton_aggro": variants(f"{RD}stones_02.ogg"),
+    "skeleton_hurt": variants(f"{RD}wood_01.ogg", f"{RD}wood_03.ogg"),
+    "skeleton_die": [[p(f"{RD}stones_03.ogg"), p(f"{RD}item_wood_01.ogg", delay=0.15)]],
+    "troll_aggro": variants(f"{AD}NPC/giant/giant1.wav"),
+    "troll_attack": variants(f"{AD}NPC/giant/giant2.wav", f"{AD}NPC/giant/giant3.wav"),
+    "troll_hurt": variants(f"{AD}NPC/giant/giant4.wav"),
+    "troll_die": variants(f"{AD}NPC/giant/giant5.wav"),
+    "spider_aggro": variants(f"{RD}creature_misc_06.ogg"),
+    "spider_attack": variants(f"{AD}NPC/beetle/bite-small2.wav", f"{AD}NPC/beetle/bite-small3.wav"),
+    "spider_hurt": variants(f"{RD}creature_misc_07.ogg"),
+    "spider_die": variants(f"{RD}creature_misc_08.ogg"),
+    "succubus_aggro": variants(f"{AD}NPC/shade/shade12.wav"),
+    "succubus_attack": [[p(f"{AD}battle/swing3.wav"), p(f"{AD}battle/magic1.wav", delay=0.1, gain=0.6)]],
+    "succubus_die": [[p("female_hurt_grunts_groans_1.ogg", 4.9, 6.12), p(f"{AD}NPC/shade/shade13.wav", delay=0.3)]],
 }
 
 LOOPS = {"torch": ("fire.wav", 2.0, 22.0, 1.5)}  # src, start, end, crossfade seconds
@@ -208,6 +241,9 @@ def seamless_loop(x: np.ndarray, xfade: float) -> np.ndarray:
 
 
 def main() -> int:
+    if "--credits-only" in sys.argv:
+        write_credits()
+        return 0
     fetch()
     manifest: dict[str, int] = {}
     for sid, var in SFX.items():
@@ -252,7 +288,29 @@ def write_credits() -> None:
             continue
         seen.add(page)
         lines.append(f"| [{title}](https://opengameart.org/content/{page}) | {author} | {lic} |")
-    lines += ["", "## Font", "", "[Tiny5](https://fonts.google.com/specimen/Tiny5) — SIL Open Font License 1.1.", ""]
+    models_file = ROOT / "art" / "models" / "credits.json"
+    if models_file.exists():
+        lines += [
+            "",
+            "## 3D models (monsters)",
+            "",
+            "From [Sketchfab](https://sketchfab.com). CC-BY models require attribution — given here and on the",
+            "in-game «Авторы» screen. Materials were converted and meshes merged for the game (see `scripts/process_models.py`).",
+            "",
+            "| Model | Author | Licence |",
+            "|---|---|---|",
+        ]
+        for m in json.loads(models_file.read_text()):
+            author = m["author"].split(" (")[0]
+            lic = m["license"].split(" ")[0].replace("SKETCHFAB", "Sketchfab Standard")
+            lines.append(f"| [{m['title']}]({m['source']}) | {author} | {lic} |")
+    lines += [
+        "",
+        "## Font",
+        "",
+        "[Tiny5](https://github.com/Gissio/font_tiny5) — Copyright 2022-2024 The Tiny5 Project Authors, SIL Open Font License 1.1.",
+        "",
+    ]
     (ROOT / "CREDITS.md").write_text("\n".join(lines))
 
 

@@ -76,5 +76,16 @@ export const LEVEL_1: LevelDef = {
     { type: 'chest', id: 'c_cursed', x: 26, y: 1, facing: Dir.W, loot: ['amulet', 'scroll', 'potion_health'] },
     // Loop tunnel back to the start.
     { type: 'item', id: 'i_sword', x: 12, y: 16, item: 'sword' },
+
+    // Monsters.
+    { type: 'monster', id: 'm_rat_hall', x: 7, y: 9, kind: 'rat', facing: Dir.W },
+    { type: 'monster', id: 'm_rat_crypt', x: 2, y: 4, kind: 'rat', facing: Dir.E },
+    { type: 'monster', id: 'm_skeleton', x: 7, y: 2, kind: 'skeleton', facing: Dir.S, drops: ['sword'] },
+    { type: 'monster', id: 'm_cultist', x: 14, y: 4, kind: 'cultist', facing: Dir.S, drops: ['potion_mana'] },
+    { type: 'monster', id: 'm_zombie', x: 19, y: 7, kind: 'zombie', facing: Dir.N, drops: ['potion_health'] },
+    { type: 'monster', id: 'm_slime', x: 21, y: 11, kind: 'slime', facing: Dir.W },
+    { type: 'monster', id: 'm_spider', x: 24, y: 13, kind: 'spider', facing: Dir.W, drops: ['ring'] },
+    { type: 'monster', id: 'm_troll', x: 19, y: 14, kind: 'troll', facing: Dir.N, drops: ['axe'] },
+    { type: 'monster', id: 'm_boss', x: 23, y: 2, kind: 'succubus', facing: Dir.S, drops: ['potion_health', 'potion_mana'] },
   ],
 };

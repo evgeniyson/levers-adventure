@@ -4,6 +4,8 @@ import { Input } from '../input/Input';
 import type { TextureSet } from '../render/assets';
 import { buildDungeonMesh } from '../render/DungeonMesh';
 import { EntityViews } from '../render/EntityViews';
+import type { MonsterModel } from '../render/monsterModels';
+import { MonsterViews } from '../render/MonsterViews';
 import { Torches } from '../render/Torches';
 import { PARTY_LIGHT, View } from '../render/View';
 import { createDpad } from '../ui/Controls';
@@ -11,10 +13,11 @@ import { Hud } from '../ui/Hud';
 import { Dungeon } from '../world/Dungeon';
 import type { LevelDef } from '../world/level';
 import { partyDead } from './inventory';
+import type { MonsterKind } from './monsters';
 import type { MoveResult } from './movement';
 import { createParty, type PartyState } from './party';
 import { PartyMover, restPose } from './PartyMover';
-import { World, type WorldEvent } from './World';
+import { ACTION_TIME, World, type WorldEvent } from './World';
 
 export interface GameElements {
   view: HTMLElement;
@@ -25,6 +28,7 @@ export interface GameElements {
 export interface GameAssets {
   textures: TextureSet;
   icons: ReadonlyMap<string, Texture>;
+  monsters: ReadonlyMap<MonsterKind, MonsterModel>;
 }
 
 /** Wires the world, party, renderer, input and HUD together and runs the frame loop. */
@@ -39,6 +43,7 @@ export class Game {
   private readonly view: View;
   private readonly torches: Torches;
   private readonly entities: EntityViews;
+  private readonly monsterViews: MonsterViews;
   private readonly input = new Input();
   private readonly hud: Hud;
   private readonly raycaster = new Raycaster();
@@ -65,6 +70,8 @@ export class Game {
     this.torches = new Torches(level.torches, this.view.scene);
     this.entities = new EntityViews(this.world, assets.textures, assets.icons);
     this.view.scene.add(this.entities.group);
+    this.monsterViews = new MonsterViews(this.world, assets.monsters);
+    this.view.scene.add(this.monsterViews.group);
 
     this.mover = new PartyMover(this.world, level.start);
     this.mover.onAction = (r) => this.onAction(r);
@@ -72,7 +79,12 @@ export class Game {
     this.hud = new Hud(els.panel, els.view, this.party);
     this.hud.setFacing(this.mover.pos.dir);
     this.hud.onSound = (id, volume) => this.sound.play(id, { volume });
+    this.hud.canAttack = (hero, hand) => this.world.canAttackWith(hero, hand);
+    this.hud.onAttack = (hero, hand) => this.attack(hero, hand);
+    this.hud.onTimeSpent = (ticks) => this.spendTime(ticks);
+    this.hud.now = () => this.world.time;
     this.createSoundButton();
+    this.createWaitButton();
     this.sound.setListener(this.mover.pos);
 
     this.input.onCommand = (cmd) => {
@@ -91,17 +103,68 @@ export class Game {
     if (r.kind === 'bump') {
       this.sound.play('bump');
       navigator.vibrate?.(15);
+      this.spendTime(ACTION_TIME.bump);
       return;
     }
     this.hud.setFacing(r.to.dir);
     this.sound.setListener(r.to);
-    if (r.kind === 'turn') this.sound.play('turn');
+    this.world.syncParty(r.to);
+    if (r.kind === 'turn') {
+      this.sound.play('turn');
+      this.spendTime(ACTION_TIME.turn);
+    }
     if (r.kind === 'step') {
       const floor = this.dungeon.cell(r.to.x, r.to.y).floor;
       this.sound.play(floor === 'dirt' ? 'step_dirt' : 'step_stone');
       this.handle(this.world.enter(r.to.x, r.to.y, r.from));
+      this.spendTime(ACTION_TIME.step);
     }
     this.refreshLights();
+  }
+
+  /** Let game time pass (monsters act); time stands still otherwise. */
+  private spendTime(ticks: number): void {
+    if (this.over) return;
+    this.world.syncParty(this.mover.pos);
+    this.handle(this.world.advance(ticks));
+  }
+
+  private attack(hero: number, hand: 0 | 1): void {
+    if (this.over) return;
+    const r = this.world.heroAttack(hero, hand, this.mover.pos);
+    this.handle(r.events);
+    if (r.ok) this.spendTime(ACTION_TIME.attack);
+  }
+
+  private createWaitButton(): void {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wait-btn no-swipe';
+    btn.setAttribute('aria-label', 'Ждать');
+    // Pixel hourglass.
+    btn.innerHTML =
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h10v2h-1v2l-3 3 3 3v2h1v2H3v-2h1v-2l3-3-3-3V3H3z M6 3v1.5l2 2 2-2V3z M8 10l-2 2v1h4v-1z"/></svg>';
+    btn.addEventListener('click', () => {
+      this.turn++;
+      this.spendTime(ACTION_TIME.wait);
+    });
+    this.els.view.appendChild(btn);
+  }
+
+  /** Floating combat text above a monster. */
+  private floatAt(id: string, text: string, miss: boolean): void {
+    const p = this.monsterViews.headPosition(id);
+    if (!p) return;
+    p.project(this.view.camera);
+    if (p.z > 1) return;
+    const rect = this.els.view.getBoundingClientRect();
+    const div = document.createElement('div');
+    div.className = miss ? 'floater miss' : 'floater';
+    div.textContent = text;
+    div.style.left = `${((p.x + 1) / 2) * rect.width}px`;
+    div.style.top = `${((1 - p.y) / 2) * rect.height}px`;
+    this.els.view.appendChild(div);
+    setTimeout(() => div.remove(), 950);
   }
 
   private createSoundButton(): void {
@@ -138,9 +201,18 @@ export class Game {
     this.raycaster.setFromCamera(ndc, this.view.camera);
     const hits = this.entities.pick(this.raycaster);
     const pos = this.mover.pos;
-    const target = hits.find((id) => this.world.reachable(id, pos)) ?? (hits.length ? null : this.world.frontTarget(pos));
-    if (target) this.handle(this.world.interact(target, pos));
-    else if (hits.length) this.hud.showToast('Слишком далеко.');
+    const reachable = hits.find((id) => this.world.reachable(id, pos));
+    const monsterId = this.monsterViews.pick(this.raycaster)[0];
+    if (!reachable && monsterId) {
+      const m = this.world.monsters.get(monsterId)!;
+      this.hud.showToast(`${m.def.name}: ${Math.max(0, m.hp)}/${m.def.hp}`);
+      return;
+    }
+    const target = reachable ?? (hits.length ? null : this.world.frontTarget(pos));
+    if (target) {
+      this.handle(this.world.interact(target, pos));
+      this.spendTime(ACTION_TIME.interact);
+    } else if (hits.length) this.hud.showToast('Слишком далеко.');
   }
 
   private handle(events: WorldEvent[]): void {
@@ -155,6 +227,8 @@ export class Game {
         this.hud.flashDamage(e.hero, e.amount);
         this.shake = Math.max(this.shake, 0.6);
         navigator.vibrate?.(60);
+      } else if (e.type === 'monsterHit') {
+        this.floatAt(e.id, e.amount > 0 ? `-${e.amount}` : 'промах', e.amount === 0);
       } else if (e.type === 'rumble') {
         this.shake = Math.max(this.shake, 1);
         navigator.vibrate?.([40, 60, 40]);
@@ -200,6 +274,7 @@ export class Game {
     this.view.partyLight.intensity = PARTY_LIGHT * (0.96 + Math.sin(this.time * 5.3) * 0.025 + Math.sin(this.time * 12.9) * 0.015);
     this.torches.update(this.time, dt);
     this.entities.update(this.time, dt);
+    this.monsterViews.update(this.time, dt, this.eye);
     this.hud.update(dt);
     this.view.render();
 

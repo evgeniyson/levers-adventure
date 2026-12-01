@@ -40,7 +40,11 @@ interface HeroView {
   hp: HTMLElement;
   mp: HTMLElement;
   hands: HTMLElement[];
+  /** Cooldown shades over each hand. */
+  cds: HTMLElement[];
 }
+
+const LONG_PRESS_MS = 380;
 
 /**
  * Right-hand panel: party cards (2x2 formation) and the shared bag.
@@ -55,6 +59,14 @@ export class Hud {
   private selected: SlotRef | null = null;
   /** Sound hook for inventory actions. */
   onSound: (id: SfxId, volume?: number) => void = () => {};
+  /** A hand was tapped to strike. */
+  onAttack: (hero: number, hand: 0 | 1) => void = () => {};
+  /** Does tapping this hand strike (weapon, spell or bare fist) rather than pick the item up? */
+  canAttack: (hero: number, hand: 0 | 1) => boolean = () => false;
+  /** Game time spent by an inventory action (drinking). */
+  onTimeSpent: (ticks: number) => void = () => {};
+  /** Current game time, for cooldown shades. */
+  now: () => number = () => 0;
 
   constructor(
     panel: HTMLElement,
@@ -89,15 +101,41 @@ export class Hud {
     img.draggable = false;
     portrait.addEventListener('click', () => this.tapPortrait(index));
     const handsCol = el('div', 'hands', body);
-    const hands = [0, 1].map((hand) => {
+    const cds: HTMLElement[] = [];
+    const hands = [0, 1].map((h) => {
+      const hand = h as 0 | 1;
       const s = el('div', 'slot hand', handsCol);
-      s.addEventListener('click', () => this.tapSlot({ kind: 'hand', hero: index, hand: hand as 0 | 1 }));
+      const ref: SlotRef = { kind: 'hand', hero: index, hand };
+      // Tap = strike (or place a carried item); long press = pick the item up.
+      let timer = 0;
+      let long = false;
+      s.addEventListener('pointerdown', () => {
+        long = false;
+        timer = window.setTimeout(() => {
+          long = true;
+          if (getSlot(this.party, ref) && !this.selected) {
+            navigator.vibrate?.(20);
+            this.tapSlot(ref);
+          }
+        }, LONG_PRESS_MS);
+      });
+      const cancel = () => clearTimeout(timer);
+      s.addEventListener('pointerup', cancel);
+      s.addEventListener('pointercancel', cancel);
+      s.addEventListener('pointerleave', cancel);
+      s.addEventListener('contextmenu', (e) => e.preventDefault());
+      s.addEventListener('click', () => {
+        if (long) return;
+        if (!this.selected && this.canAttack(index, hand)) this.onAttack(index, hand);
+        else this.tapSlot(ref);
+      });
+      cds.push(el('i', 'cd', s));
       return s;
     });
     const bars = el('div', 'bars', body);
     const hp = el('i', '', el('div', 'bar hp', bars));
     const mp = el('i', '', el('div', 'bar mp', bars));
-    return { root, portrait, hp, mp, hands };
+    return { root, portrait, hp, mp, hands, cds };
   }
 
   private slotEl(ref: SlotRef): HTMLElement {
@@ -138,7 +176,10 @@ export class Hud {
       this.select(null);
       if (id && (item(id).heal || item(id).mana)) {
         const r = useOnHero(this.party, from, hero);
-        if (r.ok) this.onSound('drink');
+        if (r.ok) {
+          this.onSound('drink');
+          this.onTimeSpent(0.5);
+        }
         if (r.message) this.showToast(r.message);
         this.refresh();
       } else {
@@ -155,9 +196,12 @@ export class Hud {
       v.hp.style.height = `${(100 * Math.max(0, h.hp)) / h.def.maxHp}%`;
       v.mp.style.height = `${(100 * h.mp) / h.def.maxMp}%`;
       v.root.classList.toggle('dead', h.hp <= 0);
+      const now = this.now();
       h.hands.forEach((id, k) => {
-        v.hands[k].replaceChildren(...(id ? [itemImg(id)] : []));
+        v.hands[k].replaceChildren(...(id ? [itemImg(id)] : []), v.cds[k]);
         v.hands[k].classList.toggle('empty', !id);
+        const left = Math.max(0, h.ready[k] - now);
+        v.cds[k].style.height = `${Math.min(100, (100 * left) / Math.max(0.01, h.cooldown[k]))}%`;
       });
     });
     this.party.bag.forEach((id, i) => this.bagSlots[i].replaceChildren(...(id ? [itemImg(id)] : [])));

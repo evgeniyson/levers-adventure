@@ -10,8 +10,10 @@ import {
   type SwitchDef,
   type TrapDef,
 } from '../world/level';
+import { adjacentDir, exposedHeroes, lineOfSight, relativeSide, roll, stepToward } from './combat';
 import { addToBag, consumeItem, damageHero } from './inventory';
-import { item } from './items';
+import { FISTS, item } from './items';
+import { MONSTERS, type MonsterDef } from './monsters';
 import type { PartyPos } from './movement';
 import type { PartyState } from './party';
 import type { SfxId } from './sounds';
@@ -61,12 +63,38 @@ export interface SecretState {
   open: boolean;
 }
 
+export interface MonsterState {
+  id: string;
+  def: MonsterDef;
+  x: number;
+  y: number;
+  facing: Dir;
+  hp: number;
+  hunting: boolean;
+  dead: boolean;
+  /** Game time of its next action. */
+  readyAt: number;
+  drops: string[];
+  /** Counters the views watch to replay animations. */
+  attacks: number;
+  hurts: number;
+  moves: number;
+}
+
+/** Game time each party action costs (ticks). Time only flows while the party acts. */
+export const ACTION_TIME = { step: 1, turn: 0.5, bump: 0.3, interact: 0.6, attack: 0.4, drink: 0.5, wait: 1 } as const;
+
+/** Chance for a hero's blow to land. */
+const HERO_ACCURACY = { melee: 0.85, ranged: 0.8, spell: 0.92 } as const;
+
 export type WorldEvent =
   | { type: 'message'; text: string }
   | { type: 'damage'; hero: number; amount: number }
   | { type: 'rumble' }
   /** A sound coming from a grid cell (the audio layer pans/attenuates it). */
-  | { type: 'sound'; id: SfxId; x: number; y: number };
+  | { type: 'sound'; id: SfxId; x: number; y: number }
+  /** A blow landed on (amount > 0) or missed (amount 0) a monster — for floating numbers. */
+  | { type: 'monsterHit'; id: string; amount: number };
 
 function snd(id: SfxId, x: number, y: number): WorldEvent {
   return { type: 'sound', id, x, y };
@@ -84,7 +112,11 @@ export class World {
   readonly chests = new Map<string, ChestState>();
   readonly items = new Map<string, FloorItem>();
   readonly secrets = new Map<string, SecretState>();
-  private partyPos: { x: number; y: number };
+  readonly monsters = new Map<string, MonsterState>();
+  /** Game time in ticks; advances only when the party acts. */
+  time = 0;
+  private drops = 0;
+  private partyPos: PartyPos;
 
   constructor(
     readonly dungeon: Dungeon,
@@ -92,7 +124,7 @@ export class World {
     level: LevelDef,
     private readonly rng: () => number = Math.random,
   ) {
-    this.partyPos = { x: level.start.x, y: level.start.y };
+    this.partyPos = { ...level.start };
     for (const o of level.objects) {
       switch (o.type) {
         case 'door':
@@ -117,6 +149,16 @@ export class World {
         case 'secret':
           this.secrets.set(o.id, { def: o, open: false });
           break;
+        case 'monster': {
+          const d = MONSTERS[o.kind];
+          this.monsters.set(o.id, {
+            id: o.id, def: d, x: o.x, y: o.y, facing: o.facing ?? 2, hp: d.hp, hunting: false, dead: false,
+            // Stagger first actions so a group doesn't move in lockstep.
+            readyAt: d.moveTime * (0.3 + 0.7 * rng()),
+            drops: [...(o.drops ?? [])], attacks: 0, hurts: 0, moves: 0,
+          });
+          break;
+        }
       }
     }
   }
@@ -129,7 +171,17 @@ export class World {
     for (const d of this.doors.values()) if (!d.open && d.def.x === x && d.def.y === y) return false;
     for (const c of this.chests.values()) if (c.def.x === x && c.def.y === y) return false;
     for (const s of this.secrets.values()) if (!s.open && s.def.x === x && s.def.y === y) return false;
-    return true;
+    return !this.monsterAt(x, y);
+  }
+
+  monsterAt(x: number, y: number): MonsterState | null {
+    for (const m of this.monsters.values()) if (!m.dead && m.x === x && m.y === y) return m;
+    return null;
+  }
+
+  /** Keep the World's idea of where the party stands and faces in sync (call after every action). */
+  syncParty(pos: PartyPos): void {
+    this.partyPos = { ...pos };
   }
 
   canStep(x: number, y: number, d: Dir): boolean {
@@ -253,6 +305,9 @@ export class World {
     if (!want && this.partyPos.x === x && this.partyPos.y === y) {
       return [{ type: 'message', text: 'Что-то заклинило — механизм упёрся в героев.' }];
     }
+    if (!want && this.monsterAt(x, y)) {
+      return [{ type: 'message', text: 'Что-то заклинило — механизм упёрся в чудовище.' }];
+    }
     target.open = want;
     if (door) door.locked = false;
     const far = Math.abs(x - this.partyPos.x) + Math.abs(y - this.partyPos.y) > 3;
@@ -276,7 +331,7 @@ export class World {
 
   /** Call after the party moved into a new cell. */
   enter(x: number, y: number, from: { x: number; y: number }): WorldEvent[] {
-    this.partyPos = { x, y };
+    this.partyPos = { ...this.partyPos, x, y };
     const events: WorldEvent[] = [];
     for (const p of this.plates.values()) {
       if (p.def.x === from.x && p.def.y === from.y && p.pressed) {
@@ -305,6 +360,183 @@ export class World {
         const amount = damageHero(this.party, i, i < 2 ? roll : Math.max(1, Math.round(roll * 0.6)));
         if (amount > 0) events.push({ type: 'damage', hero: i, amount });
       });
+    }
+    return events;
+  }
+
+  // -------------------------------------------------------------- combat
+
+  /** Let `dt` ticks of game time pass: monsters act in time order. */
+  advance(dt: number): WorldEvent[] {
+    const end = this.time + dt;
+    const events: WorldEvent[] = [];
+    for (let guard = 0; guard < 500; guard++) {
+      let next: MonsterState | null = null;
+      for (const m of this.monsters.values()) {
+        if (!m.dead && m.readyAt <= end && (!next || m.readyAt < next.readyAt)) next = m;
+      }
+      if (!next) break;
+      this.time = Math.max(this.time, next.readyAt);
+      events.push(...this.monsterAct(next));
+      if (this.party.heroes.every((h) => h.hp <= 0)) break;
+    }
+    this.time = end;
+    return events;
+  }
+
+  private canSee(m: MonsterState): boolean {
+    const { x, y } = this.partyPos;
+    if (Math.abs(m.x - x) + Math.abs(m.y - y) > m.def.sight) return false;
+    return lineOfSight((cx, cy) => this.isOpenForSight(cx, cy), m.x, m.y, x, y);
+  }
+
+  /** Cells you can see through: open floor without closed doors or hidden walls (gates are bars). */
+  private isOpenForSight(x: number, y: number): boolean {
+    if (!this.dungeon.isWalkable(x, y)) return false;
+    for (const d of this.doors.values()) if (!d.open && d.def.kind === 'wood' && d.def.x === x && d.def.y === y) return false;
+    for (const s of this.secrets.values()) if (!s.open && s.def.x === x && s.def.y === y) return false;
+    return true;
+  }
+
+  private monsterAct(m: MonsterState): WorldEvent[] {
+    const d = m.def;
+    const p = this.partyPos;
+    if (!m.hunting) {
+      m.readyAt += d.moveTime;
+      if (!this.canSee(m)) return [];
+      m.hunting = true;
+      return [snd(d.voice.aggro, m.x, m.y)];
+    }
+    if (Math.abs(m.x - p.x) + Math.abs(m.y - p.y) > 14) {
+      m.hunting = false;
+      m.readyAt += d.moveTime;
+      return [];
+    }
+    const toParty = adjacentDir(m.x, m.y, p.x, p.y);
+    if (toParty !== null) {
+      m.facing = toParty;
+      m.readyAt += d.attackTime;
+      return this.monsterAttack(m);
+    }
+    const step = stepToward((x, y) => this.isWalkable(x, y), m.x, m.y, p.x, p.y);
+    m.readyAt += d.moveTime;
+    if (!step) return [];
+    m.facing = adjacentDir(m.x, m.y, step.x, step.y) ?? m.facing;
+    m.x = step.x;
+    m.y = step.y;
+    m.moves++;
+    return this.monsterEnter(m);
+  }
+
+  /** Monsters set off spike traps too. */
+  private monsterEnter(m: MonsterState): WorldEvent[] {
+    const events: WorldEvent[] = [];
+    for (const t of this.traps.values()) {
+      if (t.def.x !== m.x || t.def.y !== m.y) continue;
+      t.fired++;
+      events.push(snd('spikes', m.x, m.y), ...this.hurtMonster(m, roll(t.def.damage, this.rng) + 2));
+    }
+    return events;
+  }
+
+  private monsterAttack(m: MonsterState): WorldEvent[] {
+    m.attacks++;
+    const events: WorldEvent[] = [snd(m.def.voice.attack, m.x, m.y)];
+    const alive = this.party.heroes.map((h, i) => (h.hp > 0 ? i : -1)).filter((i) => i >= 0);
+    if (!alive.length) return events;
+    const side = relativeSide(this.partyPos.x, this.partyPos.y, this.partyPos.dir, m.x, m.y);
+    const exposed = exposedHeroes(side).filter((i) => alive.includes(i));
+    const pool = exposed.length ? exposed : alive;
+    const hero = pool[Math.floor(this.rng() * pool.length)];
+    if (this.rng() > m.def.accuracy) {
+      events.push(snd('block', this.partyPos.x, this.partyPos.y));
+      return events;
+    }
+    const armor = this.heroArmor(hero);
+    const amount = damageHero(this.party, hero, Math.max(1, roll(m.def.damage, this.rng) - Math.floor(armor / 2)));
+    if (amount > 0) events.push({ type: 'damage', hero, amount });
+    return events;
+  }
+
+  private heroArmor(hero: number): number {
+    return this.party.heroes[hero].hands.reduce((sum, id) => sum + (id ? item(id).armor ?? 0 : 0), 0);
+  }
+
+  /** Can this hand attack (holds a weapon, a spell, or nothing — fists)? */
+  canAttackWith(hero: number, hand: 0 | 1): boolean {
+    const id = this.party.heroes[hero].hands[hand];
+    return !id || !!item(id).attack;
+  }
+
+  /**
+   * A hero strikes with one hand. `ok` is false when nothing happened (no target, not ready…),
+   * in which case no game time should pass.
+   */
+  heroAttack(heroIdx: number, hand: 0 | 1, pos: PartyPos): { ok: boolean; events: WorldEvent[] } {
+    this.partyPos = { ...pos };
+    const hero = this.party.heroes[heroIdx];
+    const name = hero.def.name;
+    const fail = (text: string) => ({ ok: false, events: [{ type: 'message', text } as WorldEvent] });
+    if (hero.hp <= 0) return fail(`${name} без сознания.`);
+    if (hero.ready[hand] > this.time + 1e-6) return fail(`${name} ещё не готов${hero.def.voice === 'f' ? 'а' : ''}.`);
+    const id = hero.hands[hand];
+    const weapon = id ? item(id) : null;
+    if (weapon && !weapon.attack) return { ok: false, events: [] };
+    const attack = weapon?.attack ?? FISTS.attack;
+    const damage = weapon?.damage ?? FISTS.damage;
+
+    let target: MonsterState | null = null;
+    if (attack.kind === 'melee') {
+      if (heroIdx >= 2) return fail(`${name}: из заднего ряда не дотянуться.`);
+      target = this.monsterAt(pos.x + dirDx(pos.dir), pos.y + dirDy(pos.dir));
+      if (!target) return fail('Впереди никого нет.');
+    } else {
+      if (attack.mana && hero.mp < attack.mana) return fail(`${name}: не хватает маны.`);
+      for (let i = 1; i <= (attack.range ?? 6); i++) {
+        const x = pos.x + dirDx(pos.dir) * i;
+        const y = pos.y + dirDy(pos.dir) * i;
+        target = this.monsterAt(x, y);
+        if (target || !this.isOpenForSight(x, y)) break;
+      }
+      if (!target) return fail('Нет цели на линии выстрела.');
+      if (attack.mana) hero.mp -= attack.mana;
+    }
+
+    hero.ready[hand] = this.time + attack.cooldown;
+    hero.cooldown[hand] = attack.cooldown;
+    target.hunting = true;
+    const events: WorldEvent[] = [
+      snd(attack.kind === 'spell' ? 'spell' : attack.kind === 'ranged' ? 'bow' : 'swing', pos.x, pos.y),
+    ];
+    if (weapon?.bloodthirsty && hero.hp > 1) {
+      hero.hp -= 1;
+      events.push({ type: 'damage', hero: heroIdx, amount: 1 });
+    }
+    if (this.rng() > HERO_ACCURACY[attack.kind]) {
+      events.push({ type: 'monsterHit', id: target.id, amount: 0 });
+      return { ok: true, events };
+    }
+    const amount = Math.max(1, roll(damage, this.rng) - target.def.armor);
+    if (attack.kind === 'melee') events.push(snd('hit', target.x, target.y));
+    events.push(...this.hurtMonster(target, amount));
+    return { ok: true, events };
+  }
+
+  private hurtMonster(m: MonsterState, amount: number): WorldEvent[] {
+    m.hp -= amount;
+    m.hurts++;
+    m.hunting = true;
+    const events: WorldEvent[] = [{ type: 'monsterHit', id: m.id, amount }];
+    if (m.hp > 0) {
+      events.push(snd(m.def.voice.hurt, m.x, m.y));
+      return events;
+    }
+    m.dead = true;
+    events.push(snd(m.def.voice.die, m.x, m.y));
+    events.push({ type: 'message', text: `${m.def.name} ${m.def.female ? 'повержена' : 'повержен'}!` });
+    for (const it of m.drops) {
+      const id = `drop-${this.drops++}`;
+      this.items.set(id, { id, x: m.x, y: m.y, item: it });
     }
     return events;
   }
