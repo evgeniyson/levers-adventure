@@ -1,5 +1,9 @@
 import { type Dir, dirDx, dirDy, turn } from '../core/grid';
-import type { Dungeon } from '../world/Dungeon';
+
+/** Anything that can tell whether a one-cell step is possible (Dungeon, World). */
+export interface Walkable {
+  canStep(x: number, y: number, d: Dir): boolean;
+}
 
 export type MoveCmd = 'forward' | 'back' | 'strafeLeft' | 'strafeRight' | 'turnLeft' | 'turnRight';
 
@@ -22,12 +26,12 @@ const STEP_DIR: Record<'forward' | 'back' | 'strafeLeft' | 'strafeRight', number
 };
 
 /** Resolve one movement command on the grid. Pure: never mutates `pos`. */
-export function resolveMove(dungeon: Dungeon, pos: PartyPos, cmd: MoveCmd): MoveResult {
+export function resolveMove(world: Walkable, pos: PartyPos, cmd: MoveCmd): MoveResult {
   if (cmd === 'turnLeft' || cmd === 'turnRight') {
     const q = cmd === 'turnLeft' ? -1 : 1;
     return { kind: 'turn', from: pos, to: { ...pos, dir: turn(pos.dir, q) }, quarterTurns: q };
   }
   const d = turn(pos.dir, STEP_DIR[cmd]);
-  if (!dungeon.canStep(pos.x, pos.y, d)) return { kind: 'bump', from: pos, dir: d };
+  if (!world.canStep(pos.x, pos.y, d)) return { kind: 'bump', from: pos, dir: d };
   return { kind: 'step', from: pos, to: { x: pos.x + dirDx(d), y: pos.y + dirDy(d), dir: pos.dir } };
 }

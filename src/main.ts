@@ -1,14 +1,13 @@
-import '@fontsource/pixelify-sans/400.css';
-import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/tiny5/400.css';
 import './ui/style.css';
 import { Game } from './game/Game';
 import { HEROES } from './game/party';
 import { ITEMS } from './game/items';
-import { assetUrl, loadSurfaceTextures } from './render/assets';
+import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.1 · этап 1';
+const VERSION = '0.2 · этап 2';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -95,7 +94,7 @@ async function boot(): Promise<void> {
         <p class="subtitle">пре-альфа · ${VERSION}<br/><span class="build">сборка ${__BUILD__}</span></p>
         <div class="progress"><i id="progress"></i></div>
         <button class="btn" id="start" type="button" disabled>Загрузка…</button>
-        <p class="hint">Крестовина или свайпы — ходьба и повороты</p>
+        <p class="hint">Крестовина или свайпы — ходьба. Тап по рычагу, двери, сундуку или предмету — действие.</p>
       </div>
     </div>
     <div class="rotate"><div>Поверни телефон<br/>горизонтально</div></div>
@@ -120,12 +119,13 @@ async function boot(): Promise<void> {
     const done = imagesDone + texDone;
     bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
   };
-  const [textures] = await Promise.all([
+  const [textures, icons] = await Promise.all([
     loadSurfaceTextures((d, t) => {
       texDone = d;
       texTotal = t;
       report();
     }),
+    loadIconTextures([...ITEMS.values()].map((d) => d.icon)),
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
@@ -137,12 +137,13 @@ async function boot(): Promise<void> {
     level = { ...LEVEL_1, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
   }
 
-  const game = new Game(level, textures, {
+  const game = new Game(level, { textures, icons }, {
     view: document.getElementById('view')!,
     panel: document.getElementById('panel')!,
     debug: document.getElementById('debug'),
   });
   game.start();
+  if (debug) (window as unknown as { __game: Game }).__game = game;
 
   const startBtn = document.getElementById('start') as HTMLButtonElement;
   startBtn.disabled = false;

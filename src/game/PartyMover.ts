@@ -1,6 +1,5 @@
 import { dirDx, dirDy, dirYaw } from '../core/grid';
-import type { Dungeon } from '../world/Dungeon';
-import { type MoveCmd, type MoveResult, type PartyPos, resolveMove } from './movement';
+import { type MoveCmd, type MoveResult, type PartyPos, resolveMove, type Walkable } from './movement';
 
 export const CELL = 2; // metres per grid cell
 export const EYE_HEIGHT = 1.02;
@@ -41,7 +40,7 @@ export class PartyMover {
   onAction: (r: MoveResult) => void = () => {};
 
   constructor(
-    private readonly dungeon: Dungeon,
+    private readonly world: Walkable,
     start: PartyPos,
   ) {
     this.pos = { ...start };
@@ -65,7 +64,7 @@ export class PartyMover {
   private startNext(): void {
     const cmd = this.queue.shift();
     if (!cmd) return;
-    const result = resolveMove(this.dungeon, this.pos, cmd);
+    const result = resolveMove(this.world, this.pos, cmd);
     const duration = result.kind === 'step' ? STEP_TIME : result.kind === 'turn' ? TURN_TIME : BUMP_TIME;
     if (result.kind !== 'bump') this.pos = { ...result.to };
     this.anim = { result, t: 0, duration };

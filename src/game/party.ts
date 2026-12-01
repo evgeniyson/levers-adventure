@@ -47,8 +47,6 @@ export function createParty(ids: readonly string[] = ['torvik', 'isolde', 'liore
     return { def, hp: def.maxHp, mp: def.maxMp, hands: [...def.hands] as [string | null, string | null] };
   });
   const bag: (string | null)[] = new Array(BAG_SIZE).fill(null);
-  const loot = ['potion_health', 'potion_health', 'potion_mana', 'key', 'helmet', 'chainmail', 'boots', 'ring', 'amulet', 'cursed_sword'];
-  const slots = [0, 1, 2, 7, 9, 10, 17, 20, 22, 30];
-  loot.forEach((id, i) => (bag[slots[i]] = id));
+  bag[0] = 'potion_health';
   return { heroes, bag };
 }

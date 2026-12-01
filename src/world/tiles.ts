@@ -34,6 +34,21 @@ export const WALLS: Readonly<Record<string, WallDef>> = {
   X: { tex: 'cursed' },
 };
 
+export interface SecretDef extends FloorDef {
+  /** Texture of the fake wall that hides this cell until it is opened. */
+  wall: TextureId;
+}
+
+/**
+ * ASCII legend: secret walls. They look like walls but are open cells underneath;
+ * a `secret` object in the level decides when they open.
+ */
+export const SECRETS: Readonly<Record<string, SecretDef>> = {
+  S: { wall: 'brick', floor: 'cobble', ceil: 'darkstone' },
+  Z: { wall: 'skullwall', floor: 'bones', ceil: 'darkstone' },
+  Q: { wall: 'cave', floor: 'dirt', ceil: 'cave' },
+};
+
 /** ASCII legend: walkable floor characters (each brings its own ceiling). */
 export const FLOORS: Readonly<Record<string, FloorDef>> = {
   '.': { floor: 'cobble', ceil: 'darkstone' },

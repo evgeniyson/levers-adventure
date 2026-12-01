@@ -1,0 +1,285 @@
+import { type Dir, dirDx, dirDy } from '../core/grid';
+import type { Dungeon } from '../world/Dungeon';
+import {
+  type ChestDef,
+  type DoorDef,
+  doorAxis,
+  type LevelDef,
+  type PlateDef,
+  type SecretDef,
+  type SwitchDef,
+  type TrapDef,
+} from '../world/level';
+import { addToBag, consumeItem, damageHero } from './inventory';
+import { item } from './items';
+import type { PartyPos } from './movement';
+import type { PartyState } from './party';
+
+export interface DoorState {
+  def: DoorDef;
+  open: boolean;
+  locked: boolean;
+  axis: 'x' | 'z';
+}
+
+export interface SwitchState {
+  def: SwitchDef;
+  /** Lever position (buttons stay false). */
+  on: boolean;
+  /** Increments on every use so views can replay the press animation. */
+  uses: number;
+}
+
+export interface PlateState {
+  def: PlateDef;
+  pressed: boolean;
+  used: boolean;
+}
+
+export interface TrapState {
+  def: TrapDef;
+  fired: number;
+}
+
+export interface ChestState {
+  def: ChestDef;
+  open: boolean;
+  locked: boolean;
+  loot: string[];
+}
+
+export interface FloorItem {
+  id: string;
+  x: number;
+  y: number;
+  item: string;
+}
+
+export interface SecretState {
+  def: SecretDef;
+  open: boolean;
+}
+
+export type WorldEvent =
+  | { type: 'message'; text: string }
+  | { type: 'damage'; hero: number; amount: number }
+  | { type: 'rumble' };
+
+/**
+ * Dynamic level state on top of the static Dungeon: doors, switches, plates, traps,
+ * chests, floor items and secret walls. Pure logic — rendering reads this state.
+ */
+export class World {
+  readonly doors = new Map<string, DoorState>();
+  readonly switches = new Map<string, SwitchState>();
+  readonly plates = new Map<string, PlateState>();
+  readonly traps = new Map<string, TrapState>();
+  readonly chests = new Map<string, ChestState>();
+  readonly items = new Map<string, FloorItem>();
+  readonly secrets = new Map<string, SecretState>();
+  private partyPos: { x: number; y: number };
+
+  constructor(
+    readonly dungeon: Dungeon,
+    readonly party: PartyState,
+    level: LevelDef,
+    private readonly rng: () => number = Math.random,
+  ) {
+    this.partyPos = { x: level.start.x, y: level.start.y };
+    for (const o of level.objects) {
+      switch (o.type) {
+        case 'door':
+          this.doors.set(o.id, { def: o, open: !!o.open, locked: !!o.lock, axis: doorAxis(dungeon, o.x, o.y) ?? 'x' });
+          break;
+        case 'lever':
+        case 'button':
+          this.switches.set(o.id, { def: o, on: false, uses: 0 });
+          break;
+        case 'plate':
+          this.plates.set(o.id, { def: o, pressed: false, used: false });
+          break;
+        case 'trap':
+          this.traps.set(o.id, { def: o, fired: 0 });
+          break;
+        case 'chest':
+          this.chests.set(o.id, { def: o, open: false, locked: !!o.lock, loot: [...o.loot] });
+          break;
+        case 'item':
+          this.items.set(o.id, { id: o.id, x: o.x, y: o.y, item: o.item });
+          break;
+        case 'secret':
+          this.secrets.set(o.id, { def: o, open: false });
+          break;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------- collision
+
+  /** Can the party (or later a monster) stand in this cell right now? */
+  isWalkable(x: number, y: number): boolean {
+    if (!this.dungeon.isWalkable(x, y)) return false;
+    for (const d of this.doors.values()) if (!d.open && d.def.x === x && d.def.y === y) return false;
+    for (const c of this.chests.values()) if (c.def.x === x && c.def.y === y) return false;
+    for (const s of this.secrets.values()) if (!s.open && s.def.x === x && s.def.y === y) return false;
+    return true;
+  }
+
+  canStep(x: number, y: number, d: Dir): boolean {
+    return this.isWalkable(x + dirDx(d), y + dirDy(d));
+  }
+
+  // ----------------------------------------------------------- interaction
+
+  /** Position (cell + wall side for switches) of an interactive object. */
+  private locate(id: string): { x: number; y: number; side?: Dir; kind: 'wall' | 'cell' | 'item' } | null {
+    const s = this.switches.get(id);
+    if (s) return { x: s.def.x, y: s.def.y, side: s.def.side, kind: 'wall' };
+    const d = this.doors.get(id) ?? this.chests.get(id);
+    if (d) return { x: d.def.x, y: d.def.y, kind: 'cell' };
+    const it = this.items.get(id);
+    if (it) return { x: it.x, y: it.y, kind: 'item' };
+    return null;
+  }
+
+  /** Is the object within arm's reach of the party? */
+  reachable(id: string, pos: PartyPos): boolean {
+    const l = this.locate(id);
+    if (!l) return false;
+    const fx = pos.x + dirDx(pos.dir);
+    const fy = pos.y + dirDy(pos.dir);
+    if (l.kind === 'wall') return l.x === pos.x && l.y === pos.y;
+    if (l.kind === 'cell') return l.x === fx && l.y === fy;
+    return (l.x === fx && l.y === fy) || (l.x === pos.x && l.y === pos.y);
+  }
+
+  /** The object a tap "in general" should act on: what the party is facing. */
+  frontTarget(pos: PartyPos): string | null {
+    for (const [id, s] of this.switches) if (s.def.x === pos.x && s.def.y === pos.y && s.def.side === pos.dir) return id;
+    const fx = pos.x + dirDx(pos.dir);
+    const fy = pos.y + dirDy(pos.dir);
+    for (const [id, d] of this.doors) if (d.def.x === fx && d.def.y === fy) return id;
+    for (const [id, c] of this.chests) if (c.def.x === fx && c.def.y === fy) return id;
+    for (const [id, it] of this.items) if (it.x === fx && it.y === fy) return id;
+    for (const [id, it] of this.items) if (it.x === pos.x && it.y === pos.y) return id;
+    return null;
+  }
+
+  interact(id: string, pos: PartyPos): WorldEvent[] {
+    if (!this.reachable(id, pos)) return [{ type: 'message', text: 'Слишком далеко.' }];
+    const sw = this.switches.get(id);
+    if (sw) return this.useSwitch(sw);
+    const door = this.doors.get(id);
+    if (door) return this.useDoor(door);
+    const chest = this.chests.get(id);
+    if (chest) return this.useChest(chest);
+    const it = this.items.get(id);
+    if (it) return this.pickUp(it);
+    return [];
+  }
+
+  private useSwitch(s: SwitchState): WorldEvent[] {
+    s.uses++;
+    if (s.def.type === 'lever') s.on = !s.on;
+    return this.toggleTargets(s.def.targets);
+  }
+
+  private useDoor(d: DoorState): WorldEvent[] {
+    if (d.def.kind === 'gate') {
+      return [{ type: 'message', text: d.open ? 'Решётка поднята.' : 'Решётку не поднять руками. Её поднимает какой-то механизм.' }];
+    }
+    if (d.locked) {
+      const lock = d.def.lock!;
+      if (!consumeItem(this.party, lock)) return [{ type: 'message', text: 'Заперто. Нужен ключ.' }];
+      d.locked = false;
+      d.open = true;
+      return [{ type: 'message', text: `${item(lock).name} повернулся в замке.` }];
+    }
+    d.open = !d.open;
+    return [];
+  }
+
+  private useChest(c: ChestState): WorldEvent[] {
+    if (c.locked) {
+      const lock = c.def.lock!;
+      if (!consumeItem(this.party, lock)) return [{ type: 'message', text: 'Сундук заперт. Нужен ключ.' }];
+      c.locked = false;
+    }
+    const firstOpen = !c.open;
+    c.open = true;
+    if (c.loot.length === 0) return firstOpen ? [{ type: 'message', text: 'Сундук пуст.' }] : [];
+    const taken: string[] = [];
+    while (c.loot.length && addToBag(this.party, c.loot[0])) taken.push(c.loot.shift()!);
+    const events: WorldEvent[] = [];
+    if (taken.length) events.push({ type: 'message', text: `Найдено: ${taken.map((t) => item(t).name).join(', ')}` });
+    if (c.loot.length) events.push({ type: 'message', text: 'Сумка полна — часть добычи осталась в сундуке.' });
+    return events;
+  }
+
+  private pickUp(it: FloorItem): WorldEvent[] {
+    if (!addToBag(this.party, it.item)) return [{ type: 'message', text: 'Сумка полна.' }];
+    this.items.delete(it.id);
+    return [{ type: 'message', text: `Подобрано: ${item(it.item).name}` }];
+  }
+
+  // ------------------------------------------------------------- targets
+
+  private setTarget(id: string, open: boolean | 'toggle'): WorldEvent[] {
+    const door = this.doors.get(id);
+    const secret = this.secrets.get(id);
+    const target = door ?? secret;
+    if (!target) return [];
+    const want = open === 'toggle' ? !target.open : open;
+    if (want === target.open) return [];
+    const { x, y } = target.def;
+    if (!want && this.partyPos.x === x && this.partyPos.y === y) {
+      return [{ type: 'message', text: 'Что-то заклинило — механизм упёрся в героев.' }];
+    }
+    target.open = want;
+    if (door) door.locked = false;
+    const far = Math.abs(x - this.partyPos.x) + Math.abs(y - this.partyPos.y) > 3;
+    if (secret) return [{ type: 'rumble' }, { type: 'message', text: far ? 'Где-то с грохотом сдвинулась стена…' : 'Стена с грохотом уходит в пол!' }];
+    if (far && door?.def.kind === 'gate') return [{ type: 'message', text: want ? 'Где-то лязгнула решётка.' : 'Где-то опустилась решётка.' }];
+    return [];
+  }
+
+  private toggleTargets(targets: readonly string[], open: boolean | 'toggle' = 'toggle'): WorldEvent[] {
+    return targets.flatMap((t) => this.setTarget(t, open));
+  }
+
+  // ------------------------------------------------------------- stepping
+
+  /** Call after the party moved into a new cell. */
+  enter(x: number, y: number, from: { x: number; y: number }): WorldEvent[] {
+    this.partyPos = { x, y };
+    const events: WorldEvent[] = [];
+    for (const p of this.plates.values()) {
+      if (p.def.x === from.x && p.def.y === from.y && p.pressed) {
+        p.pressed = false;
+        if (p.def.mode === 'hold') events.push(...this.toggleTargets(p.def.targets, false));
+      }
+    }
+    for (const p of this.plates.values()) {
+      if (p.def.x !== x || p.def.y !== y) continue;
+      p.pressed = true;
+      if (p.def.mode === 'once' && !p.used) events.push(...this.toggleTargets(p.def.targets, true));
+      else if (p.def.mode === 'toggle') events.push(...this.toggleTargets(p.def.targets));
+      else if (p.def.mode === 'hold') events.push(...this.toggleTargets(p.def.targets, true));
+      p.used = true;
+    }
+    for (const t of this.traps.values()) {
+      if (t.def.x !== x || t.def.y !== y) continue;
+      t.fired++;
+      events.push({ type: 'message', text: 'Из пола выскочили шипы!' });
+      const [lo, hi] = t.def.damage;
+      this.party.heroes.forEach((h, i) => {
+        if (h.hp <= 0) return;
+        const roll = lo + Math.floor(this.rng() * (hi - lo + 1));
+        // The back row is partly shielded by the front row.
+        const amount = damageHero(this.party, i, i < 2 ? roll : Math.max(1, Math.round(roll * 0.6)));
+        if (amount > 0) events.push({ type: 'damage', hero: i, amount });
+      });
+    }
+    return events;
+  }
+}

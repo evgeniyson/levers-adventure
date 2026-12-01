@@ -24,7 +24,8 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'Pixelify Sans', ui-monospace, monospace;
+  font-family: 'Tiny5', ui-monospace, monospace;
+  font-synthesis: none;
   color: var(--ink);
 }
 
@@ -79,8 +80,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 20px;
   color: var(--gold);
   text-shadow: 1px 1px 0 #000;
   background: rgba(12, 10, 8, 0.7);
@@ -95,13 +95,17 @@ body {
   left: 50%;
   transform: translate(-50%, -6px);
   padding: 6px 14px;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--ink);
   text-shadow: 1px 1px 0 #000;
   background: rgba(10, 8, 6, 0.75);
   border: 2px solid #000;
   box-shadow: inset 0 0 0 1px var(--frame);
-  white-space: nowrap;
+  width: max-content;
+  max-width: 86%;
+  text-align: center;
+  white-space: pre-line;
+  line-height: 1.25;
   opacity: 0;
   transition:
     opacity 0.3s,
@@ -118,7 +122,7 @@ body {
   position: absolute;
   top: 4px;
   left: 6px;
-  font-size: 11px;
+  font-size: 10px;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
   pointer-events: none;
@@ -214,8 +218,8 @@ body {
 }
 
 .hero-name {
-  font-size: 12px;
-  line-height: 14px;
+  font-size: 15px;
+  line-height: 15px;
   padding-left: 2px;
   color: var(--ink);
   text-shadow: 1px 1px 0 #000;
@@ -273,6 +277,111 @@ body {
   object-fit: contain;
   image-rendering: pixelated;
   pointer-events: none;
+}
+
+.slot {
+  cursor: pointer;
+}
+
+.slot.selected {
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    0 0 8px rgba(240, 192, 112, 0.6);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    background: #0c0b0a;
+  }
+  to {
+    background: #3a2a12;
+  }
+}
+
+.portrait {
+  position: relative;
+  cursor: pointer;
+}
+
+.hero.hit .portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(200, 20, 10, 0.55);
+  animation: hitflash 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes hitflash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.dmg {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  font-size: 25px;
+  color: #ffd2c8;
+  text-shadow:
+    0 0 6px #c01808,
+    2px 2px 0 #000;
+  animation: dmgfloat 1s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes dmgfloat {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -30%) scale(1.3);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -120%) scale(1);
+  }
+}
+
+.hero.dead .portrait img {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.hero.dead .hero-name {
+  color: #7a6f60;
+  text-decoration: line-through;
+}
+
+.gameover {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: rgba(20, 0, 0, 0.82);
+  animation: fadein 1.2s ease-out;
+}
+
+.gameover h2 {
+  margin: 0;
+  font-size: clamp(30px, 9vh, 64px);
+  color: #e0503a;
+  text-shadow: 4px 4px 0 #000;
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .slot img.cursed {
@@ -333,8 +442,8 @@ body {
     gap: 4px;
   }
   .hero-name {
-    font-size: 11px;
-    line-height: 12px;
+    font-size: 10px;
+    line-height: 11px;
   }
   .hero-body {
     grid-template-columns: 1fr 0.5fr 13px;
@@ -366,8 +475,7 @@ body {
 
 .title h1 {
   margin: 0;
-  font-weight: 700;
-  font-size: clamp(34px, 11vh, 84px);
+  font-size: clamp(40px, 12vh, 90px);
   line-height: 0.95;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -380,11 +488,11 @@ body {
 .subtitle {
   margin: 10px 0 14px;
   color: var(--ink-dim);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .build {
-  font-size: 11px;
+  font-size: 10px;
   opacity: 0.7;
 }
 
@@ -409,7 +517,6 @@ body {
   appearance: none;
   font: inherit;
   font-size: 20px;
-  font-weight: 700;
   color: var(--ink);
   min-width: 180px;
   padding: 10px 24px;
@@ -435,7 +542,7 @@ body {
 
 .hint {
   margin: 14px 0 0;
-  font-size: 12px;
+  font-size: 10px;
   color: var(--ink-dim);
 }
 
@@ -454,7 +561,7 @@ body {
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1.3;
     color: var(--gold);
     background: #000;
