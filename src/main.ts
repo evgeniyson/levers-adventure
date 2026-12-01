@@ -10,18 +10,51 @@ import { LEVEL_1 } from './world/levels/level1';
 
 const VERSION = '0.1 · этап 1';
 
-function showFatal(message: string): void {
+/** Strip the origin and hash noise so the location fits on a phone screen. */
+function shortStack(stack: string | undefined): string {
+  if (!stack) return '';
+  return stack
+    .split('\n')
+    .slice(0, 4)
+    .map((l) => l.replace(location.origin, '').trim())
+    .join('\n');
+}
+
+function showFatal(message: string, details = ''): void {
   let box = document.getElementById('fatal');
   if (!box) {
     box = document.createElement('div');
     box.id = 'fatal';
+    box.addEventListener('click', () => box!.remove());
     document.body.appendChild(box);
   }
-  box.textContent = `Ошибка: ${message}\nСделай скриншот и пришли мне.`;
+  box.textContent =
+    `Ошибка: ${message}\n${details ? `${details}\n` : ''}` +
+    `Сборка ${__BUILD__}. Сделай скриншот и пришли мне. (Тап — закрыть)`;
 }
 
-window.addEventListener('error', (e) => showFatal(e.message || String(e.error)));
-window.addEventListener('unhandledrejection', (e) => showFatal(String(e.reason?.message ?? e.reason)));
+window.addEventListener('error', (e) => {
+  // Opaque "Script error." events come from other origins (browser extensions, injected
+  // scripts). They carry no details and are not the game's errors.
+  if (!e.error && (!e.filename || e.message === 'Script error.')) {
+    console.warn('Ignored foreign script error:', e.message, e.filename);
+    return;
+  }
+  const where = e.filename ? `${e.filename.replace(location.origin, '')}:${e.lineno}:${e.colno}` : '';
+  showFatal(e.message || String(e.error), shortStack(e.error?.stack) || where);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  showFatal(String(r?.message ?? r), shortStack(r?.stack));
+});
+
+function hasWebGL2(): boolean {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
 
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
@@ -59,7 +92,7 @@ async function boot(): Promise<void> {
     <div class="title" id="title">
       <div class="title-inner">
         <h1>Levers<br/>Adventure</h1>
-        <p class="subtitle">пре-альфа · ${VERSION}</p>
+        <p class="subtitle">пре-альфа · ${VERSION}<br/><span class="build">сборка ${__BUILD__}</span></p>
         <div class="progress"><i id="progress"></i></div>
         <button class="btn" id="start" type="button" disabled>Загрузка…</button>
         <p class="hint">Крестовина или свайпы — ходьба и повороты</p>
@@ -67,6 +100,13 @@ async function boot(): Promise<void> {
     </div>
     <div class="rotate"><div>Поверни телефон<br/>горизонтально</div></div>
   `;
+
+  if (!hasWebGL2()) {
+    const btn = document.getElementById('start')!;
+    btn.textContent = 'Не поддерживается';
+    showFatal('Браузер не поддерживает WebGL2 — 3D-графика не запустится.', 'Обнови браузер или открой в Safari/Chrome.');
+    return;
+  }
 
   const bar = document.getElementById('progress')!;
   const images = [

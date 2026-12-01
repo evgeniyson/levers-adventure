@@ -383,6 +383,11 @@ body {
   font-size: 14px;
 }
 
+.build {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
 .progress {
   width: min(260px, 60vw);
   height: 8px;
