@@ -121,11 +121,43 @@ body {
 .debug {
   position: absolute;
   top: 4px;
-  left: 6px;
+  left: 50px;
   font-size: 10px;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
   pointer-events: none;
+}
+
+.sound-btn {
+  position: absolute;
+  top: 8px;
+  left: max(8px, env(safe-area-inset-left));
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 2px solid #000;
+  border-radius: 3px;
+  background: rgba(18, 15, 12, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(210, 190, 150, 0.3);
+  cursor: pointer;
+}
+
+.sound-btn svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  filter: drop-shadow(1px 1px 0 #000);
+}
+
+.sound-btn svg .stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: square;
+}
+
+.sound-btn[data-mode='off'] svg {
+  fill: #a06050;
 }
 
 /* --------------------------------------------------------------- move pad */

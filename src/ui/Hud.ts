@@ -2,6 +2,7 @@ import type { Dir } from '../core/grid';
 import { getSlot, moveItem, type SlotRef, sameSlot, useOnHero } from '../game/inventory';
 import { item } from '../game/items';
 import type { HeroState, PartyState } from '../game/party';
+import type { SfxId } from '../game/sounds';
 import { assetUrl } from '../render/assets';
 
 const COMPASS = ['С', 'В', 'Ю', 'З'];
@@ -52,6 +53,8 @@ export class Hud {
   private readonly toast: HTMLElement;
   private toastTimer = 0;
   private selected: SlotRef | null = null;
+  /** Sound hook for inventory actions. */
+  onSound: (id: SfxId, volume?: number) => void = () => {};
 
   constructor(
     panel: HTMLElement,
@@ -112,13 +115,17 @@ export class Hud {
       const from = this.selected;
       this.select(null);
       if (sameSlot(from, ref)) return;
+      const moved = getSlot(this.party, from);
       const r = moveItem(this.party, from, ref);
+      if (r.cursed) this.onSound('curse');
+      else if (r.ok && moved) this.onSound(item(moved).sound);
       if (r.message) this.showToast(r.message, 3);
       this.refresh();
       return;
     }
     const id = getSlot(this.party, ref);
     if (!id) return;
+    this.onSound(item(id).sound, 0.5);
     this.select(ref);
     this.showToast(describe(id), 3);
   }
@@ -131,6 +138,7 @@ export class Hud {
       this.select(null);
       if (id && (item(id).heal || item(id).mana)) {
         const r = useOnHero(this.party, from, hero);
+        if (r.ok) this.onSound('drink');
         if (r.message) this.showToast(r.message);
         this.refresh();
       } else {

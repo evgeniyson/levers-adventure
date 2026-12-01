@@ -7,6 +7,8 @@ export type SlotRef = { kind: 'bag'; index: number } | { kind: 'hand'; hero: num
 export interface OpResult {
   ok: boolean;
   message?: string;
+  /** The curse took part (refused to let go, or just bound itself to a hand). */
+  cursed?: boolean;
 }
 
 export function sameSlot(a: SlotRef, b: SlotRef): boolean {
@@ -69,7 +71,7 @@ export function moveItem(p: PartyState, from: SlotRef, to: SlotRef): OpResult {
   for (const ref of [from, to]) {
     if (cursedHand(p, ref)) {
       const h = p.heroes[(ref as { hero: number }).hero];
-      return { ok: false, message: `Проклятый клинок не отпускает руку героя ${h.def.name}!` };
+      return { ok: false, cursed: true, message: `Проклятый клинок не отпускает руку героя ${h.def.name}!` };
     }
     if (ref.kind === 'hand' && !isAlive(p, ref.hero)) {
       return { ok: false, message: `${p.heroes[ref.hero].def.name} без сознания.` };
@@ -79,7 +81,7 @@ export function moveItem(p: PartyState, from: SlotRef, to: SlotRef): OpResult {
   setSlot(p, to, a);
   setSlot(p, from, b);
   if (to.kind === 'hand' && item(a).cursed) {
-    return { ok: true, message: `${p.heroes[to.hero].def.name} сжимает рукоять… и уже не может разжать пальцы.` };
+    return { ok: true, cursed: true, message: `${p.heroes[to.hero].def.name} сжимает рукоять… и уже не может разжать пальцы.` };
   }
   return { ok: true };
 }

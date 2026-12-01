@@ -1,4 +1,5 @@
 import { Raycaster, type Texture, Vector2, Vector3 } from 'three';
+import type { Sound } from '../audio/Sound';
 import { Input } from '../input/Input';
 import type { TextureSet } from '../render/assets';
 import { buildDungeonMesh } from '../render/DungeonMesh';
@@ -43,6 +44,7 @@ export class Game {
   private readonly raycaster = new Raycaster();
   private over = false;
   private shake = 0;
+  private readonly eye = new Vector3();
   private lastTime = 0;
   private time = 0;
   private fps = 0;
@@ -53,6 +55,7 @@ export class Game {
     level: LevelDef,
     assets: GameAssets,
     private readonly els: GameElements,
+    private readonly sound: Sound,
   ) {
     this.dungeon = Dungeon.fromAscii(level.map);
     this.party = createParty();
@@ -68,6 +71,9 @@ export class Game {
 
     this.hud = new Hud(els.panel, els.view, this.party);
     this.hud.setFacing(this.mover.pos.dir);
+    this.hud.onSound = (id, volume) => this.sound.play(id, { volume });
+    this.createSoundButton();
+    this.sound.setListener(this.mover.pos);
 
     this.input.onCommand = (cmd) => {
       if (!this.over) this.mover.command(cmd);
@@ -83,12 +89,45 @@ export class Game {
   private onAction(r: MoveResult): void {
     this.turn++;
     if (r.kind === 'bump') {
+      this.sound.play('bump');
       navigator.vibrate?.(15);
       return;
     }
     this.hud.setFacing(r.to.dir);
-    if (r.kind === 'step') this.handle(this.world.enter(r.to.x, r.to.y, r.from));
+    this.sound.setListener(r.to);
+    if (r.kind === 'turn') this.sound.play('turn');
+    if (r.kind === 'step') {
+      const floor = this.dungeon.cell(r.to.x, r.to.y).floor;
+      this.sound.play(floor === 'dirt' ? 'step_dirt' : 'step_stone');
+      this.handle(this.world.enter(r.to.x, r.to.y, r.from));
+    }
     this.refreshLights();
+  }
+
+  private createSoundButton(): void {
+    const labels = { all: 'Звук: всё', sfx: 'Звук: без музыки', off: 'Звук выключен' } as const;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sound-btn no-swipe';
+    btn.setAttribute('aria-label', 'Звук');
+    const render = () => {
+      btn.dataset.mode = this.sound.mode;
+      btn.innerHTML =
+        '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/>' +
+        (this.sound.mode === 'off'
+          ? '<path d="M11 6l4 4M15 6l-4 4" class="stroke"/>'
+          : this.sound.mode === 'sfx'
+            ? '<path d="M11 6.5q1.5 1.5 0 3" class="stroke"/>'
+            : '<path d="M11 6.5q1.5 1.5 0 3M12.5 4.5q3 3.5 0 7" class="stroke"/>') +
+        '</svg>';
+    };
+    btn.addEventListener('click', () => {
+      this.sound.unlock();
+      this.hud.showToast(labels[this.sound.cycleMode()]);
+      render();
+    });
+    render();
+    this.els.view.appendChild(btn);
   }
 
   /** Tap on the 3D view: act on the object under the finger, or on whatever is in front. */
@@ -108,7 +147,11 @@ export class Game {
     const messages: string[] = [];
     for (const e of events) {
       if (e.type === 'message') messages.push(e.text);
+      else if (e.type === 'sound') this.sound.play(e.id, { at: { x: e.x, y: e.y } });
       else if (e.type === 'damage') {
+        const hero = this.party.heroes[e.hero];
+        const v = hero.def.voice;
+        this.sound.play(hero.hp <= 0 ? (v === 'f' ? 'death_f' : 'death_m') : v === 'f' ? 'hurt_f' : 'hurt_m');
         this.hud.flashDamage(e.hero, e.amount);
         this.shake = Math.max(this.shake, 0.6);
         navigator.vibrate?.(60);
@@ -121,6 +164,8 @@ export class Game {
     this.hud.refresh();
     if (!this.over && partyDead(this.party)) {
       this.over = true;
+      this.sound.stopMusic();
+      this.sound.play('gameover');
       this.hud.showGameOver(() => location.reload());
     }
   }
@@ -151,6 +196,7 @@ export class Game {
       this.shake = Math.max(0, this.shake - dt * 2.2);
     }
     this.view.setPose(pose);
+    this.sound.setTorchDistance(this.torches.nearestDistance(this.eye.set(pose.x, pose.y, pose.z)));
     this.view.partyLight.intensity = PARTY_LIGHT * (0.96 + Math.sin(this.time * 5.3) * 0.025 + Math.sin(this.time * 12.9) * 0.015);
     this.torches.update(this.time, dt);
     this.entities.update(this.time, dt);

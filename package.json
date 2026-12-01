@@ -9,13 +9,15 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "assets": "python3 -I scripts/process_assets.py"
+    "assets": "python3 -I scripts/process_assets.py",
+    "audio": "python3 -I scripts/process_audio.py"
   },
   "dependencies": {
     "@fontsource/tiny5": "^5.3.0",
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/three": "0.187.0",
     "typescript": "6.0.3",
     "vite": "8.3.8",

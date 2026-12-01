@@ -143,6 +143,13 @@ export class Torches {
     return { def, root, flame, parts, glow: g, lightPos, phase: index * 1.7 + 0.3, flicker: 1 };
   }
 
+  /** Distance from `p` to the closest torch flame, metres. */
+  nearestDistance(p: Vector3): number {
+    let best = Infinity;
+    for (const t of this.torches) best = Math.min(best, t.lightPos.distanceTo(p));
+    return best;
+  }
+
   /** Assign the light pool to the torches nearest to `eye`. Call when the party moves. */
   assignLights(eye: Vector3): void {
     const nearest = [...this.torches]

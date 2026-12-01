@@ -1,5 +1,6 @@
 import '@fontsource/tiny5/400.css';
 import './ui/style.css';
+import { Sound } from './audio/Sound';
 import { Game } from './game/Game';
 import { HEROES } from './game/party';
 import { ITEMS } from './game/items';
@@ -7,7 +8,7 @@ import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.2 · этап 2';
+const VERSION = '0.3 · звук';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -137,13 +138,19 @@ async function boot(): Promise<void> {
     level = { ...LEVEL_1, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
   }
 
-  const game = new Game(level, { textures, icons }, {
-    view: document.getElementById('view')!,
-    panel: document.getElementById('panel')!,
-    debug: document.getElementById('debug'),
-  });
+  const sound = new Sound();
+  const game = new Game(
+    level,
+    { textures, icons },
+    {
+      view: document.getElementById('view')!,
+      panel: document.getElementById('panel')!,
+      debug: document.getElementById('debug'),
+    },
+    sound,
+  );
   game.start();
-  if (debug) (window as unknown as { __game: Game }).__game = game;
+  if (debug) Object.assign(window, { __game: game, __sound: sound });
 
   const startBtn = document.getElementById('start') as HTMLButtonElement;
   startBtn.disabled = false;
@@ -151,6 +158,7 @@ async function boot(): Promise<void> {
   startBtn.addEventListener(
     'click',
     () => {
+      sound.unlock(); // must happen inside the tap for iOS/Chrome autoplay rules
       void enterFullscreen();
       document.getElementById('title')!.classList.add('hidden');
     },

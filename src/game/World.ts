@@ -14,6 +14,7 @@ import { addToBag, consumeItem, damageHero } from './inventory';
 import { item } from './items';
 import type { PartyPos } from './movement';
 import type { PartyState } from './party';
+import type { SfxId } from './sounds';
 
 export interface DoorState {
   def: DoorDef;
@@ -63,7 +64,13 @@ export interface SecretState {
 export type WorldEvent =
   | { type: 'message'; text: string }
   | { type: 'damage'; hero: number; amount: number }
-  | { type: 'rumble' };
+  | { type: 'rumble' }
+  /** A sound coming from a grid cell (the audio layer pans/attenuates it). */
+  | { type: 'sound'; id: SfxId; x: number; y: number };
+
+function snd(id: SfxId, x: number, y: number): WorldEvent {
+  return { type: 'sound', id, x, y };
+}
 
 /**
  * Dynamic level state on top of the static Dungeon: doors, switches, plates, traps,
@@ -181,37 +188,48 @@ export class World {
   private useSwitch(s: SwitchState): WorldEvent[] {
     s.uses++;
     if (s.def.type === 'lever') s.on = !s.on;
-    return this.toggleTargets(s.def.targets);
+    const sound = snd(s.def.type === 'lever' ? 'lever' : 'button', s.def.x, s.def.y);
+    return [sound, ...this.toggleTargets(s.def.targets)];
   }
 
   private useDoor(d: DoorState): WorldEvent[] {
+    const { x, y } = d.def;
     if (d.def.kind === 'gate') {
-      return [{ type: 'message', text: d.open ? 'Решётка поднята.' : 'Решётку не поднять руками. Её поднимает какой-то механизм.' }];
+      return [
+        ...(d.open ? [] : [snd('locked', x, y)]),
+        { type: 'message', text: d.open ? 'Решётка поднята.' : 'Решётку не поднять руками. Её поднимает какой-то механизм.' },
+      ];
     }
     if (d.locked) {
       const lock = d.def.lock!;
-      if (!consumeItem(this.party, lock)) return [{ type: 'message', text: 'Заперто. Нужен ключ.' }];
+      if (!consumeItem(this.party, lock)) return [snd('locked', x, y), { type: 'message', text: 'Заперто. Нужен ключ.' }];
       d.locked = false;
       d.open = true;
-      return [{ type: 'message', text: `${item(lock).name} повернулся в замке.` }];
+      return [snd('unlock', x, y), snd('door_open', x, y), { type: 'message', text: `${item(lock).name} повернулся в замке.` }];
     }
     d.open = !d.open;
-    return [];
+    return [snd(d.open ? 'door_open' : 'door_close', x, y)];
   }
 
   private useChest(c: ChestState): WorldEvent[] {
+    const { x, y } = c.def;
+    const events: WorldEvent[] = [];
     if (c.locked) {
       const lock = c.def.lock!;
-      if (!consumeItem(this.party, lock)) return [{ type: 'message', text: 'Сундук заперт. Нужен ключ.' }];
+      if (!consumeItem(this.party, lock)) return [snd('locked', x, y), { type: 'message', text: 'Сундук заперт. Нужен ключ.' }];
       c.locked = false;
+      events.push(snd('unlock', x, y));
     }
     const firstOpen = !c.open;
     c.open = true;
-    if (c.loot.length === 0) return firstOpen ? [{ type: 'message', text: 'Сундук пуст.' }] : [];
+    if (firstOpen) events.push(snd('chest', x, y));
+    if (c.loot.length === 0) return firstOpen ? [...events, { type: 'message', text: 'Сундук пуст.' }] : events;
     const taken: string[] = [];
     while (c.loot.length && addToBag(this.party, c.loot[0])) taken.push(c.loot.shift()!);
-    const events: WorldEvent[] = [];
-    if (taken.length) events.push({ type: 'message', text: `Найдено: ${taken.map((t) => item(t).name).join(', ')}` });
+    if (taken.length) {
+      events.push(snd(item(taken[0]).sound, x, y));
+      events.push({ type: 'message', text: `Найдено: ${taken.map((t) => item(t).name).join(', ')}` });
+    }
     if (c.loot.length) events.push({ type: 'message', text: 'Сумка полна — часть добычи осталась в сундуке.' });
     return events;
   }
@@ -219,7 +237,7 @@ export class World {
   private pickUp(it: FloorItem): WorldEvent[] {
     if (!addToBag(this.party, it.item)) return [{ type: 'message', text: 'Сумка полна.' }];
     this.items.delete(it.id);
-    return [{ type: 'message', text: `Подобрано: ${item(it.item).name}` }];
+    return [snd(item(it.item).sound, it.x, it.y), { type: 'message', text: `Подобрано: ${item(it.item).name}` }];
   }
 
   // ------------------------------------------------------------- targets
@@ -238,9 +256,16 @@ export class World {
     target.open = want;
     if (door) door.locked = false;
     const far = Math.abs(x - this.partyPos.x) + Math.abs(y - this.partyPos.y) > 3;
-    if (secret) return [{ type: 'rumble' }, { type: 'message', text: far ? 'Где-то с грохотом сдвинулась стена…' : 'Стена с грохотом уходит в пол!' }];
-    if (far && door?.def.kind === 'gate') return [{ type: 'message', text: want ? 'Где-то лязгнула решётка.' : 'Где-то опустилась решётка.' }];
-    return [];
+    if (secret) {
+      return [
+        snd('secret', x, y),
+        { type: 'rumble' },
+        { type: 'message', text: far ? 'Где-то с грохотом сдвинулась стена…' : 'Стена с грохотом уходит в пол!' },
+      ];
+    }
+    const sound = snd(door!.def.kind === 'gate' ? 'gate' : want ? 'door_open' : 'door_close', x, y);
+    if (far && door!.def.kind === 'gate') return [sound, { type: 'message', text: want ? 'Где-то лязгнула решётка.' : 'Где-то опустилась решётка.' }];
+    return [sound];
   }
 
   private toggleTargets(targets: readonly string[], open: boolean | 'toggle' = 'toggle'): WorldEvent[] {
@@ -262,6 +287,7 @@ export class World {
     for (const p of this.plates.values()) {
       if (p.def.x !== x || p.def.y !== y) continue;
       p.pressed = true;
+      events.push(snd('plate', x, y));
       if (p.def.mode === 'once' && !p.used) events.push(...this.toggleTargets(p.def.targets, true));
       else if (p.def.mode === 'toggle') events.push(...this.toggleTargets(p.def.targets));
       else if (p.def.mode === 'hold') events.push(...this.toggleTargets(p.def.targets, true));
@@ -270,7 +296,7 @@ export class World {
     for (const t of this.traps.values()) {
       if (t.def.x !== x || t.def.y !== y) continue;
       t.fired++;
-      events.push({ type: 'message', text: 'Из пола выскочили шипы!' });
+      events.push(snd('spikes', x, y), { type: 'message', text: 'Из пола выскочили шипы!' });
       const [lo, hi] = t.def.damage;
       this.party.heroes.forEach((h, i) => {
         if (h.hp <= 0) return;

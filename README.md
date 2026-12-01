@@ -23,6 +23,14 @@ npm run build      # сборка в dist/
 npm run assets     # python3 + Pillow + numpy
 ```
 
+Звуки и музыка (все CC0, с OpenGameArt) скачиваются и обрабатываются скриптом:
+
+```bash
+npm run audio      # ffmpeg + numpy + py7zr (или 7z); кэш оригиналов — art/audio-cache/
+```
+
+Авторы и лицензии — в [CREDITS.md](CREDITS.md).
+
 ## Структура
 
 ```
@@ -30,6 +38,7 @@ src/core      направления, утилиты сетки
 src/world     карта подземелья, тайлы, уровни (ASCII)
 src/game      партия, предметы, движение, игровой цикл
 src/render    Three.js: геометрия подземелья, факелы, камера
+src/audio     звук: эффекты в пространстве, треск факелов, музыка
 src/input     клавиатура, свайпы
 src/ui        панель партии, сумка, крестовина, стили
 ```
