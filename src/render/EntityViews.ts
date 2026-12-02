@@ -21,6 +21,10 @@ import { WALL_HEIGHT } from './DungeonMesh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
 import { C, type Part, partsMesh } from './models';
+import { type PropSet, PropPose } from './propModels';
+
+/** The Ash Vault chest is 1.14 m wide; a touch smaller sits better in a 2 m cell. */
+const CHEST_SCALE = 0.9;
 
 interface EntityView {
   id: string;
@@ -33,8 +37,8 @@ const hitMaterial = new MeshBasicMaterial({ visible: false });
 const shadowMaterial = new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
 
 /** A box whose UVs are projected from its position, so textures keep the walls' scale. */
-function texturedBox(size: [number, number, number], pos: [number, number, number]): BufferGeometry {
-  const g = new BoxGeometry(...size).toNonIndexed();
+function texturedBox(size: [number, number, number], pos: [number, number, number], heightSegments = 1): BufferGeometry {
+  const g = new BoxGeometry(size[0], size[1], size[2], 1, heightSegments, 1).toNonIndexed();
   g.translate(...pos);
   const p = g.getAttribute('position');
   const n = g.getAttribute('normal');
@@ -85,24 +89,28 @@ function cellRoot(x: number, y: number, facing: Dir): Group {
   return g;
 }
 
-const FRAME: Part[] = [
-  { s: [0.2, 2.0, 0.34], p: [-0.9, 1.0, 0], c: C.stoneDark },
-  { s: [0.2, 2.0, 0.34], p: [0.9, 1.0, 0], c: C.stoneDark },
-  { s: [2.0, 0.22, 0.34], p: [0, 1.89, 0], c: C.stoneDark },
-];
-
 /** Builds and animates 3D views for every dynamic object in the World. */
 export class EntityViews {
   readonly group = new Group();
   private readonly views: EntityView[] = [];
+  private fromStart: Int32Array | null = null;
+  /** Materials made for this floor only (textured with its walls). */
+  private readonly ownMaterials: MeshLambertMaterial[] = [];
+
+  private ownMaterial(params: ConstructorParameters<typeof MeshLambertMaterial>[0]): MeshLambertMaterial {
+    const m = new MeshLambertMaterial(params);
+    this.ownMaterials.push(m);
+    return m;
+  }
 
   constructor(
     private readonly world: World,
     textures: TextureSet,
     private readonly icons: ReadonlyMap<string, Texture>,
+    private readonly props: PropSet,
   ) {
     this.group.name = 'entities';
-    for (const [id] of world.doors) this.add(this.door(id));
+    for (const [id] of world.doors) this.add(this.door(id, textures));
     for (const [id] of world.switches) this.add(this.switchView(id));
     for (const [id] of world.plates) this.add(this.plate(id));
     for (const [id] of world.traps) this.add(this.trap(id));
@@ -112,8 +120,14 @@ export class EntityViews {
     this.syncItems();
   }
 
+  /** Free this floor's own geometry and materials (prop models are shared and stay loaded). */
   dispose(): void {
-    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+    this.group.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || m.userData.shared) return;
+      m.geometry.dispose();
+    });
+    for (const m of this.ownMaterials) m.dispose();
   }
 
   // ---------------------------------------------------------------- stairs
@@ -152,8 +166,8 @@ export class EntityViews {
       g.setAttribute('color', new Float32BufferAttribute(col, 3));
       return g;
     };
-    const wallMesh = new Mesh(shade(mergeGeometries(walls)), new MeshLambertMaterial({ map: wallTex.map, normalMap: wallTex.normal, vertexColors: true }));
-    const stepMesh = new Mesh(shade(mergeGeometries(steps)), new MeshLambertMaterial({ map: floorTex.map, normalMap: floorTex.normal, vertexColors: true }));
+    const wallMesh = new Mesh(shade(mergeGeometries(walls)), this.ownMaterial({ map: wallTex.map, normalMap: wallTex.normal, vertexColors: true }));
+    const stepMesh = new Mesh(shade(mergeGeometries(steps)), this.ownMaterial({ map: floorTex.map, normalMap: floorTex.normal, vertexColors: true }));
     root.add(wallMesh, stepMesh);
     const glow = new Mesh(new BoxGeometry(1.8, 0.02, 1.8), new MeshBasicMaterial({ color: 0x6a1a08, transparent: true, opacity: 0.55, depthWrite: false }));
     glow.position.y = -DEPTH + 0.05;
@@ -202,56 +216,102 @@ export class EntityViews {
 
   // ---------------------------------------------------------------- doors
 
-  private door(id: string): EntityView {
+  /** Steps from the floor's start to every cell (doors counted as open), -1 where unreachable. */
+  private startDistance(): Int32Array {
+    if (this.fromStart) return this.fromStart;
+    const d = this.world.dungeon;
+    const dist = new Int32Array(d.width * d.height).fill(-1);
+    const { x, y } = this.world.start;
+    const queue = [x, y];
+    dist[y * d.width + x] = 0;
+    for (let i = 0; i < queue.length; i += 2) {
+      const cx = queue[i];
+      const cy = queue[i + 1];
+      for (let k = 0; k < 4; k++) {
+        const nx = cx + dirDx(k as Dir);
+        const ny = cy + dirDy(k as Dir);
+        if (!d.isWalkable(nx, ny) || dist[ny * d.width + nx] >= 0) continue;
+        dist[ny * d.width + nx] = dist[cy * d.width + cx] + 1;
+        queue.push(nx, ny);
+      }
+    }
+    this.fromStart = dist;
+    return dist;
+  }
+
+  /**
+   * Doors show their front (iron bands, lock) to the side the party comes from: of the two
+   * cells the door joins, the one closer to the floor's start.
+   */
+  private doorFacing(x: number, y: number, axis: 'x' | 'z'): Dir {
+    const d = this.world.dungeon;
+    const dist = this.startDistance();
+    const at = (cx: number, cy: number) => (d.inBounds(cx, cy) && dist[cy * d.width + cx] >= 0 ? dist[cy * d.width + cx] : Infinity);
+    if (axis === 'x') return at(x, y - 1) < at(x, y + 1) ? 0 : 2;
+    return at(x - 1, y) < at(x + 1, y) ? 3 : 1;
+  }
+
+  private door(id: string, textures: TextureSet): EntityView {
     const st = this.world.doors.get(id)!;
     const { x, y, kind } = st.def;
-    const root = cellRoot(x, y, st.axis === 'x' ? 2 : 1);
-    root.add(partsMesh(FRAME));
+    const facing = this.doorFacing(x, y, st.axis);
+    const root = cellRoot(x, y, facing);
+    const model = this.props.get(kind === 'gate' ? 'gate' : 'door')!;
+    // The stone frame is 2.4 m tall: shrink it to the 2 m ceiling, keeping the voxels square.
+    const k = WALL_HEIGHT / model.size.y;
+    const body = model.template.clone();
+    body.scale.setScalar(k);
+    root.add(body);
+    root.add(this.jambs(x, y, facing, (model.size.x * k) / 2, textures));
     const box = hitbox([1.8, 1.9, 0.5], [0, 0.95, 0]);
     box.userData.entityId = id;
     root.add(box);
 
-    if (kind === 'gate') {
-      const bars: Part[] = [];
-      for (let i = 0; i < 8; i++) bars.push({ s: [0.06, 1.86, 0.06], p: [-0.7 + i * 0.2, 0.93, 0], c: C.iron });
-      bars.push({ s: [1.62, 0.06, 0.09], p: [0, 0.5, 0], c: C.ironDark }, { s: [1.62, 0.06, 0.09], p: [0, 1.32, 0], c: C.ironDark });
-      for (let i = 0; i < 8; i++) bars.push({ s: [0.04, 0.08, 0.04], p: [-0.7 + i * 0.2, -0.02, 0], c: C.ironDark });
-      const gate = partsMesh(bars);
-      root.add(gate);
-      gate.position.y = st.open ? 1.75 : 0;
-      return {
-        id,
-        root,
-        hitbox: box,
-        update: (_t, dt) => {
-          gate.position.y = approach(gate.position.y, st.open ? 1.75 : 0, st.open ? 1.4 : 2.6, dt);
-        },
-      };
-    }
-
-    const planks: Part[] = [];
-    for (let i = 0; i < 6; i++) {
-      planks.push({ s: [0.262, 1.78, 0.07], p: [0.1333 + i * 0.2667, 0.89, 0], c: i % 2 ? C.wood : C.woodDark });
-    }
-    planks.push({ s: [1.6, 0.09, 0.11], p: [0.8, 0.35, 0], c: C.ironDark }, { s: [1.6, 0.09, 0.11], p: [0.8, 1.45, 0], c: C.ironDark });
-    planks.push({ s: [0.07, 0.14, 0.16], p: [1.38, 0.95, 0], c: C.iron });
-    const panel = partsMesh(planks);
-    const lockPlate = partsMesh([{ s: [0.12, 0.2, 0.13], p: [1.38, 0.72, 0], c: C.gold }]);
-    const hinge = new Group();
-    hinge.position.set(-0.8, 0, 0);
-    hinge.add(panel, lockPlate);
-    root.add(hinge);
-    const openAngle = -1.7;
-    hinge.rotation.y = st.open ? openAngle : 0;
+    const pose = new PropPose(body, model.clip);
+    let p = st.open ? 1 : 0;
+    pose.set(p);
+    // Gates rise slowly and drop fast; doors swing in about half a second.
+    const [openSpeed, closeSpeed] = kind === 'gate' ? [0.8, 1.5] : [1.9, 1.9];
     return {
       id,
       root,
       hitbox: box,
       update: (_t, dt) => {
-        hinge.rotation.y = approach(hinge.rotation.y, st.open ? openAngle : 0, 3.2, dt);
-        lockPlate.visible = st.locked;
+        p = approach(p, st.open ? 1 : 0, st.open ? openSpeed : closeSpeed, dt);
+        pose.set(p);
       },
     };
+  }
+
+  /**
+   * Wall stone between a door frame (narrower than a cell) and the corridor walls, so nothing
+   * shows past a closed door. Textured like the neighbouring wall, darkened at floor and ceiling.
+   */
+  private jambs(x: number, y: number, facing: Dir, half: number, textures: TextureSet): Group {
+    const d = this.world.dungeon;
+    // The cells at the root's local -X and +X (local +X is (dy, -dx) of the facing direction).
+    const px = dirDy(facing);
+    const py = -dirDx(facing);
+    const sides = [[x - px, y - py], [x + px, y + py]];
+    const walls = sides.map(([sx, sy]) => d.cell(sx, sy).wall);
+    const fallback = walls.find((w) => w) ?? 'brick';
+    const inner = half - 0.02;
+    const w = CELL / 2 - inner;
+    const group = new Group();
+    [-1, 1].forEach((sign, i) => {
+      const tex = textures.get(walls[i] ?? fallback)!;
+      const geo = texturedBox([w, WALL_HEIGHT, 0.3], [sign * (inner + w / 2), WALL_HEIGHT / 2, -0.02], 8);
+      const pos = geo.getAttribute('position');
+      const col = new Float32Array(pos.count * 3);
+      for (let k = 0; k < pos.count; k++) {
+        const h = pos.getY(k);
+        const a = (1 - 0.55 * Math.exp(-h / 0.32)) * (1 - 0.4 * Math.exp(-(WALL_HEIGHT - h) / 0.32));
+        col.set([a, a, a], k * 3);
+      }
+      geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+      group.add(new Mesh(geo, this.ownMaterial({ map: tex.map, normalMap: tex.normal, vertexColors: true })));
+    });
+    return group;
   }
 
   // ------------------------------------------------------- levers/buttons
@@ -260,25 +320,14 @@ export class EntityViews {
     const st = this.world.switches.get(id)!;
     const root = wallRoot(st.def.x, st.def.y, st.def.side);
     if (st.def.type === 'lever') {
-      root.add(
-        partsMesh([
-          { s: [0.26, 0.38, 0.05], p: [0, 1.1, 0.025], c: C.ironDark },
-          { s: [0.06, 0.28, 0.02], p: [0, 1.1, 0.055], c: C.void },
-          { s: [0.1, 0.08, 0.08], p: [0, 1.1, 0.07], c: C.iron },
-        ]),
-      );
-      const handle = new Group();
-      handle.position.set(0, 1.1, 0.08);
-      handle.add(
-        partsMesh([
-          { s: [0.045, 0.34, 0.045], p: [0, 0.17, 0], c: C.woodDark },
-          { s: [0.09, 0.09, 0.09], p: [0, 0.36, 0], c: C.red },
-        ]),
-      );
-      root.add(handle);
-      const up = 0.45;
-      const down = Math.PI - 0.45;
-      handle.rotation.x = st.on ? down : up;
+      const model = this.props.get('lever')!;
+      const body = model.template.clone();
+      // Mount centred 1.1 m up the wall, like the buttons.
+      body.position.y = 1.1 - model.size.y / 2;
+      root.add(body);
+      const pose = new PropPose(body, model.clip);
+      let p = st.on ? 1 : 0;
+      pose.set(p);
       const box = hitbox([0.7, 0.9, 0.6], [0, 1.1, 0.3]);
       box.userData.entityId = id;
       root.add(box);
@@ -287,7 +336,8 @@ export class EntityViews {
         root,
         hitbox: box,
         update: (_t, dt) => {
-          handle.rotation.x = approach(handle.rotation.x, st.on ? down : up, 9, dt);
+          p = approach(p, st.on ? 1 : 0, 4, dt);
+          pose.set(p);
         },
       };
     }
@@ -373,38 +423,23 @@ export class EntityViews {
   private chest(id: string): EntityView {
     const st = this.world.chests.get(id)!;
     const root = cellRoot(st.def.x, st.def.y, st.def.facing);
-    root.add(
-      partsMesh([
-        { s: [1.04, 0.06, 0.68], p: [0, 0.03, 0], c: C.woodDark },
-        { s: [1.0, 0.46, 0.64], p: [0, 0.27, 0], c: C.wood },
-        { s: [0.07, 0.48, 0.66], p: [-0.33, 0.26, 0], c: C.iron },
-        { s: [0.07, 0.48, 0.66], p: [0.33, 0.26, 0], c: C.iron },
-        { s: [0.9, 0.02, 0.54], p: [0, 0.495, 0], c: C.void },
-      ]),
-    );
-    const lid = new Group();
-    lid.position.set(0, 0.5, -0.32);
-    lid.add(
-      partsMesh([
-        { s: [1.0, 0.18, 0.64], p: [0, 0.09, 0.32], c: C.wood },
-        { s: [0.07, 0.2, 0.66], p: [-0.33, 0.09, 0.32], c: C.iron },
-        { s: [0.07, 0.2, 0.66], p: [0.33, 0.09, 0.32], c: C.iron },
-      ]),
-    );
-    const lock = partsMesh([{ s: [0.14, 0.16, 0.05], p: [0, 0.02, 0.655], c: C.gold }]);
-    lid.add(lock);
-    root.add(lid);
+    const model = this.props.get('chest')!;
+    const body = model.template.clone();
+    body.scale.setScalar(CHEST_SCALE);
+    root.add(body);
     const box = hitbox([1.3, 1.0, 1.0], [0, 0.5, 0]);
     box.userData.entityId = id;
     root.add(box);
-    const openAngle = -1.95;
-    lid.rotation.x = st.open ? openAngle : 0;
+    const pose = new PropPose(body, model.clip);
+    let p = st.open ? 1 : 0;
+    pose.set(p);
     return {
       id,
       root,
       hitbox: box,
       update: (_t, dt) => {
-        lid.rotation.x = approach(lid.rotation.x, st.open ? openAngle : 0, 4, dt);
+        p = approach(p, st.open ? 1 : 0, 2, dt);
+        pose.set(p);
       },
     };
   }
@@ -425,7 +460,7 @@ export class EntityViews {
       col.set([a, a, a], i * 3);
     }
     geo.setAttribute('color', new Float32BufferAttribute(col, 3));
-    const mesh = new Mesh(geo, new MeshLambertMaterial({ map: tex.map, normalMap: tex.normal, vertexColors: true }));
+    const mesh = new Mesh(geo, this.ownMaterial({ map: tex.map, normalMap: tex.normal, vertexColors: true }));
     const [cx, cz] = cellCentre(st.def.x, st.def.y);
     const root = new Group();
     root.position.set(cx, 0, cz);

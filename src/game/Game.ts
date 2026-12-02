@@ -1,3 +1,4 @@
+import type { PropSet } from '../render/propModels';
 import { Raycaster, type Texture, Vector2, Vector3 } from 'three';
 import type { Sound } from '../audio/Sound';
 import { hashSeed } from '../core/rng';
@@ -20,7 +21,7 @@ import { partyDead } from './inventory';
 import type { MonsterKind } from './monsters';
 import type { MoveResult } from './movement';
 import { createParty, type PartyState } from './party';
-import { PartyMover, restPose } from './PartyMover';
+import { CAMERA_BACKOFF, DOORWAY_BACKOFF, PartyMover, restPose } from './PartyMover';
 import { ACTION_TIME, World, type WorldEvent } from './World';
 
 export interface GameElements {
@@ -33,6 +34,7 @@ export interface GameAssets {
   textures: TextureSet;
   icons: ReadonlyMap<string, Texture>;
   monsters: ReadonlyMap<MonsterKind, MonsterModel>;
+  props: PropSet;
 }
 
 /** How a run is played: the hand-made first floor, or random floors from the very start. */
@@ -135,14 +137,16 @@ export class Game {
     const holes = new Set(this.world.stairs ? [`${this.world.stairs.x},${this.world.stairs.y}`] : []);
     this.dungeonMesh = buildDungeonMesh(this.dungeon, this.assets.textures, holes);
     scene.add(this.dungeonMesh.group);
-    this.torches = new Torches(level.torches, scene);
-    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons);
+    this.torches = new Torches(level.torches, scene, this.assets.props.get('torch')!);
+    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props);
     scene.add(this.entities.group);
     this.monsterViews = new MonsterViews(this.world, this.assets.monsters);
     scene.add(this.monsterViews.group);
 
     this.mover = new PartyMover(this.world, level.start);
     this.mover.onAction = (r) => this.onAction(r);
+    const doorways = new Set([...this.world.doors.values()].map((d) => `${d.def.x},${d.def.y}`));
+    this.mover.backoffAt = (x, y) => (doorways.has(`${x},${y}`) ? DOORWAY_BACKOFF : CAMERA_BACKOFF);
     this.automap.setLevel(this.dungeon, this.world);
     this.automap.reveal(this.mover.pos);
     this.hud.setFacing(this.mover.pos.dir);

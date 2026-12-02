@@ -10,6 +10,7 @@ import { HEROES } from './game/party';
 import { ITEMS } from './game/items';
 import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets';
 import { loadMonsterModels } from './render/monsterModels';
+import { loadPropModels } from './render/propModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
@@ -93,7 +94,7 @@ function showCredits(): void {
   box.className = 'credits';
   box.innerHTML = `<div class="credits-inner">
       <h2>Авторы</h2>
-      <p>Портреты, предметы и текстуры — созданы для этой игры.</p>
+      <p>Портреты, предметы и текстуры — созданы для этой игры.<br/>Двери, решётки, сундуки, рычаги и факелы — воксельный набор «Ash Vault», сделан для этой игры.</p>
       <h3>3D-модели</h3><ul>${rows(MODEL_CREDITS)}</ul>
       <h3>Звук, музыка, шрифт</h3><ul>${rows(SOUND_PACKS)}</ul>
       <button class="btn" type="button">Закрыть</button>
@@ -152,7 +153,7 @@ async function boot(): Promise<void> {
     bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
   };
   const kinds = MONSTER_KINDS;
-  const [textures, icons, monsters] = await Promise.all([
+  const [textures, icons, monsters, props] = await Promise.all([
     loadSurfaceTextures((d, t) => {
       texDone = d;
       texTotal = t;
@@ -160,6 +161,7 @@ async function boot(): Promise<void> {
     }),
     loadIconTextures([...ITEMS.values()].map((d) => d.icon)),
     loadMonsterModels(kinds),
+    loadPropModels(),
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
@@ -186,7 +188,7 @@ async function boot(): Promise<void> {
       : { seed, depth: 1, firstLevel: level };
     const game = new Game(
       run,
-      { textures, icons, monsters },
+      { textures, icons, monsters, props },
       {
         view: document.getElementById('view')!,
         panel: document.getElementById('panel')!,

@@ -1,10 +1,23 @@
-import { AmbientLight, Fog, PerspectiveCamera, PointLight, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
+import { AmbientLight, Fog, PerspectiveCamera, PointLight, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import type { CameraPose } from '../game/PartyMover';
 
 /** Target vertical resolution of the 3D view; the canvas is upscaled with crisp pixels. */
 const TARGET_HEIGHT = 360;
 /** Base intensity of the light the party carries. */
 export const PARTY_LIGHT = 7;
+
+/**
+ * Point lights stop getting brighter closer than this (metres). Without it a door frame at the
+ * party's shoulder, or a sconce right under its own torch light, burns out to flat white.
+ */
+const NEAR_LIGHT = 0.8;
+const FALLOFF = 'float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );';
+if (ShaderChunk.lights_pars_begin.includes(FALLOFF)) {
+  ShaderChunk.lights_pars_begin = ShaderChunk.lights_pars_begin.replace(
+    FALLOFF,
+    `float distanceFalloff = 1.0 / max( pow( max( lightDistance, ${NEAR_LIGHT.toFixed(2)} ), decayExponent ), 0.01 );`,
+  );
+}
 
 /** Owns the WebGL renderer, scene, camera and the party's own light. */
 export class View {

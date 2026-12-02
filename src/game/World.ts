@@ -129,6 +129,8 @@ export class World {
   time = 0;
   private drops = 0;
   private partyPos: PartyPos;
+  /** Where the party entered this floor. */
+  readonly start: PartyPos;
 
   constructor(
     readonly dungeon: Dungeon,
@@ -137,6 +139,7 @@ export class World {
     private readonly rng: () => number = Math.random,
   ) {
     this.partyPos = { ...level.start };
+    this.start = { ...level.start };
     for (const o of level.objects) {
       switch (o.type) {
         case 'door':

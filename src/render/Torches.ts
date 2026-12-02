@@ -1,12 +1,10 @@
 import {
   AdditiveBlending,
-  BoxGeometry,
+  type BufferGeometry,
   CanvasTexture,
   Color,
   Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
+  type Mesh,
   type Object3D,
   PointLight,
   Sprite,
@@ -16,9 +14,9 @@ import {
 import { dirDx, dirDy } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { FlameKind, TorchDef } from '../world/level';
+import { GLOW_RANK, type PropModel } from './propModels';
 
 const LIGHT_POOL = 3;
-const TORCH_HEIGHT = 1.22;
 
 const PALETTE: Record<FlameKind, { core: number; mid: number; tip: number; light: number; glow: number }> = {
   fire: { core: 0xfff2b0, mid: 0xffa030, tip: 0xe04010, light: 0xff9440, glow: 0xff8a30 },
@@ -41,22 +39,19 @@ function glow(): CanvasTexture {
   return glowTexture;
 }
 
-const box = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
-const ironMat = new MeshLambertMaterial({ color: 0x2b2b30 });
-const woodMat = new MeshLambertMaterial({ color: 0x5b3b22 });
-const clothMat = new MeshLambertMaterial({ color: 0x2d1d12 });
-
 interface TorchInstance {
   def: TorchDef;
   root: Group;
-  flame: Group;
-  parts: Mesh[];
+  flame: Mesh;
   glow: Sprite;
   /** World position the light should sit at. */
   lightPos: Vector3;
   phase: number;
   flicker: number;
 }
+
+/** Mount height: puts the flame about 1.5 m up the wall. */
+const TORCH_Y = 0.92;
 
 /** Smooth pseudo-random flicker in roughly [0.75, 1.1]. */
 function flickerAt(t: number, phase: number): number {
@@ -73,7 +68,14 @@ export class Torches {
   private readonly torches: TorchInstance[] = [];
   private readonly lights: { light: PointLight; torch: TorchInstance | null; fade: number }[] = [];
 
-  constructor(defs: readonly TorchDef[], scene: Object3D) {
+  /** Flame geometry per flame kind (the model's own colours for fire, recoloured for cursed). */
+  private readonly flames = new Map<FlameKind, BufferGeometry>();
+
+  constructor(
+    defs: readonly TorchDef[],
+    scene: Object3D,
+    private readonly model: PropModel,
+  ) {
     this.group.name = 'torches';
     defs.forEach((d, i) => this.torches.push(this.makeTorch(d, i)));
     for (let i = 0; i < LIGHT_POOL; i++) {
@@ -82,6 +84,25 @@ export class Torches {
       this.lights.push({ light, torch: null, fade: 0 });
     }
     scene.add(this.group);
+  }
+
+  private flameGeometry(kind: FlameKind, base: BufferGeometry): BufferGeometry {
+    if (kind === 'fire') return base;
+    let g = this.flames.get(kind);
+    if (!g) {
+      // Same flame, cursed colours: embers → tip, flame → mid, hot core → core.
+      g = base.clone();
+      const pal = PALETTE[kind];
+      const layers = [new Color(pal.tip), new Color(pal.mid), new Color(pal.core)];
+      const rank = g.getAttribute(GLOW_RANK);
+      const col = g.getAttribute('color');
+      for (let i = 0; i < col.count; i++) {
+        const c = layers[Math.min(layers.length - 1, rank.getX(i))];
+        col.setXYZ(i, c.r, c.g, c.b);
+      }
+      this.flames.set(kind, g);
+    }
+    return g;
   }
 
   private makeTorch(def: TorchDef, index: number): TorchInstance {
@@ -95,33 +116,11 @@ export class Torches {
     root.position.set(cx, 0, cz);
     root.rotation.y = Math.atan2(nx, nz);
 
-    const add = (m: Mesh, x: number, y: number, z: number) => {
-      m.position.set(x, y, z);
-      root.add(m);
-      return m;
-    };
-    add(new Mesh(box(0.16, 0.22, 0.03), ironMat), 0, TORCH_HEIGHT, 0.015);
-    add(new Mesh(box(0.045, 0.045, 0.17), ironMat), 0, TORCH_HEIGHT - 0.05, 0.1);
-    add(new Mesh(box(0.11, 0.035, 0.11), ironMat), 0, TORCH_HEIGHT - 0.02, 0.18);
-    const stick = add(new Mesh(box(0.05, 0.38, 0.05), woodMat), 0, TORCH_HEIGHT + 0.06, 0.18);
-    stick.rotation.x = 0.28;
-    const topY = TORCH_HEIGHT + 0.06 + 0.19 * Math.cos(0.28);
-    const topZ = 0.18 + 0.19 * Math.sin(0.28);
-    add(new Mesh(box(0.085, 0.09, 0.085), clothMat), 0, topY, topZ).rotation.x = 0.28;
-
-    const flame = new Group();
-    flame.position.set(0, topY + 0.07, topZ + 0.02);
-    const fm = (c: number) => new MeshBasicMaterial({ color: c });
-    const parts = [
-      new Mesh(box(0.11, 0.11, 0.11), fm(pal.mid)),
-      new Mesh(box(0.06, 0.08, 0.06), fm(pal.core)),
-      new Mesh(box(0.07, 0.07, 0.07), fm(pal.tip)),
-    ];
-    parts[0].position.set(0, 0.02, 0);
-    parts[1].position.set(0, 0.0, 0.035);
-    parts[2].position.set(0.01, 0.11, 0);
-    parts.forEach((p) => flame.add(p));
-    root.add(flame);
+    const body = this.model.template.clone();
+    body.position.y = TORCH_Y;
+    root.add(body);
+    const flame = body.getObjectByName('glow') as Mesh;
+    flame.geometry = this.flameGeometry(def.flame, flame.geometry);
 
     const g = new Sprite(
       new SpriteMaterial({
@@ -134,13 +133,15 @@ export class Torches {
       }),
     );
     g.scale.setScalar(1.15);
-    g.position.copy(flame.position);
     root.add(g);
 
     root.updateMatrixWorld(true);
-    const lightPos = new Vector3(0, topY + 0.1, topZ + 0.3).applyMatrix4(root.matrixWorld);
+    // Glow in the middle of the flame, the light a little in front of it.
+    const centre = new Vector3(0, 0.12, 0).applyMatrix4(flame.matrixWorld);
+    g.position.copy(root.worldToLocal(centre.clone()));
+    const lightPos = root.localToWorld(g.position.clone().add(new Vector3(0, 0.05, 0.3)));
     this.group.add(root);
-    return { def, root, flame, parts, glow: g, lightPos, phase: index * 1.7 + 0.3, flicker: 1 };
+    return { def, root, flame, glow: g, lightPos, phase: index * 1.7 + 0.3, flicker: 1 };
   }
 
   /** Distance from `p` to the closest torch flame, metres. */
@@ -172,11 +173,14 @@ export class Torches {
     for (const l of free) l.torch = null;
   }
 
-  /** Remove torches and their lights from the scene and free geometry. */
+  /** Remove torches and their lights from the scene (the model's geometry is shared and kept). */
   dispose(scene: Object3D): void {
     scene.remove(this.group);
     for (const l of this.lights) scene.remove(l.light);
-    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+    for (const g of this.flames.values()) g.dispose();
+    this.group.traverse((o) => {
+      if (o instanceof Sprite) o.material.dispose();
+    });
   }
 
   update(time: number, dt: number, eye?: Vector3): void {
@@ -187,8 +191,8 @@ export class Torches {
       const f = flickerAt(time, t.phase);
       t.flicker = f;
       t.flame.scale.set(0.9 + (f - 0.9) * 1.5, 0.85 + (f - 0.85) * 2.2, 0.9 + (f - 0.9) * 1.5);
-      t.parts[2].position.x = Math.sin(time * 9 + t.phase) * 0.015;
-      t.parts[2].position.y = 0.1 + Math.sin(time * 11 + t.phase) * 0.02;
+      t.flame.rotation.z = Math.sin(time * 9 + t.phase) * 0.06;
+      t.flame.rotation.x = Math.sin(time * 7 + t.phase * 1.3) * 0.04;
       t.glow.material.opacity = 0.55 + (f - 0.9) * 1.2;
     }
     for (const l of this.lights) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Model pipeline: art/models/*.glb (Sketchfab downloads) -> public/assets/models/*.glb.
+"""Model pipeline: art/models/*.glb (Sketchfab downloads) -> public/assets/models/*.glb,
+art/props/models/*.glb (Ash Vault voxel props) -> public/assets/props/*.glb.
 
 Run:  python3 -I scripts/process_models.py
 
@@ -19,6 +20,16 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "art" / "models"
 OUT = ROOT / "public" / "assets" / "models"
 SPEC_GLOSS = "KHR_materials_pbrSpecularGlossiness"
+PROPS_SRC = ROOT / "art" / "props" / "models"
+PROPS_OUT = ROOT / "public" / "assets" / "props"
+# Nodes the game drives (src/render/propModels.ts); a re-export must keep these names.
+PROP_NODES = {
+    "door.glb": ["Door_Basalt_Frame", "Door_Hinge", "Door_Leaf"],
+    "portcullis.glb": ["Portcullis_Basalt_Frame", "Portcullis_Lift", "Portcullis_Grate"],
+    "chest.glb": ["Chest_Base", "Chest_Lid_Pivot", "Chest_Lid"],
+    "lever.glb": ["Lever_Wall_Mount", "Lever_Handle_Pivot", "Lever_Handle"],
+    "torch.glb": ["Torch_Wall_Mount", "Torch_Flame"],
+}
 
 
 def read_glb(data: bytes) -> tuple[dict, bytes]:
@@ -83,6 +94,19 @@ def main() -> int:
         anims = [a.get("name", "?") for a in gltf.get("animations", [])]
         print(f"{src.name}: {converted} materials converted, animations: {anims}")
     (ROOT / "art" / "models" / "credits.json").write_text(json.dumps(credits, indent=1, ensure_ascii=False) + "\n")
+
+    PROPS_OUT.mkdir(parents=True, exist_ok=True)
+    for name, nodes in PROP_NODES.items():
+        src = PROPS_SRC / name
+        gltf, _ = read_glb(src.read_bytes())
+        names = {n.get("name") for n in gltf.get("nodes", [])}
+        missing = [n for n in nodes if n not in names]
+        if missing:
+            print(f"{name}: missing nodes {missing}", file=sys.stderr)
+            return 1
+        (PROPS_OUT / name).write_bytes(src.read_bytes())
+        anims = [a.get("name", "?") for a in gltf.get("animations", [])]
+        print(f"props/{name}: ok, animations: {anims}")
     return 0
 
 

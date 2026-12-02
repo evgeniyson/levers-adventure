@@ -3,6 +3,7 @@ import {
   Bone,
   Box3,
   type BufferGeometry,
+  Color,
   Float32BufferAttribute,
   Group,
   type Material,
@@ -79,7 +80,8 @@ function toLambert(m: Material, glow: number): MeshLambertMaterial {
   return new MeshLambertMaterial({
     map: s.map ?? null,
     color: s.color,
-    emissive: hasGlowMap || !glow ? s.emissive : s.emissive.clone().setScalar(glow),
+    // Unlit (KHR_materials_unlit) materials have no emissive colour at all.
+    emissive: !glow ? (s.emissive ?? 0x000000) : hasGlowMap ? s.emissive : new Color().setScalar(glow),
     emissiveMap: s.emissiveMap ?? (glow ? s.map ?? null : null),
     emissiveIntensity: s.emissiveIntensity ?? 1,
     alphaTest: s.alphaTest || (s.transparent ? 0.5 : 0),

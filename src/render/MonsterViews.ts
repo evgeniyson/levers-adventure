@@ -174,9 +174,13 @@ export class MonsterViews {
     for (const v of this.views) this.updateOne(v, time, dt, eye);
   }
 
+  /** Free per-monster materials and hitboxes (model geometry is shared and stays loaded). */
   dispose(): void {
-    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
-    for (const v of this.views) for (const m of v.mats) m.dispose();
+    for (const v of this.views) {
+      v.hitbox.geometry.dispose();
+      for (const m of v.mats) m.dispose();
+      v.mixer?.stopAllAction();
+    }
   }
 
   private updateOne(v: View, time: number, dt: number, eye: Vector3): void {

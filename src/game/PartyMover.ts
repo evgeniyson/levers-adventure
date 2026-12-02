@@ -5,6 +5,8 @@ export const CELL = 2; // metres per grid cell
 export const EYE_HEIGHT = 1.02;
 /** Camera sits a bit behind the cell centre so the side walls frame the view. */
 export const CAMERA_BACKOFF = 0.55;
+/** In a doorway the camera stands near the centre, so the frame stays at the party's shoulders. */
+export const DOORWAY_BACKOFF = 0.15;
 
 const STEP_TIME = 0.2;
 const TURN_TIME = 0.17;
@@ -38,6 +40,8 @@ export class PartyMover {
   private anim: Anim | null = null;
   /** Called once per resolved action (step, turn or bump). */
   onAction: (r: MoveResult) => void = () => {};
+  /** How far behind the cell centre the camera stands in a cell. */
+  backoffAt: (x: number, y: number) => number = () => CAMERA_BACKOFF;
 
   constructor(
     private readonly world: Walkable,
@@ -83,23 +87,25 @@ export class PartyMover {
   /** Where the camera should be right now. */
   pose(): CameraPose {
     const a = this.anim;
-    if (!a) return restPose(this.pos);
+    const rest = (p: PartyPos) => restPose(p, this.backoffAt(p.x, p.y));
+    if (!a) return rest(this.pos);
     const k = easeInOut(Math.min(1, a.t / a.duration));
     const r = a.result;
     if (r.kind === 'turn') {
       // Rotate around the cell centre so the camera back-off swings naturally.
       const yaw = dirYaw(r.from.dir) - r.quarterTurns * (Math.PI / 2) * k;
       const centre = cellCentre(r.from.x, r.from.y);
+      const back = this.backoffAt(r.from.x, r.from.y);
       return {
-        x: centre.x + Math.sin(yaw) * CAMERA_BACKOFF,
+        x: centre.x + Math.sin(yaw) * back,
         y: EYE_HEIGHT,
-        z: centre.z + Math.cos(yaw) * CAMERA_BACKOFF,
+        z: centre.z + Math.cos(yaw) * back,
         yaw,
       };
     }
     if (r.kind === 'step') {
-      const p0 = restPose(r.from);
-      const p1 = restPose(r.to);
+      const p0 = rest(r.from);
+      const p1 = rest(r.to);
       const bob = Math.sin(k * Math.PI) * 0.035;
       return {
         x: p0.x + (p1.x - p0.x) * k,
@@ -109,7 +115,7 @@ export class PartyMover {
       };
     }
     // bump: lunge a little toward the wall and back
-    const p = restPose(r.from);
+    const p = rest(r.from);
     const push = Math.sin(k * Math.PI) * 0.12;
     return { x: p.x + dirDx(r.dir) * push, y: p.y, z: p.z + dirDy(r.dir) * push, yaw: p.yaw };
   }
@@ -119,9 +125,9 @@ export function cellCentre(x: number, y: number): { x: number; z: number } {
   return { x: (x + 0.5) * CELL, z: (y + 0.5) * CELL };
 }
 
-export function restPose(p: PartyPos): CameraPose {
+export function restPose(p: PartyPos, backoff = CAMERA_BACKOFF): CameraPose {
   const c = cellCentre(p.x, p.y);
   const yaw = dirYaw(p.dir);
   // Camera forward is (-sin(yaw), -cos(yaw)); back-off moves opposite to it.
-  return { x: c.x + Math.sin(yaw) * CAMERA_BACKOFF, y: EYE_HEIGHT, z: c.z + Math.cos(yaw) * CAMERA_BACKOFF, yaw };
+  return { x: c.x + Math.sin(yaw) * backoff, y: EYE_HEIGHT, z: c.z + Math.cos(yaw) * backoff, yaw };
 }
