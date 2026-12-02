@@ -1,5 +1,20 @@
 import { ITEMS } from './items';
 
+export type AttrKey = 'str' | 'dex' | 'vit' | 'wil';
+export type Attributes = Record<AttrKey, number>;
+
+/** Wearable slots besides the two hands. */
+export const EQUIP_KEYS = ['head', 'neck', 'body', 'finger', 'feet'] as const;
+export type EquipKey = (typeof EQUIP_KEYS)[number];
+
+export const EQUIP_LABEL: Readonly<Record<EquipKey, string>> = {
+  head: 'Голова',
+  neck: 'Шея',
+  body: 'Тело',
+  finger: 'Кольцо',
+  feet: 'Ноги',
+};
+
 export interface HeroDef {
   id: string;
   name: string;
@@ -7,29 +22,41 @@ export interface HeroDef {
   title: string;
   /** File name in public/assets/portraits (without extension). */
   portrait: string;
-  maxHp: number;
-  maxMp: number;
+  attrs: Attributes;
+  /** Attribute that grows by 1 every level. */
+  primary: AttrKey;
+  /** Health/mana before attributes: max = base + (vit-10)*3 (or (wil-10)*2) + per level. */
+  hpBase: number;
+  mpBase: number;
+  hpPerLevel: number;
+  mpPerLevel: number;
   hands: [string | null, string | null];
   voice: 'm' | 'f';
 }
 
+const a = (str: number, dex: number, vit: number, wil: number): Attributes => ({ str, dex, vit, wil });
+
 /** All recruitable heroes. The first four form the starting party. */
 export const HEROES: readonly HeroDef[] = [
-  { id: 'torvik', name: 'Торвик', title: 'Дварф, воин', portrait: 'dwarf', maxHp: 48, maxMp: 6, hands: ['axe', 'shield'], voice: 'm' },
-  { id: 'isolde', name: 'Изольда', title: 'Человек, рыцарь', portrait: 'knight', maxHp: 42, maxMp: 12, hands: ['sword', 'shield'], voice: 'f' },
-  { id: 'lioren', name: 'Лиорен', title: 'Эльф, следопыт', portrait: 'elf', maxHp: 32, maxMp: 14, hands: ['bow', null], voice: 'm' },
-  { id: 'aldric', name: 'Альдрик', title: 'Человек, маг', portrait: 'wizard', maxHp: 24, maxMp: 30, hands: ['dagger', 'scroll'], voice: 'm' },
-  { id: 'lissa', name: 'Лисса', title: 'Человек, воровка', portrait: 'rogue', maxHp: 30, maxMp: 10, hands: ['dagger', 'dagger'], voice: 'f' },
-  { id: 'brann', name: 'Бранн', title: 'Человек, ветеран', portrait: 'veteran', maxHp: 44, maxMp: 4, hands: ['sword', 'shield'], voice: 'm' },
-  { id: 'morven', name: 'Морвен', title: 'Человек, некромант', portrait: 'necromancer', maxHp: 26, maxMp: 28, hands: ['dagger', 'scroll'], voice: 'm' },
-  { id: 'agatha', name: 'Агата', title: 'Человек, жрица', portrait: 'priestess', maxHp: 30, maxMp: 24, hands: [null, 'scroll'], voice: 'f' },
+  { id: 'torvik', name: 'Торвик', title: 'Дварф, воин', portrait: 'dwarf', attrs: a(15, 10, 14, 8), primary: 'str', hpBase: 36, mpBase: 10, hpPerLevel: 8, mpPerLevel: 1, hands: ['axe', 'shield'], voice: 'm' },
+  { id: 'isolde', name: 'Изольда', title: 'Человек, рыцарь', portrait: 'knight', attrs: a(13, 11, 13, 10), primary: 'vit', hpBase: 33, mpBase: 12, hpPerLevel: 7, mpPerLevel: 2, hands: ['sword', 'shield'], voice: 'f' },
+  { id: 'lioren', name: 'Лиорен', title: 'Эльф, следопыт', portrait: 'elf', attrs: a(10, 15, 11, 11), primary: 'dex', hpBase: 29, mpBase: 12, hpPerLevel: 5, mpPerLevel: 2, hands: ['bow', null], voice: 'm' },
+  { id: 'aldric', name: 'Альдрик', title: 'Человек, маг', portrait: 'wizard', attrs: a(8, 11, 9, 16), primary: 'wil', hpBase: 27, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], voice: 'm' },
+  { id: 'lissa', name: 'Лисса', title: 'Человек, воровка', portrait: 'rogue', attrs: a(10, 16, 10, 10), primary: 'dex', hpBase: 30, mpBase: 10, hpPerLevel: 5, mpPerLevel: 1, hands: ['dagger', 'dagger'], voice: 'f' },
+  { id: 'brann', name: 'Бранн', title: 'Человек, ветеран', portrait: 'veteran', attrs: a(14, 12, 13, 8), primary: 'str', hpBase: 35, mpBase: 8, hpPerLevel: 7, mpPerLevel: 1, hands: ['sword', 'shield'], voice: 'm' },
+  { id: 'morven', name: 'Морвен', title: 'Человек, некромант', portrait: 'necromancer', attrs: a(9, 10, 10, 15), primary: 'wil', hpBase: 26, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], voice: 'm' },
+  { id: 'agatha', name: 'Агата', title: 'Человек, жрица', portrait: 'priestess', attrs: a(10, 10, 12, 14), primary: 'wil', hpBase: 24, mpBase: 16, hpPerLevel: 5, mpPerLevel: 4, hands: [null, 'scroll'], voice: 'f' },
 ];
 
 export interface HeroState {
   def: HeroDef;
+  level: number;
+  /** Total experience earned. */
+  xp: number;
   hp: number;
   mp: number;
   hands: [string | null, string | null];
+  equip: Record<EquipKey, string | null>;
   /** Game time when each hand can attack again, and that hand's last cooldown length. */
   ready: [number, number];
   cooldown: [number, number];
@@ -43,19 +70,30 @@ export interface PartyState {
   bag: (string | null)[];
 }
 
+export function newHero(def: HeroDef): HeroState {
+  for (const it of def.hands) if (it && !ITEMS.has(it)) throw new Error(`Unknown item ${it}`);
+  const hero: HeroState = {
+    def,
+    level: 1,
+    xp: 0,
+    hp: 0,
+    mp: 0,
+    hands: [...def.hands] as [string | null, string | null],
+    equip: { head: null, neck: null, body: null, finger: null, feet: null },
+    ready: [0, 0],
+    cooldown: [1, 1],
+  };
+  // Start at full health/mana (computed from attributes, without items).
+  hero.hp = def.hpBase + (def.attrs.vit - 10) * 3;
+  hero.mp = def.mpBase + (def.attrs.wil - 10) * 2;
+  return hero;
+}
+
 export function createParty(ids: readonly string[] = ['torvik', 'isolde', 'lioren', 'aldric']): PartyState {
   const heroes = ids.map((id) => {
     const def = HEROES.find((h) => h.id === id);
     if (!def) throw new Error(`Unknown hero ${id}`);
-    for (const it of def.hands) if (it && !ITEMS.has(it)) throw new Error(`Unknown item ${it}`);
-    return {
-      def,
-      hp: def.maxHp,
-      mp: def.maxMp,
-      hands: [...def.hands] as [string | null, string | null],
-      ready: [0, 0] as [number, number],
-      cooldown: [1, 1] as [number, number],
-    };
+    return newHero(def);
   });
   const bag: (string | null)[] = new Array(BAG_SIZE).fill(null);
   bag[0] = 'potion_health';

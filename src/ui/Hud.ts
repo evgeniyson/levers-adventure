@@ -3,7 +3,10 @@ import { getSlot, moveItem, type SlotRef, sameSlot, useOnHero } from '../game/in
 import { item } from '../game/items';
 import type { HeroState, PartyState } from '../game/party';
 import type { SfxId } from '../game/sounds';
+import { heroStats } from '../game/stats';
 import { assetUrl } from '../render/assets';
+import { CharacterSheet } from './CharacterSheet';
+import { shortInfo } from './itemInfo';
 
 const COMPASS = ['С', 'В', 'Ю', 'З'];
 
@@ -22,16 +25,6 @@ function itemImg(id: string): HTMLImageElement {
   img.draggable = false;
   if (def.cursed) img.classList.add('cursed');
   return img;
-}
-
-function describe(id: string): string {
-  const d = item(id);
-  const stats: string[] = [];
-  if (d.damage) stats.push(`урон ${d.damage[0]}–${d.damage[1]}`);
-  if (d.armor) stats.push(`броня +${d.armor}`);
-  if (d.heal) stats.push(`+${d.heal} здоровья`);
-  if (d.mana) stats.push(`+${d.mana} маны`);
-  return `${d.name}${stats.length ? ` (${stats.join(', ')})` : ''}. ${d.description}`;
 }
 
 interface HeroView {
@@ -57,6 +50,7 @@ export class Hud {
   private readonly toast: HTMLElement;
   private toastTimer = 0;
   private selected: SlotRef | null = null;
+  readonly sheet: CharacterSheet;
   /** Sound hook for inventory actions. */
   onSound: (id: SfxId, volume?: number) => void = () => {};
   /** A hand was tapped to strike. */
@@ -85,6 +79,7 @@ export class Hud {
     });
 
     this.compass = el('div', 'compass no-swipe', view);
+    this.sheet = new CharacterSheet(view, party, { tapSlot: (r) => this.tapSlot(r), selected: () => this.selected });
     this.toast = el('div', 'toast', view);
     this.refresh();
   }
@@ -138,14 +133,21 @@ export class Hud {
     return { root, portrait, hp, mp, hands, cds };
   }
 
-  private slotEl(ref: SlotRef): HTMLElement {
-    return ref.kind === 'bag' ? this.bagSlots[ref.index] : this.heroViews[ref.hero].hands[ref.hand];
+  /** Every element showing a slot: panel cells and, when open, the character sheet. */
+  private slotEls(ref: SlotRef): HTMLElement[] {
+    const list: HTMLElement[] = [];
+    if (ref.kind === 'bag') list.push(this.bagSlots[ref.index]);
+    if (ref.kind === 'hand') list.push(this.heroViews[ref.hero].hands[ref.hand]);
+    const inSheet = this.sheet?.slotEl(ref);
+    if (inSheet) list.push(inSheet);
+    return list;
   }
 
   private select(ref: SlotRef | null): void {
-    if (this.selected) this.slotEl(this.selected).classList.remove('selected');
+    if (this.selected) for (const e of this.slotEls(this.selected)) e.classList.remove('selected');
     this.selected = ref;
-    if (ref) this.slotEl(ref).classList.add('selected');
+    if (ref) for (const e of this.slotEls(ref)) e.classList.add('selected');
+    this.sheet.refreshCard();
   }
 
   private tapSlot(ref: SlotRef): void {
@@ -165,11 +167,11 @@ export class Hud {
     if (!id) return;
     this.onSound(item(id).sound, 0.5);
     this.select(ref);
-    this.showToast(describe(id), 3);
+    // The open sheet explains the item in full; otherwise a short summary.
+    if (!this.sheet.isOpen) this.showToast(shortInfo(id), 3.5);
   }
 
   private tapPortrait(hero: number): void {
-    const h = this.party.heroes[hero];
     if (this.selected) {
       const from = this.selected;
       const id = getSlot(this.party, from);
@@ -187,24 +189,30 @@ export class Hud {
       }
       return;
     }
-    this.showToast(`${h.def.name} — ${h.def.title}. Здоровье ${h.hp}/${h.def.maxHp}, мана ${h.mp}/${h.def.maxMp}`, 3);
+    this.sheet.toggle(hero);
   }
 
   refresh(): void {
     this.party.heroes.forEach((h, i) => {
       const v = this.heroViews[i];
-      v.hp.style.height = `${(100 * Math.max(0, h.hp)) / h.def.maxHp}%`;
-      v.mp.style.height = `${(100 * h.mp) / h.def.maxMp}%`;
+      const s = heroStats(h);
+      v.hp.style.height = `${(100 * Math.max(0, h.hp)) / s.maxHp}%`;
+      v.mp.style.height = `${s.maxMp ? (100 * h.mp) / s.maxMp : 0}%`;
       v.root.classList.toggle('dead', h.hp <= 0);
       const now = this.now();
       h.hands.forEach((id, k) => {
         v.hands[k].replaceChildren(...(id ? [itemImg(id)] : []), v.cds[k]);
         v.hands[k].classList.toggle('empty', !id);
+        v.hands[k].dataset.rarity = (id && item(id).rarity) || '';
         const left = Math.max(0, h.ready[k] - now);
         v.cds[k].style.height = `${Math.min(100, (100 * left) / Math.max(0.01, h.cooldown[k]))}%`;
       });
     });
-    this.party.bag.forEach((id, i) => this.bagSlots[i].replaceChildren(...(id ? [itemImg(id)] : [])));
+    this.party.bag.forEach((id, i) => {
+      this.bagSlots[i].replaceChildren(...(id ? [itemImg(id)] : []));
+      this.bagSlots[i].dataset.rarity = (id && item(id).rarity) || '';
+    });
+    this.sheet.refresh();
   }
 
   setFacing(d: Dir): void {

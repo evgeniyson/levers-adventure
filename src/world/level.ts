@@ -95,6 +95,8 @@ export interface MonsterSpawnDef {
   facing?: Dir;
   /** Items it drops when slain. */
   drops?: string[];
+  /** Strength level (deeper floors breed tougher monsters). Default 1. */
+  level?: number;
 }
 
 export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef;

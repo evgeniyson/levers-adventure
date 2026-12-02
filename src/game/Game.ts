@@ -205,7 +205,7 @@ export class Game {
     const monsterId = this.monsterViews.pick(this.raycaster)[0];
     if (!reachable && monsterId) {
       const m = this.world.monsters.get(monsterId)!;
-      this.hud.showToast(`${m.def.name}: ${Math.max(0, m.hp)}/${m.def.hp}`);
+      this.hud.showToast(`${m.def.name}${m.level > 1 ? ` (ур. ${m.level})` : ''}: ${Math.max(0, m.hp)}/${m.maxHp}`);
       return;
     }
     const target = reachable ?? (hits.length ? null : this.world.frontTarget(pos));

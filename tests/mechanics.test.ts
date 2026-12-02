@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/game/items';
 import { SFX_VARIANTS } from '../src/game/sounds';
+import { heroStats } from '../src/game/stats';
 import { Dir } from '../src/core/grid';
 import { addToBag, moveItem, partyDead, useOnHero } from '../src/game/inventory';
 import { resolveMove } from '../src/game/movement';
@@ -143,8 +144,8 @@ describe('World', () => {
     expect(sounds(ev)).toEqual(['spikes']);
     const dmg = ev.filter((e) => e.type === 'damage');
     expect(dmg).toHaveLength(4);
-    expect(party.heroes[0].hp).toBe(party.heroes[0].def.maxHp - 3);
-    expect(party.heroes[2].hp).toBe(party.heroes[2].def.maxHp - 2);
+    expect(party.heroes[0].hp).toBe(heroStats(party.heroes[0]).maxHp - 3);
+    expect(party.heroes[2].hp).toBe(heroStats(party.heroes[2]).maxHp - 2);
     expect(world.traps.get('tr')!.fired).toBe(1);
   });
 
@@ -193,7 +194,7 @@ describe('inventory', () => {
     const back = moveItem(p, { kind: 'hand', hero: 1, hand: 0 }, { kind: 'bag', index: 5 });
     expect(back.ok).toBe(false);
     expect(back.cursed).toBe(true);
-    expect(back.message).toMatch(/Проклят/);
+    expect(back.message).toMatch(/проклят/i);
     // Also cannot be displaced by dropping something onto it.
     expect(moveItem(p, { kind: 'bag', index: i }, { kind: 'hand', hero: 1, hand: 0 }).ok).toBe(false);
   });

@@ -553,6 +553,204 @@ body {
   }
 }
 
+/* --------------------------------------------------------- rarity frames */
+
+.slot[data-rarity='uncommon'] {
+  box-shadow:
+    inset 0 0 0 1px #3f9a3a,
+    inset 0 0 6px rgba(80, 200, 70, 0.35);
+}
+
+.slot[data-rarity='rare'] {
+  box-shadow:
+    inset 0 0 0 1px #3d74d8,
+    inset 0 0 6px rgba(80, 140, 255, 0.4);
+}
+
+.slot[data-rarity='cursed'] {
+  box-shadow:
+    inset 0 0 0 1px #8a3cd0,
+    inset 0 0 6px rgba(170, 80, 255, 0.45);
+}
+
+/* -------------------------------------------------------- character sheet */
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  background: rgba(12, 10, 8, 0.95);
+  box-shadow: inset 0 0 0 1px var(--frame);
+  font-size: 15px;
+  line-height: 1.05;
+  --ds: clamp(40px, 13vh, 58px);
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sheet-title {
+  flex: 1;
+  text-align: center;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-nav,
+.sheet-close {
+  appearance: none;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  background: rgba(40, 32, 24, 0.9);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px var(--frame);
+  cursor: pointer;
+}
+
+.sheet-body {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.sheet-left {
+  width: calc(var(--ds) * 1.7);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.sheet-portrait {
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px #5d554a;
+}
+
+.sheet-portrait.dead {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.sheet-xp {
+  height: 5px;
+  background: #070707;
+  border: 1px solid #000;
+}
+
+.sheet-xp i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(#f0c070, #a07020);
+}
+
+.sheet-vitals .hp {
+  color: #f08070;
+}
+
+.sheet-vitals .mp {
+  color: #80aaf0;
+}
+
+.sheet-doll {
+  display: grid;
+  grid-template-columns: repeat(3, var(--ds));
+  grid-template-rows: repeat(3, var(--ds));
+  gap: 4px;
+}
+
+.doll-slot {
+  position: relative;
+}
+
+.doll-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  font-size: 10px;
+  text-align: center;
+  color: #6f6555;
+  pointer-events: none;
+}
+
+.doll-slot:not(.empty) .doll-label {
+  display: none;
+}
+
+.sheet-stats .ln {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet .ln.sep {
+  margin-top: 4px;
+}
+
+.sheet-card {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding-top: 5px;
+  border-top: 1px solid #3a342c;
+  columns: 2;
+  column-gap: 18px;
+}
+
+.sheet-card .ln {
+  break-inside: avoid;
+  margin-bottom: 2px;
+}
+
+.ln.name {
+  color: var(--gold);
+}
+
+.ln.rarity {
+  color: #7fb0ff;
+}
+
+.ln.good {
+  color: #8fdc6a;
+}
+
+.ln.bad {
+  color: #ec6a54;
+}
+
+.ln.curse {
+  color: #c590ff;
+}
+
+.ln.dim {
+  color: var(--ink-dim);
+}
+
+.toast {
+  z-index: 6;
+}
+
 /* ------------------------------------------------------------ title screen */
 
 .title {
@@ -750,4 +948,10 @@ body {
   color: #fff;
   background: #6a1010;
   border: 2px solid #000;
+}
+
+/* While the character sheet is open, messages go to the bottom so they don't cover the doll. */
+.view:has(.sheet:not([hidden])) .toast {
+  top: auto;
+  bottom: 8px;
 }

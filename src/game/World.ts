@@ -12,11 +12,12 @@ import {
 } from '../world/level';
 import { adjacentDir, exposedHeroes, lineOfSight, relativeSide, roll, stepToward } from './combat';
 import { addToBag, consumeItem, damageHero } from './inventory';
-import { FISTS, item } from './items';
+import { item } from './items';
 import { MONSTERS, type MonsterDef } from './monsters';
 import type { PartyPos } from './movement';
 import type { PartyState } from './party';
 import type { SfxId } from './sounds';
+import { grantXp, heroStats, weaponStats } from './stats';
 
 export interface DoorState {
   def: DoorDef;
@@ -66,6 +67,12 @@ export interface SecretState {
 export interface MonsterState {
   id: string;
   def: MonsterDef;
+  /** Strength level and the stats scaled by it. */
+  level: number;
+  maxHp: number;
+  damage: [number, number];
+  armor: number;
+  xp: number;
   x: number;
   y: number;
   facing: Dir;
@@ -94,7 +101,8 @@ export type WorldEvent =
   /** A sound coming from a grid cell (the audio layer pans/attenuates it). */
   | { type: 'sound'; id: SfxId; x: number; y: number }
   /** A blow landed on (amount > 0) or missed (amount 0) a monster — for floating numbers. */
-  | { type: 'monsterHit'; id: string; amount: number };
+  | { type: 'monsterHit'; id: string; amount: number }
+  | { type: 'levelUp' };
 
 function snd(id: SfxId, x: number, y: number): WorldEvent {
   return { type: 'sound', id, x, y };
@@ -151,8 +159,14 @@ export class World {
           break;
         case 'monster': {
           const d = MONSTERS[o.kind];
+          const lv = Math.max(1, o.level ?? 1);
+          const maxHp = Math.round(d.hp * (1 + 0.28 * (lv - 1)));
           this.monsters.set(o.id, {
-            id: o.id, def: d, x: o.x, y: o.y, facing: o.facing ?? 2, hp: d.hp, hunting: false, dead: false,
+            id: o.id, def: d, level: lv, maxHp,
+            damage: [Math.round(d.damage[0] * (1 + 0.15 * (lv - 1))), Math.round(d.damage[1] * (1 + 0.18 * (lv - 1)))],
+            armor: d.armor + Math.floor((lv - 1) / 3),
+            xp: Math.round(d.xp * (1 + 0.35 * (lv - 1))),
+            x: o.x, y: o.y, facing: o.facing ?? 2, hp: maxHp, hunting: false, dead: false,
             // Stagger first actions so a group doesn't move in lockstep.
             readyAt: d.moveTime * (0.3 + 0.7 * rng()),
             drops: [...(o.drops ?? [])], attacks: 0, hurts: 0, moves: 0,
@@ -448,18 +462,14 @@ export class World {
     const exposed = exposedHeroes(side).filter((i) => alive.includes(i));
     const pool = exposed.length ? exposed : alive;
     const hero = pool[Math.floor(this.rng() * pool.length)];
-    if (this.rng() > m.def.accuracy) {
+    const s = heroStats(this.party.heroes[hero]);
+    if (this.rng() > Math.max(0.15, m.def.accuracy - s.evasion / 100)) {
       events.push(snd('block', this.partyPos.x, this.partyPos.y));
       return events;
     }
-    const armor = this.heroArmor(hero);
-    const amount = damageHero(this.party, hero, Math.max(1, roll(m.def.damage, this.rng) - Math.floor(armor / 2)));
+    const amount = damageHero(this.party, hero, Math.max(1, roll(m.damage, this.rng) - Math.floor(s.armor / 2)));
     if (amount > 0) events.push({ type: 'damage', hero, amount });
     return events;
-  }
-
-  private heroArmor(hero: number): number {
-    return this.party.heroes[hero].hands.reduce((sum, id) => sum + (id ? item(id).armor ?? 0 : 0), 0);
   }
 
   /** Can this hand attack (holds a weapon, a spell, or nothing — fists)? */
@@ -481,9 +491,10 @@ export class World {
     if (hero.ready[hand] > this.time + 1e-6) return fail(`${name} ещё не готов${hero.def.voice === 'f' ? 'а' : ''}.`);
     const id = hero.hands[hand];
     const weapon = id ? item(id) : null;
-    if (weapon && !weapon.attack) return { ok: false, events: [] };
-    const attack = weapon?.attack ?? FISTS.attack;
-    const damage = weapon?.damage ?? FISTS.damage;
+    const stats = heroStats(hero);
+    const ws = weaponStats(hero, hand, stats);
+    if (!ws) return { ok: false, events: [] };
+    const attack = { kind: ws.kind, range: ws.range, mana: ws.mana, cooldown: ws.cooldown };
 
     let target: MonsterState | null = null;
     if (attack.kind === 'melee') {
@@ -512,11 +523,12 @@ export class World {
       hero.hp -= 1;
       events.push({ type: 'damage', hero: heroIdx, amount: 1 });
     }
-    if (this.rng() > HERO_ACCURACY[attack.kind]) {
+    const hitChance = Math.min(0.98, Math.max(0.05, HERO_ACCURACY[attack.kind] + stats.accuracy / 100));
+    if (this.rng() > hitChance) {
       events.push({ type: 'monsterHit', id: target.id, amount: 0 });
       return { ok: true, events };
     }
-    const amount = Math.max(1, roll(damage, this.rng) - target.def.armor);
+    const amount = Math.max(1, roll([ws.min, ws.max], this.rng) - target.armor);
     if (attack.kind === 'melee') events.push(snd('hit', target.x, target.y));
     events.push(...this.hurtMonster(target, amount));
     return { ok: true, events };
@@ -533,7 +545,8 @@ export class World {
     }
     m.dead = true;
     events.push(snd(m.def.voice.die, m.x, m.y));
-    events.push({ type: 'message', text: `${m.def.name} ${m.def.female ? 'повержена' : 'повержен'}!` });
+    events.push({ type: 'message', text: `${m.def.name} ${m.def.female ? 'повержена' : 'повержен'}! +${m.xp} опыта` });
+    for (const text of grantXp(this.party, m.xp)) events.push({ type: 'message', text }, { type: 'levelUp' });
     for (const it of m.drops) {
       const id = `drop-${this.drops++}`;
       this.items.set(id, { id, x: m.x, y: m.y, item: it });
