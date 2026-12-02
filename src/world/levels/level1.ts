@@ -87,5 +87,8 @@ export const LEVEL_1: LevelDef = {
     { type: 'monster', id: 'm_spider', x: 24, y: 13, kind: 'spider', facing: Dir.W, drops: ['ring'] },
     { type: 'monster', id: 'm_troll', x: 19, y: 14, kind: 'troll', facing: Dir.N, drops: ['axe'] },
     { type: 'monster', id: 'm_boss', x: 23, y: 2, kind: 'succubus', facing: Dir.S, drops: ['potion_health', 'potion_mana'] },
+
+    // The way down: random floors from here on.
+    { type: 'stairs', id: 'stairs', x: 26, y: 3 },
   ],
 };

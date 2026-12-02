@@ -1,16 +1,20 @@
 import { Raycaster, type Texture, Vector2, Vector3 } from 'three';
 import type { Sound } from '../audio/Sound';
+import { hashSeed } from '../core/rng';
 import { Input } from '../input/Input';
 import type { TextureSet } from '../render/assets';
-import { buildDungeonMesh } from '../render/DungeonMesh';
+import { buildDungeonMesh, type DungeonMesh } from '../render/DungeonMesh';
 import { EntityViews } from '../render/EntityViews';
 import type { MonsterModel } from '../render/monsterModels';
 import { MonsterViews } from '../render/MonsterViews';
 import { Torches } from '../render/Torches';
 import { PARTY_LIGHT, View } from '../render/View';
+import { Automap } from '../ui/Automap';
 import { createDpad } from '../ui/Controls';
 import { Hud } from '../ui/Hud';
 import { Dungeon } from '../world/Dungeon';
+import { GEN_KINDS, type GenKind } from '../world/gen/generators';
+import { generateLevel } from '../world/gen/populate';
 import type { LevelDef } from '../world/level';
 import { partyDead } from './inventory';
 import type { MonsterKind } from './monsters';
@@ -31,23 +35,47 @@ export interface GameAssets {
   monsters: ReadonlyMap<MonsterKind, MonsterModel>;
 }
 
-/** Wires the world, party, renderer, input and HUD together and runs the frame loop. */
+/** How a run is played: the hand-made first floor, or random floors from the very start. */
+export interface RunConfig {
+  seed: number;
+  /** Floor to start on. */
+  depth: number;
+  /** A fixed level for the starting floor (story start); otherwise it is generated. */
+  firstLevel?: LevelDef;
+  /** Force one generator for every floor (debug). */
+  kind?: GenKind;
+}
+
+/** Generator used for a floor: they take turns so every floor feels different. */
+export function kindForDepth(depth: number): GenKind {
+  return GEN_KINDS[(depth - 1) % GEN_KINDS.length];
+}
+
+/**
+ * The game: party, HUD, input and sound live for the whole run; the world, its meshes,
+ * torches, objects and monsters are rebuilt for every floor.
+ */
 export class Game {
-  readonly dungeon: Dungeon;
   readonly party: PartyState;
-  readonly world: World;
-  readonly mover: PartyMover;
-  /** Turn counter: every resolved action is one turn (monsters will act on it later). */
+  depth: number;
+  dungeon!: Dungeon;
+  world!: World;
+  mover!: PartyMover;
+  level!: LevelDef;
+  /** Turn counter: every resolved action is one turn. */
   turn = 0;
 
   private readonly view: View;
-  private readonly torches: Torches;
-  private readonly entities: EntityViews;
-  private readonly monsterViews: MonsterViews;
   private readonly input = new Input();
   private readonly hud: Hud;
+  private readonly automap: Automap;
   private readonly raycaster = new Raycaster();
+  private dungeonMesh!: DungeonMesh;
+  private torches!: Torches;
+  private entities!: EntityViews;
+  private monsterViews!: MonsterViews;
   private over = false;
+  private descending = false;
   private shake = 0;
   private readonly eye = new Vector3();
   private lastTime = 0;
@@ -57,45 +85,91 @@ export class Game {
   private fpsFrames = 0;
 
   constructor(
-    level: LevelDef,
-    assets: GameAssets,
+    private readonly run: RunConfig,
+    private readonly assets: GameAssets,
     private readonly els: GameElements,
     private readonly sound: Sound,
   ) {
-    this.dungeon = Dungeon.fromAscii(level.map);
     this.party = createParty();
-    this.world = new World(this.dungeon, this.party, level);
+    this.depth = run.depth;
     this.view = new View(els.view);
-    this.view.scene.add(buildDungeonMesh(this.dungeon, assets.textures));
-    this.torches = new Torches(level.torches, this.view.scene);
-    this.entities = new EntityViews(this.world, assets.textures, assets.icons);
-    this.view.scene.add(this.entities.group);
-    this.monsterViews = new MonsterViews(this.world, assets.monsters);
-    this.view.scene.add(this.monsterViews.group);
-
-    this.mover = new PartyMover(this.world, level.start);
-    this.mover.onAction = (r) => this.onAction(r);
 
     this.hud = new Hud(els.panel, els.view, this.party);
-    this.hud.setFacing(this.mover.pos.dir);
     this.hud.onSound = (id, volume) => this.sound.play(id, { volume });
     this.hud.canAttack = (hero, hand) => this.world.canAttackWith(hero, hand);
     this.hud.onAttack = (hero, hand) => this.attack(hero, hand);
     this.hud.onTimeSpent = (ticks) => this.spendTime(ticks);
     this.hud.now = () => this.world.time;
     this.createSoundButton();
+    this.automap = new Automap(els.view);
     this.createWaitButton();
-    this.sound.setListener(this.mover.pos);
 
     this.input.onCommand = (cmd) => {
-      if (!this.over) this.mover.command(cmd);
+      if (!this.over && !this.descending) this.mover.command(cmd);
     };
     this.input.attachSwipes(els.view, (x, y) => this.tap(x, y));
     createDpad(els.view, this.input);
 
+    this.loadLevel(run.firstLevel ?? this.makeLevel(this.depth));
+  }
+
+  private makeLevel(depth: number): LevelDef {
+    return generateLevel({ seed: hashSeed(`${this.run.seed}:${depth}`), depth, kind: this.run.kind ?? kindForDepth(depth) });
+  }
+
+  /** Tear down the current floor (if any) and build `level`. */
+  private loadLevel(level: LevelDef): void {
+    const scene = this.view.scene;
+    if (this.world) {
+      scene.remove(this.dungeonMesh.group, this.entities.group, this.monsterViews.group);
+      this.dungeonMesh.dispose();
+      this.entities.dispose();
+      this.monsterViews.dispose();
+      this.torches.dispose(scene);
+    }
+    this.level = level;
+    this.dungeon = Dungeon.fromAscii(level.map);
+    this.world = new World(this.dungeon, this.party, level);
+    // Time restarts on every floor: so do the heroes' cooldowns.
+    for (const h of this.party.heroes) h.ready = [0, 0];
+    const holes = new Set(this.world.stairs ? [`${this.world.stairs.x},${this.world.stairs.y}`] : []);
+    this.dungeonMesh = buildDungeonMesh(this.dungeon, this.assets.textures, holes);
+    scene.add(this.dungeonMesh.group);
+    this.torches = new Torches(level.torches, scene);
+    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons);
+    scene.add(this.entities.group);
+    this.monsterViews = new MonsterViews(this.world, this.assets.monsters);
+    scene.add(this.monsterViews.group);
+
+    this.mover = new PartyMover(this.world, level.start);
+    this.mover.onAction = (r) => this.onAction(r);
+    this.automap.setLevel(this.dungeon, this.world);
+    this.automap.reveal(this.mover.pos);
+    this.hud.setFacing(this.mover.pos.dir);
+    this.sound.setListener(this.mover.pos);
     this.refreshLights();
     this.view.setPose(this.mover.pose());
+    this.hud.refresh();
     this.hud.showToast(level.name, 3);
+  }
+
+  /** Down the stairs: fade out, build the next floor, fade in. */
+  private descend(): void {
+    if (this.descending) return;
+    this.descending = true;
+    const fade = document.createElement('div');
+    fade.className = 'fade';
+    document.body.appendChild(fade);
+    requestAnimationFrame(() => fade.classList.add('on'));
+    setTimeout(() => {
+      this.depth++;
+      this.loadLevel(this.makeLevel(this.depth));
+      fade.classList.remove('on');
+      setTimeout(() => {
+        fade.remove();
+        this.descending = false;
+      }, 500);
+    }, 450);
   }
 
   private onAction(r: MoveResult): void {
@@ -119,18 +193,19 @@ export class Game {
       this.handle(this.world.enter(r.to.x, r.to.y, r.from));
       this.spendTime(ACTION_TIME.step);
     }
+    this.automap.reveal(r.to);
     this.refreshLights();
   }
 
   /** Let game time pass (monsters act); time stands still otherwise. */
   private spendTime(ticks: number): void {
-    if (this.over) return;
+    if (this.over || this.descending) return;
     this.world.syncParty(this.mover.pos);
     this.handle(this.world.advance(ticks));
   }
 
   private attack(hero: number, hand: 0 | 1): void {
-    if (this.over) return;
+    if (this.over || this.descending) return;
     const r = this.world.heroAttack(hero, hand, this.mover.pos);
     this.handle(r.events);
     if (r.ok) this.spendTime(ACTION_TIME.attack);
@@ -195,7 +270,7 @@ export class Game {
 
   /** Tap on the 3D view: act on the object under the finger, or on whatever is in front. */
   private tap(clientX: number, clientY: number): void {
-    if (this.over) return;
+    if (this.over || this.descending) return;
     const rect = this.els.view.getBoundingClientRect();
     const ndc = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.view.camera);
@@ -208,6 +283,10 @@ export class Game {
       this.hud.showToast(`${m.def.name}${m.level > 1 ? ` (ур. ${m.level})` : ''}: ${Math.max(0, m.hp)}/${m.maxHp}`);
       return;
     }
+    if (hits.includes('stairs')) {
+      this.hud.showToast('Лестница вниз. Шагни на неё, чтобы спуститься глубже.');
+      return;
+    }
     const target = reachable ?? (hits.length ? null : this.world.frontTarget(pos));
     if (target) {
       this.handle(this.world.interact(target, pos));
@@ -217,6 +296,7 @@ export class Game {
 
   private handle(events: WorldEvent[]): void {
     const messages: string[] = [];
+    let down = false;
     for (const e of events) {
       if (e.type === 'message') messages.push(e.text);
       else if (e.type === 'sound') this.sound.play(e.id, { at: { x: e.x, y: e.y } });
@@ -232,6 +312,10 @@ export class Game {
       } else if (e.type === 'rumble') {
         this.shake = Math.max(this.shake, 1);
         navigator.vibrate?.([40, 60, 40]);
+      } else if (e.type === 'levelUp') {
+        this.sound.play('unlock');
+      } else if (e.type === 'stairs') {
+        down = true;
       }
     }
     if (messages.length) this.hud.showToast(messages.join('\n'));
@@ -241,7 +325,9 @@ export class Game {
       this.sound.stopMusic();
       this.sound.play('gameover');
       this.hud.showGameOver(() => location.reload());
+      return;
     }
+    if (down) this.descend();
   }
 
   private refreshLights(): void {
@@ -270,10 +356,12 @@ export class Game {
       this.shake = Math.max(0, this.shake - dt * 2.2);
     }
     this.view.setPose(pose);
-    this.sound.setTorchDistance(this.torches.nearestDistance(this.eye.set(pose.x, pose.y, pose.z)));
+    this.eye.set(pose.x, pose.y, pose.z);
+    this.dungeonMesh.cull(pose.x, pose.z);
+    this.sound.setTorchDistance(this.torches.nearestDistance(this.eye));
     this.view.partyLight.intensity = PARTY_LIGHT * (0.96 + Math.sin(this.time * 5.3) * 0.025 + Math.sin(this.time * 12.9) * 0.015);
-    this.torches.update(this.time, dt);
-    this.entities.update(this.time, dt);
+    this.torches.update(this.time, dt, this.eye);
+    this.entities.update(this.time, dt, this.eye);
     this.monsterViews.update(this.time, dt, this.eye);
     this.hud.update(dt);
     this.view.render();
@@ -286,7 +374,7 @@ export class Game {
       this.fpsFrames = 0;
       if (this.els.debug) {
         const p = this.mover.pos;
-        this.els.debug.textContent = `${this.fps} fps · ${this.view.rendererInfo} · ${p.x},${p.y} · ход ${this.turn}`;
+        this.els.debug.textContent = `${this.fps} fps · ${this.view.rendererInfo} · ${p.x},${p.y} · этаж ${this.depth} · ход ${this.turn}`;
       }
     }
   }

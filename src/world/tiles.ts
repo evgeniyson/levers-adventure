@@ -47,6 +47,9 @@ export const SECRETS: Readonly<Record<string, SecretDef>> = {
   S: { wall: 'brick', floor: 'cobble', ceil: 'darkstone' },
   Z: { wall: 'skullwall', floor: 'bones', ceil: 'darkstone' },
   Q: { wall: 'cave', floor: 'dirt', ceil: 'cave' },
+  W: { wall: 'earth', floor: 'dirt', ceil: 'beams' },
+  V: { wall: 'mossbrick', floor: 'cobble', ceil: 'darkstone' },
+  Y: { wall: 'cursed', floor: 'cursed', ceil: 'cursed' },
 };
 
 /** ASCII legend: walkable floor characters (each brings its own ceiling). */

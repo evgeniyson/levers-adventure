@@ -955,3 +955,94 @@ body {
   top: auto;
   bottom: 8px;
 }
+
+/* ------------------------------------------------------- title buttons */
+
+.title-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.btn-alt {
+  background: linear-gradient(#2a2232, #16111c);
+  box-shadow:
+    inset 0 0 0 1px #7a5aa0,
+    0 3px 0 #000;
+}
+
+/* ---------------------------------------------------------- floor fade */
+
+.fade {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s;
+}
+
+.fade.on {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------- automap */
+
+.map-btn {
+  position: absolute;
+  top: 48px;
+  left: max(8px, env(safe-area-inset-left));
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 2px solid #000;
+  border-radius: 3px;
+  background: rgba(18, 15, 12, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(210, 190, 150, 0.3);
+  cursor: pointer;
+}
+
+.map-btn svg {
+  width: 100%;
+  height: 100%;
+}
+
+.map-btn svg .stroke {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.automap {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(6, 5, 4, 0.96);
+  cursor: pointer;
+}
+
+.automap[hidden] {
+  display: none;
+}
+
+.automap canvas {
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px var(--frame);
+}
+
+.automap-caption {
+  font-size: 10px;
+  color: var(--ink-dim);
+}
+
+.automap-caption i {
+  font-style: normal;
+}

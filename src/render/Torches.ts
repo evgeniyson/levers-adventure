@@ -172,8 +172,18 @@ export class Torches {
     for (const l of free) l.torch = null;
   }
 
-  update(time: number, dt: number): void {
+  /** Remove torches and their lights from the scene and free geometry. */
+  dispose(scene: Object3D): void {
+    scene.remove(this.group);
+    for (const l of this.lights) scene.remove(l.light);
+    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+  }
+
+  update(time: number, dt: number, eye?: Vector3): void {
     for (const t of this.torches) {
+      // Far torches are hidden (their lights are pooled anyway).
+      if (eye) t.root.visible = t.lightPos.distanceToSquared(eye) < 22 * 22;
+      if (!t.root.visible) continue;
       const f = flickerAt(time, t.phase);
       t.flicker = f;
       t.flame.scale.set(0.9 + (f - 0.9) * 1.5, 0.85 + (f - 0.85) * 2.2, 0.9 + (f - 0.9) * 1.5);

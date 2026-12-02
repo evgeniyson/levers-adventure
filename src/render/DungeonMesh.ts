@@ -16,7 +16,19 @@ import type { TextureSet } from './assets';
 export const WALL_HEIGHT = 2;
 
 /** Non-uniform subdivision: dense near edges where ambient occlusion changes fastest. */
-const STEPS = [0, 0.07, 0.2, 0.5, 0.8, 0.93, 1];
+const STEPS = [0, 0.09, 0.5, 0.91, 1];
+
+/** Geometry is split into square chunks so only the ones near the party are drawn. */
+const CHUNK = 12;
+/** Chunks farther than this (metres, edge distance) are hidden; the fog ends at ~20 m. */
+const DRAW_DISTANCE = 24;
+
+export interface DungeonMesh {
+  group: Group;
+  /** Show only chunks near the eye (call each frame). */
+  cull(eyeX: number, eyeZ: number): void;
+  dispose(): void;
+}
 
 type V3 = [number, number, number];
 
@@ -102,13 +114,19 @@ function wallFrame(x: number, y: number, side: Dir): { o: V3; U: V3; n: V3 } {
   }
 }
 
-/** Build merged meshes (one per texture) for floors, ceilings and walls of a level. */
-export function buildDungeonMesh(dungeon: Dungeon, textures: TextureSet): Group {
-  const builders = new Map<TextureId, SurfaceBuilder>();
+/**
+ * Build merged meshes (one per texture per chunk) for floors, ceilings and walls of a level.
+ * `holes` are cells without a floor (stairwells).
+ */
+export function buildDungeonMesh(dungeon: Dungeon, textures: TextureSet, holes: ReadonlySet<string> = new Set()): DungeonMesh {
+  const builders = new Map<string, { cx: number; cy: number; tex: TextureId; b: SurfaceBuilder }>();
+  let chunkX = 0;
+  let chunkY = 0;
   const get = (t: TextureId) => {
-    let b = builders.get(t);
-    if (!b) builders.set(t, (b = new SurfaceBuilder()));
-    return b;
+    const k = `${chunkX},${chunkY},${t}`;
+    let e = builders.get(k);
+    if (!e) builders.set(k, (e = { cx: chunkX, cy: chunkY, tex: t, b: new SurfaceBuilder() }));
+    return e.b;
   };
   const H = WALL_HEIGHT;
 
@@ -116,6 +134,8 @@ export function buildDungeonMesh(dungeon: Dungeon, textures: TextureSet): Group 
     for (let x = 0; x < dungeon.width; x++) {
       const cell = dungeon.cell(x, y);
       if (cell.wall || !cell.floor || !cell.ceil) continue;
+      chunkX = Math.floor(x / CHUNK);
+      chunkY = Math.floor(y / CHUNK);
 
       const solid = (d: Dir) => dungeon.isSolid(x + dirDx(d), y + dirDy(d));
       const solidN = solid(0);
@@ -151,7 +171,7 @@ export function buildDungeonMesh(dungeon: Dungeon, textures: TextureSet): Group 
       const tintC = 0.9 + hash2(x, y, 4) * 0.14;
 
       // Floor: U along +z, V along +x so that U x V = +Y.
-      get(cell.floor).patch(
+      if (!holes.has(`${x},${y}`)) get(cell.floor).patch(
         [x0, 0, z0],
         [0, 0, CELL],
         [CELL, 0, 0],
@@ -198,18 +218,42 @@ export function buildDungeonMesh(dungeon: Dungeon, textures: TextureSet): Group 
 
   const group = new Group();
   group.name = 'dungeon';
-  for (const [tex, b] of builders) {
-    const t = textures.get(tex)!;
-    const mat = new MeshLambertMaterial({
-      map: t.map,
-      normalMap: t.normal,
-      normalScale: new Vector2(1, 1),
-      vertexColors: true,
-    });
+  // One material per texture, shared by all chunks.
+  const materials = new Map<TextureId, MeshLambertMaterial>();
+  const chunks = new Map<string, Group>();
+  for (const { cx, cy, tex, b } of builders.values()) {
+    let mat = materials.get(tex);
+    if (!mat) {
+      const t = textures.get(tex)!;
+      mat = new MeshLambertMaterial({ map: t.map, normalMap: t.normal, normalScale: new Vector2(1, 1), vertexColors: true });
+      materials.set(tex, mat);
+    }
+    const ck = `${cx},${cy}`;
+    let chunk = chunks.get(ck);
+    if (!chunk) {
+      chunk = new Group();
+      chunk.userData.bounds = [cx * CHUNK * CELL, cy * CHUNK * CELL, (cx + 1) * CHUNK * CELL, (cy + 1) * CHUNK * CELL];
+      chunks.set(ck, chunk);
+      group.add(chunk);
+    }
     const mesh = new Mesh(b.build(), mat);
-    mesh.name = `surface:${tex}`;
+    mesh.name = `surface:${tex}:${ck}`;
     mesh.matrixAutoUpdate = false;
-    group.add(mesh);
+    chunk.add(mesh);
   }
-  return group;
+  return {
+    group,
+    cull(ex: number, ez: number) {
+      for (const chunk of chunks.values()) {
+        const [x0, z0, x1, z1] = chunk.userData.bounds as number[];
+        const dx = Math.max(x0 - ex, 0, ex - x1);
+        const dz = Math.max(z0 - ez, 0, ez - z1);
+        chunk.visible = dx * dx + dz * dz < DRAW_DISTANCE * DRAW_DISTANCE;
+      }
+    },
+    dispose() {
+      group.traverse((o) => (o as Mesh).geometry?.dispose());
+      for (const m of materials.values()) m.dispose();
+    },
+  };
 }

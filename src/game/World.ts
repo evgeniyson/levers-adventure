@@ -102,7 +102,9 @@ export type WorldEvent =
   | { type: 'sound'; id: SfxId; x: number; y: number }
   /** A blow landed on (amount > 0) or missed (amount 0) a monster — for floating numbers. */
   | { type: 'monsterHit'; id: string; amount: number }
-  | { type: 'levelUp' };
+  | { type: 'levelUp' }
+  /** The party stepped onto the stairs down. */
+  | { type: 'stairs' };
 
 function snd(id: SfxId, x: number, y: number): WorldEvent {
   return { type: 'sound', id, x, y };
@@ -121,6 +123,8 @@ export class World {
   readonly items = new Map<string, FloorItem>();
   readonly secrets = new Map<string, SecretState>();
   readonly monsters = new Map<string, MonsterState>();
+  /** Stairs down to the next floor, if this level has them. */
+  stairs: { x: number; y: number; dir: Dir } | null = null;
   /** Game time in ticks; advances only when the party acts. */
   time = 0;
   private drops = 0;
@@ -157,6 +161,12 @@ export class World {
         case 'secret':
           this.secrets.set(o.id, { def: o, open: false });
           break;
+        case 'stairs': {
+          // Steps lead down toward the open side the party will arrive from.
+          const from = ([0, 1, 2, 3] as Dir[]).find((d) => dungeon.isWalkable(o.x + dirDx(d), o.y + dirDy(d))) ?? 0;
+          this.stairs = { x: o.x, y: o.y, dir: from };
+          break;
+        }
         case 'monster': {
           const d = MONSTERS[o.kind];
           const lv = Math.max(1, o.level ?? 1);
@@ -362,6 +372,7 @@ export class World {
       else if (p.def.mode === 'hold') events.push(...this.toggleTargets(p.def.targets, true));
       p.used = true;
     }
+    if (this.stairs && this.stairs.x === x && this.stairs.y === y) events.push({ type: 'stairs' });
     for (const t of this.traps.values()) {
       if (t.def.x !== x || t.def.y !== y) continue;
       t.fired++;

@@ -2,7 +2,10 @@ import '@fontsource/tiny5/400.css';
 import './ui/style.css';
 import { Sound } from './audio/Sound';
 import { MODEL_CREDITS, SOUND_PACKS } from './credits';
-import { Game } from './game/Game';
+import { Game, type RunConfig } from './game/Game';
+import { MONSTER_KINDS } from './game/monsters';
+import { hashSeed } from './core/rng';
+import { GEN_KINDS, type GenKind } from './world/gen/generators';
 import { HEROES } from './game/party';
 import { ITEMS } from './game/items';
 import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets';
@@ -10,7 +13,7 @@ import { loadMonsterModels } from './render/monsterModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.4 · бой';
+const VERSION = '0.5 · подземелья';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -100,7 +103,8 @@ function showCredits(): void {
 }
 
 async function boot(): Promise<void> {
-  const debug = new URLSearchParams(location.search).has('debug');
+  const params = new URLSearchParams(location.search);
+  const debug = params.has('debug');
   const app = document.getElementById('app')!;
   app.innerHTML = `
     <main class="layout">
@@ -115,8 +119,11 @@ async function boot(): Promise<void> {
         <h1>Levers<br/>Adventure</h1>
         <p class="subtitle">пре-альфа · ${VERSION}<br/><span class="build">сборка ${__BUILD__}</span></p>
         <div class="progress"><i id="progress"></i></div>
-        <button class="btn" id="start" type="button" disabled>Загрузка…</button>
-        <p class="hint">Крестовина или свайпы — ходьба. Тап по рычагу, двери, сундуку или предмету — действие.<br/>Тап по оружию героя — удар, долгое нажатие — взять предмет. Часы — ждать.</p>
+        <div class="title-buttons">
+          <button class="btn" id="start" type="button" disabled>Загрузка…</button>
+          <button class="btn btn-alt" id="start-random" type="button" disabled>Случайное подземелье</button>
+        </div>
+        <p class="hint">Крестовина или свайпы — ходьба. Тап по рычагу, двери, сундуку или предмету — действие.<br/>Тап по оружию героя — удар, долгое нажатие — взять предмет. Часы — ждать.<br/>Тап по портрету — лист героя. Свиток слева — карта. Лестница ведёт глубже.</p>
         <button class="link-btn" id="credits-btn" type="button">Авторы</button>
       </div>
     </div>
@@ -144,7 +151,7 @@ async function boot(): Promise<void> {
     const done = imagesDone + texDone;
     bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
   };
-  const kinds = LEVEL_1.objects.flatMap((o) => (o.type === 'monster' ? [o.kind] : []));
+  const kinds = MONSTER_KINDS;
   const [textures, icons, monsters] = await Promise.all([
     loadSurfaceTextures((d, t) => {
       texDone = d;
@@ -156,40 +163,49 @@ async function boot(): Promise<void> {
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
-  // Debug: ?at=x,y,dir starts the party elsewhere (only with ?debug).
+  // Debug: ?at=x,y,dir starts the party elsewhere on the first floor (only with ?debug).
   let level = LEVEL_1;
-  const at = new URLSearchParams(location.search).get('at');
+  const at = params.get('at');
   if (debug && at) {
     const [x, y, d] = at.split(',');
     level = { ...LEVEL_1, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
   }
+  const seedParam = params.get('seed');
+  const gen = params.get('gen') as GenKind | null;
 
   const sound = new Sound();
-  const game = new Game(
-    level,
-    { textures, icons, monsters },
-    {
-      view: document.getElementById('view')!,
-      panel: document.getElementById('panel')!,
-      debug: document.getElementById('debug'),
-    },
-    sound,
-  );
-  game.start();
-  if (debug) Object.assign(window, { __game: game, __sound: sound });
+  let started = false;
+  const begin = (random: boolean) => {
+    if (started) return;
+    started = true;
+    sound.unlock(); // must happen inside the tap for iOS/Chrome autoplay rules
+    void enterFullscreen();
+    const seed = seedParam ? hashSeed(seedParam) : Math.floor(Math.random() * 2 ** 31);
+    const run: RunConfig = random
+      ? { seed, depth: Math.max(1, Number(params.get('depth') ?? 1)), kind: gen && GEN_KINDS.includes(gen) ? gen : undefined }
+      : { seed, depth: 1, firstLevel: level };
+    const game = new Game(
+      run,
+      { textures, icons, monsters },
+      {
+        view: document.getElementById('view')!,
+        panel: document.getElementById('panel')!,
+        debug: document.getElementById('debug'),
+      },
+      sound,
+    );
+    game.start();
+    if (debug) Object.assign(window, { __game: game, __sound: sound });
+    document.getElementById('title')!.classList.add('hidden');
+  };
 
   const startBtn = document.getElementById('start') as HTMLButtonElement;
+  const randomBtn = document.getElementById('start-random') as HTMLButtonElement;
   startBtn.disabled = false;
+  randomBtn.disabled = false;
   startBtn.textContent = 'Начать';
-  startBtn.addEventListener(
-    'click',
-    () => {
-      sound.unlock(); // must happen inside the tap for iOS/Chrome autoplay rules
-      void enterFullscreen();
-      document.getElementById('title')!.classList.add('hidden');
-    },
-    { once: true },
-  );
+  startBtn.addEventListener('click', () => begin(false), { once: true });
+  randomBtn.addEventListener('click', () => begin(true), { once: true });
 }
 
 boot().catch((e: unknown) => showFatal(e instanceof Error ? e.message : String(e)));

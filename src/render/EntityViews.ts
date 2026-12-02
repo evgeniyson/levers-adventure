@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   CircleGeometry,
   Float32BufferAttribute,
   Group,
@@ -9,6 +10,7 @@ import {
   type Object3D,
   type Raycaster,
   type Texture,
+  type Vector3,
 } from 'three';
 import { type Dir, dirDx, dirDy } from '../core/grid';
 import { CELL } from '../game/PartyMover';
@@ -16,6 +18,7 @@ import type { World } from '../game/World';
 import { item } from '../game/items';
 import type { TextureSet } from './assets';
 import { WALL_HEIGHT } from './DungeonMesh';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
 import { C, type Part, partsMesh } from './models';
 
@@ -28,6 +31,22 @@ interface EntityView {
 
 const hitMaterial = new MeshBasicMaterial({ visible: false });
 const shadowMaterial = new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+
+/** A box whose UVs are projected from its position, so textures keep the walls' scale. */
+function texturedBox(size: [number, number, number], pos: [number, number, number]): BufferGeometry {
+  const g = new BoxGeometry(...size).toNonIndexed();
+  g.translate(...pos);
+  const p = g.getAttribute('position');
+  const n = g.getAttribute('normal');
+  const uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i));
+    const ay = Math.abs(n.getY(i));
+    const [u, v] = ay > 0.5 ? [p.getX(i), p.getZ(i)] : ax > 0.5 ? [p.getZ(i), p.getY(i)] : [p.getX(i), p.getY(i)];
+    uv.setXY(i, u / CELL, v / WALL_HEIGHT);
+  }
+  return g;
+}
 
 function hitbox(size: [number, number, number], pos: [number, number, number]): Mesh {
   const m = new Mesh(new BoxGeometry(...size), hitMaterial);
@@ -89,7 +108,67 @@ export class EntityViews {
     for (const [id] of world.traps) this.add(this.trap(id));
     for (const [id] of world.chests) this.add(this.chest(id));
     for (const [id] of world.secrets) this.add(this.secret(id, textures));
+    if (world.stairs) this.add(this.stairsView(textures));
     this.syncItems();
+  }
+
+  dispose(): void {
+    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+  }
+
+  // ---------------------------------------------------------------- stairs
+
+  /** A stairwell going down into darkness, steps descending away from where the party comes in. */
+  private stairsView(textures: TextureSet): EntityView {
+    const st = this.world.stairs!;
+    const d = this.world.dungeon;
+    const root = cellRoot(st.x, st.y, st.dir);
+    // Shaft in the walls' stone, steps in the floor's.
+    const around = ([0, 1, 2, 3] as Dir[]).map((k) => d.cell(st.x + dirDx(k), st.y + dirDy(k)).wall).find((w) => w);
+    const wallTex = textures.get(around ?? 'brick')!;
+    const floorTex = textures.get(d.cell(st.x, st.y).floor ?? 'cobble')!;
+    const DEPTH = 2.6;
+    const walls = [
+      texturedBox([2, DEPTH, 0.1], [0, -DEPTH / 2, -0.95]),
+      texturedBox([0.1, DEPTH, 2], [-0.95, -DEPTH / 2, 0]),
+      texturedBox([0.1, DEPTH, 2], [0.95, -DEPTH / 2, 0]),
+      texturedBox([2, DEPTH, 0.1], [0, -DEPTH / 2, 0.95]),
+    ];
+    const steps: BufferGeometry[] = [];
+    const STEPS = 7;
+    for (let k = 0; k < STEPS; k++) {
+      // Each step lower and further from the entrance side (+Z); the last one runs into the dark.
+      const y = -0.3 - k * 0.3;
+      steps.push(texturedBox([1.8, 0.3, 0.3], [0, y - 0.15, 0.75 - k * 0.27]));
+    }
+    const shade = (g: BufferGeometry) => {
+      // Darker the deeper it goes.
+      const pos = g.getAttribute('position');
+      const col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const a = Math.max(0.04, Math.exp(pos.getY(i) / 0.9));
+        col.set([a, a, a], i * 3);
+      }
+      g.setAttribute('color', new Float32BufferAttribute(col, 3));
+      return g;
+    };
+    const wallMesh = new Mesh(shade(mergeGeometries(walls)), new MeshLambertMaterial({ map: wallTex.map, normalMap: wallTex.normal, vertexColors: true }));
+    const stepMesh = new Mesh(shade(mergeGeometries(steps)), new MeshLambertMaterial({ map: floorTex.map, normalMap: floorTex.normal, vertexColors: true }));
+    root.add(wallMesh, stepMesh);
+    const glow = new Mesh(new BoxGeometry(1.8, 0.02, 1.8), new MeshBasicMaterial({ color: 0x6a1a08, transparent: true, opacity: 0.55, depthWrite: false }));
+    glow.position.y = -DEPTH + 0.05;
+    root.add(glow);
+    const box = hitbox([1.8, 0.6, 1.8], [0, 0.1, 0]);
+    box.userData.entityId = 'stairs';
+    root.add(box);
+    return {
+      id: 'stairs',
+      root,
+      hitbox: box,
+      update: (time) => {
+        glow.material.opacity = 0.45 + Math.sin(time * 1.3) * 0.12;
+      },
+    };
   }
 
   private add(v: EntityView): void {
@@ -108,9 +187,17 @@ export class EntityViews {
     return ids;
   }
 
-  update(time: number, dt: number): void {
+  update(time: number, dt: number, eye?: Vector3): void {
     this.syncItems();
-    for (const v of this.views) v.update(time, dt);
+    for (const v of this.views) {
+      if (eye) {
+        const near = v.root.position.distanceToSquared(eye) < 24 * 24;
+        // Picked-up items stay hidden; everything else just hides when far.
+        v.root.visible = near && !(v.root.userData.picked as boolean);
+        if (!v.root.visible) continue;
+      }
+      v.update(time, dt);
+    }
   }
 
   // ---------------------------------------------------------------- doors
@@ -367,7 +454,10 @@ export class EntityViews {
   /** Create views for new floor items and hide picked-up ones. */
   private syncItems(): void {
     for (const [id, v] of this.itemViews) {
-      if (!this.world.items.has(id) && v.root.visible) v.root.visible = false;
+      if (!this.world.items.has(id) && !v.root.userData.picked) {
+        v.root.userData.picked = true;
+        v.root.visible = false;
+      }
     }
     for (const [id, it] of this.world.items) {
       if (this.itemViews.has(id)) continue;

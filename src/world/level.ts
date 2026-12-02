@@ -99,7 +99,15 @@ export interface MonsterSpawnDef {
   level?: number;
 }
 
-export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef;
+/** Stairs down to the next floor. */
+export interface StairsDef {
+  type: 'stairs';
+  id: string;
+  x: number;
+  y: number;
+}
+
+export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef | StairsDef;
 
 export interface LevelDef {
   id: string;
@@ -196,7 +204,7 @@ export function validateLevel(level: LevelDef): string[] {
       default:
         break;
     }
-    if (o.type === 'door' || o.type === 'chest') {
+    if (o.type === 'door' || o.type === 'chest' || o.type === 'stairs') {
       const k = `${o.x},${o.y}`;
       if (blockers.has(k)) errors.push(`${where}: cell already has a door or chest`);
       blockers.add(k);
@@ -229,21 +237,18 @@ export function validateLevel(level: LevelDef): string[] {
   while (stack.length) {
     const [x, y] = stack.pop()!;
     const k = y * dungeon.width + x;
-    const chest = blockers.has(`${x},${y}`) && !isDoorAt(level, x, y);
+    const chest = level.objects.some((o) => o.type === 'chest' && o.x === x && o.y === y);
     if (seen.has(k) || !dungeon.isWalkable(x, y) || chest) continue;
     seen.add(k);
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   for (let y = 0; y < dungeon.height; y++) {
     for (let x = 0; x < dungeon.width; x++) {
-      if (dungeon.isWalkable(x, y) && !seen.has(y * dungeon.width + x) && !blockers.has(`${x},${y}`)) {
+      const isChest = level.objects.some((o) => o.type === 'chest' && o.x === x && o.y === y);
+      if (dungeon.isWalkable(x, y) && !seen.has(y * dungeon.width + x) && !isChest) {
         errors.push(`Cell ${x},${y} is unreachable`);
       }
     }
   }
   return errors;
-}
-
-function isDoorAt(level: LevelDef, x: number, y: number): boolean {
-  return level.objects.some((o) => o.type === 'door' && o.x === x && o.y === y);
 }

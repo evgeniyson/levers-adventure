@@ -174,10 +174,21 @@ export class MonsterViews {
     for (const v of this.views) this.updateOne(v, time, dt, eye);
   }
 
+  dispose(): void {
+    this.group.traverse((o) => (o as Mesh).geometry?.dispose());
+    for (const v of this.views) for (const m of v.mats) m.dispose();
+  }
+
   private updateOne(v: View, time: number, dt: number, eye: Vector3): void {
     const m = v.m;
     if (v.deathT > 3.4) return;
     v.root.visible = v.root.position.distanceTo(eye) < VISIBLE_RANGE;
+    // Far away and nothing new to show: skip the work (positions catch up when seen again).
+    if (!v.root.visible && m.moves === v.seen.moves && m.dead === v.seen.dead) {
+      v.seen.attacks = m.attacks;
+      v.seen.hurts = m.hurts;
+      return;
+    }
 
     // React to new state from the World.
     if (m.moves !== v.seen.moves) {
