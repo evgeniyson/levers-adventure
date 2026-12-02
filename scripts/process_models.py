@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Model pipeline: art/models/*.glb (Sketchfab downloads) -> public/assets/models/*.glb,
-art/props/models/*.glb (Ash Vault voxel props) -> public/assets/props/*.glb.
+art/props/models/*.glb (Ash Vault voxel props) -> public/assets/props/*.glb,
+art/env/Levers_Environment_Catalog.glb (modular walls/floors/ceilings) -> public/assets/env/environment.glb.
 
 Run:  python3 -I scripts/process_models.py
 
@@ -58,6 +59,30 @@ def write_glb(gltf: dict, bin_chunk: bytes) -> bytes:
     return struct.pack("<4sII", b"glTF", 2, 12 + len(body)) + body
 
 
+ENV_SRC = ROOT / "art" / "env"
+ENV_OUT = ROOT / "public" / "assets" / "env"
+
+
+def check_env() -> int:
+    """The game takes every module from the catalog by node name (src/render/envKit.ts)."""
+    manifest = json.loads((ENV_SRC / "manifest.json").read_text())
+    data = (ENV_SRC / "Levers_Environment_Catalog.glb").read_bytes()
+    gltf, _ = read_glb(data)
+    names = {n.get("name") for n in gltf.get("nodes", [])}
+    wanted = [m["name"] for m in manifest["modules"]]
+    missing = [n for n in wanted if n not in names]
+    if missing:
+        print(f"environment: missing modules {missing}", file=sys.stderr)
+        return 1
+    if not gltf.get("images"):
+        print("environment: the catalog must embed its atlas", file=sys.stderr)
+        return 1
+    ENV_OUT.mkdir(parents=True, exist_ok=True)
+    (ENV_OUT / "environment.glb").write_bytes(data)
+    print(f"env/environment.glb: ok, {len(wanted)} modules")
+    return 0
+
+
 def convert_spec_gloss(gltf: dict) -> int:
     n = 0
     for mat in gltf.get("materials", []):
@@ -107,7 +132,7 @@ def main() -> int:
         (PROPS_OUT / name).write_bytes(src.read_bytes())
         anims = [a.get("name", "?") for a in gltf.get("animations", [])]
         print(f"props/{name}: ok, animations: {anims}")
-    return 0
+    return check_env()
 
 
 if __name__ == "__main__":

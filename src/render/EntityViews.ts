@@ -4,6 +4,8 @@ import {
   CircleGeometry,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -12,12 +14,13 @@ import {
   type Texture,
   type Vector3,
 } from 'three';
-import { type Dir, dirDx, dirDy } from '../core/grid';
+import { DIRS, type Dir, dirDx, dirDy, opposite } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { World } from '../game/World';
 import { item } from '../game/items';
 import type { TextureSet } from './assets';
-import { WALL_HEIGHT } from './DungeonMesh';
+import { columnTint, instancedGeometry, tintColor, WALL_HEIGHT, wallAoMask, wallLook, wallMatrix } from './DungeonMesh';
+import { type EnvKit, envMaterial, wallFamily } from './envKit';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
 import { C, type Part, partsMesh } from './models';
@@ -108,14 +111,15 @@ export class EntityViews {
     textures: TextureSet,
     private readonly icons: ReadonlyMap<string, Texture>,
     private readonly props: PropSet,
+    private readonly kit: EnvKit,
   ) {
     this.group.name = 'entities';
-    for (const [id] of world.doors) this.add(this.door(id, textures));
+    for (const [id] of world.doors) this.add(this.door(id));
     for (const [id] of world.switches) this.add(this.switchView(id));
     for (const [id] of world.plates) this.add(this.plate(id));
     for (const [id] of world.traps) this.add(this.trap(id));
     for (const [id] of world.chests) this.add(this.chest(id));
-    for (const [id] of world.secrets) this.add(this.secret(id, textures));
+    for (const [id] of world.secrets) this.add(this.secret(id));
     if (world.stairs) this.add(this.stairsView(textures));
     this.syncItems();
   }
@@ -126,6 +130,7 @@ export class EntityViews {
       const m = o as Mesh;
       if (!m.isMesh || m.userData.shared) return;
       m.geometry.dispose();
+      if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose();
     });
     for (const m of this.ownMaterials) m.dispose();
   }
@@ -251,7 +256,7 @@ export class EntityViews {
     return at(x - 1, y) < at(x + 1, y) ? 3 : 1;
   }
 
-  private door(id: string, textures: TextureSet): EntityView {
+  private door(id: string): EntityView {
     const st = this.world.doors.get(id)!;
     const { x, y, kind } = st.def;
     const facing = this.doorFacing(x, y, st.axis);
@@ -262,7 +267,7 @@ export class EntityViews {
     const body = model.template.clone();
     body.scale.setScalar(k);
     root.add(body);
-    root.add(this.jambs(x, y, facing, (model.size.x * k) / 2, textures));
+    root.add(this.jambs(x, y, facing, (model.size.x * k) / 2));
     const box = hitbox([1.8, 1.9, 0.5], [0, 0.95, 0]);
     box.userData.entityId = id;
     root.add(box);
@@ -284,34 +289,25 @@ export class EntityViews {
   }
 
   /**
-   * Wall stone between a door frame (narrower than a cell) and the corridor walls, so nothing
-   * shows past a closed door. Textured like the neighbouring wall, darkened at floor and ceiling.
+   * Stone columns between a door frame (narrower than a cell) and the corridor walls, so nothing
+   * shows past a closed door: the kit's corner column, widened to fill the gap.
    */
-  private jambs(x: number, y: number, facing: Dir, half: number, textures: TextureSet): Group {
+  private jambs(x: number, y: number, facing: Dir, half: number): InstancedMesh {
     const d = this.world.dungeon;
     // The cells at the root's local -X and +X (local +X is (dy, -dx) of the facing direction).
     const px = dirDy(facing);
     const py = -dirDx(facing);
-    const sides = [[x - px, y - py], [x + px, y + py]];
-    const walls = sides.map(([sx, sy]) => d.cell(sx, sy).wall);
-    const fallback = walls.find((w) => w) ?? 'brick';
+    const walls = [d.cell(x - px, y - py).wall, d.cell(x + px, y + py).wall];
     const inner = half - 0.02;
     const w = CELL / 2 - inner;
-    const group = new Group();
+    const mesh = new InstancedMesh(instancedGeometry(this.kit.corner, 2), envMaterial(this.kit, 'wall'), 2);
+    const m = new Matrix4();
     [-1, 1].forEach((sign, i) => {
-      const tex = textures.get(walls[i] ?? fallback)!;
-      const geo = texturedBox([w, WALL_HEIGHT, 0.3], [sign * (inner + w / 2), WALL_HEIGHT / 2, -0.02], 8);
-      const pos = geo.getAttribute('position');
-      const col = new Float32Array(pos.count * 3);
-      for (let k = 0; k < pos.count; k++) {
-        const h = pos.getY(k);
-        const a = (1 - 0.55 * Math.exp(-h / 0.32)) * (1 - 0.4 * Math.exp(-(WALL_HEIGHT - h) / 0.32));
-        col.set([a, a, a], k * 3);
-      }
-      geo.setAttribute('color', new Float32BufferAttribute(col, 3));
-      group.add(new Mesh(geo, this.ownMaterial({ map: tex.map, normalMap: tex.normal, vertexColors: true })));
+      m.makeScale(w / 0.3, 1, 1).setPosition(sign * (inner + w / 2), 0, -0.02);
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, columnTint(walls[i] ?? walls[1 - i] ?? 'brick', 0.95));
     });
-    return group;
+    return mesh;
   }
 
   // ------------------------------------------------------- levers/buttons
@@ -446,27 +442,52 @@ export class EntityViews {
 
   // --------------------------------------------------------------- secret
 
-  private secret(id: string, textures: TextureSet): EntityView {
+  /**
+   * A fake wall: kit wall panels on every face of the cell that can be seen, placed and shaded
+   * exactly like the real walls around them. Sinks into the floor when opened.
+   */
+  private secret(id: string): EntityView {
     const st = this.world.secrets.get(id)!;
-    const cell = this.world.dungeon.cell(st.def.x, st.def.y);
-    const tex = textures.get(cell.secret!)!;
-    const geo = new BoxGeometry(CELL, WALL_HEIGHT, CELL, 4, 8, 4);
-    // Darken towards floor and ceiling like the baked walls around it.
-    const pos = geo.getAttribute('position');
-    const col = new Float32Array(pos.count * 3);
-    for (let i = 0; i < pos.count; i++) {
-      const h = pos.getY(i) + WALL_HEIGHT / 2;
-      const a = (1 - 0.55 * Math.exp(-h / 0.32)) * (1 - 0.4 * Math.exp(-(WALL_HEIGHT - h) / 0.32));
-      col.set([a, a, a], i * 3);
+    const d = this.world.dungeon;
+    const { x, y } = st.def;
+    const family = wallFamily(d.cell(x, y).secret!);
+    const faces = DIRS.filter((s) => !d.isSolid(x + dirDx(s), y + dirDy(s)));
+    const [cx, cz] = cellCentre(x, y);
+    const toLocal = new Matrix4().makeTranslation(-cx, 0, -cz);
+    // Group faces by panel variant: one instanced mesh each.
+    const byVariant = new Map<number, Dir[]>();
+    for (const s of faces) {
+      const v = wallLook(x, y, opposite(s)).variant;
+      byVariant.set(v, [...(byVariant.get(v) ?? []), s]);
     }
-    geo.setAttribute('color', new Float32BufferAttribute(col, 3));
-    const mesh = new Mesh(geo, this.ownMaterial({ map: tex.map, normalMap: tex.normal, vertexColors: true }));
-    const [cx, cz] = cellCentre(st.def.x, st.def.y);
+    const panels = new Group();
+    const m = new Matrix4();
+    for (const [variant, list] of byVariant) {
+      const mesh = new InstancedMesh(instancedGeometry(this.kit.walls[family][variant], list.length), envMaterial(this.kit, 'wall'), list.length);
+      const mask = mesh.geometry.getAttribute('aoMask');
+      list.forEach((s, i) => {
+        // Seen from the open neighbour, this panel is that cell's wall on the opposite side.
+        const ox = x + dirDx(s);
+        const oy = y + dirDy(s);
+        const back = opposite(s);
+        mesh.setMatrixAt(i, m.multiplyMatrices(toLocal, wallMatrix(ox, oy, back)));
+        mesh.setColorAt(i, tintColor(wallLook(x, y, back).tint));
+        mask.setX(i, wallAoMask(d, ox, oy, back));
+      });
+      // Panels stay inside the cell's box; skip per-instance bounds.
+      mesh.frustumCulled = false;
+      panels.add(mesh);
+    }
     const root = new Group();
     root.position.set(cx, 0, cz);
-    mesh.position.y = WALL_HEIGHT / 2;
-    root.add(mesh);
+    root.add(panels);
     let sink = st.open ? 1 : 0;
+    const place = (time: number, moving: boolean) => {
+      panels.position.y = -sink * (WALL_HEIGHT + 0.02);
+      panels.position.x = moving ? Math.sin(time * 60) * 0.012 : 0;
+      panels.visible = sink < 1;
+    };
+    place(0, false);
     return {
       id,
       root,
@@ -475,9 +496,7 @@ export class EntityViews {
         const target = st.open ? 1 : 0;
         const moving = sink !== target;
         sink = approach(sink, target, 0.6, dt);
-        mesh.position.y = WALL_HEIGHT / 2 - sink * (WALL_HEIGHT + 0.02);
-        mesh.position.x = moving ? Math.sin(time * 60) * 0.012 : 0;
-        mesh.visible = sink < 1;
+        place(time, moving);
       },
     };
   }

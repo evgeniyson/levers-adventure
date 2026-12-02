@@ -1,0 +1,904 @@
+{
+  "pack": "Levers Adventure | Modular Environment",
+  "axes": {
+    "vertical": "+Y",
+    "wall_front": "+Z"
+  },
+  "unit": "meter",
+  "tile_m": 2,
+  "atlas": "modules/Levers_Environment_Atlas.png",
+  "atlas_size_px": [
+    1024,
+    1024
+  ],
+  "modules": [
+    {
+      "name": "Wall_Brick_A",
+      "group": "Wall",
+      "title": "Кирпич",
+      "source": "IMG_1991.JPG",
+      "variant": "A",
+      "tri": 396,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Brick_A.glb",
+      "sha256": "0cc9fa9133c8c87503f24d806e1ec8ae14c9893594074f1c5603ebbc3023e41e",
+      "bytes": 27308
+    },
+    {
+      "name": "Wall_Brick_B",
+      "group": "Wall",
+      "title": "Кирпич",
+      "source": "IMG_1991.JPG",
+      "variant": "B",
+      "tri": 400,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Brick_B.glb",
+      "sha256": "1c4050b48131c353c2dfc917af973bb388ebe699882bd37bef83521976259cce",
+      "bytes": 27716
+    },
+    {
+      "name": "Wall_Brick_C",
+      "group": "Wall",
+      "title": "Кирпич",
+      "source": "IMG_1991.JPG",
+      "variant": "C",
+      "tri": 400,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Brick_C.glb",
+      "sha256": "b36b960db2936967f5de72b3c19c5c6e949ff3c91cf1ec6a55866f13c9cd5aff",
+      "bytes": 27844
+    },
+    {
+      "name": "Wall_MossBrick_A",
+      "group": "Wall",
+      "title": "Мшистый кирпич",
+      "source": "IMG_1994.JPG",
+      "variant": "A",
+      "tri": 392,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_MossBrick_A.glb",
+      "sha256": "5e535c45051044befe8ba87a0f4e4fef58e87e4ab76fe7169c7397d393d86531",
+      "bytes": 26780
+    },
+    {
+      "name": "Wall_MossBrick_B",
+      "group": "Wall",
+      "title": "Мшистый кирпич",
+      "source": "IMG_1994.JPG",
+      "variant": "B",
+      "tri": 396,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_MossBrick_B.glb",
+      "sha256": "0d202f5bfbfa4b2d00db444a0a8c231679cd922d76b0cfad11bbe5066c848edf",
+      "bytes": 27252
+    },
+    {
+      "name": "Wall_MossBrick_C",
+      "group": "Wall",
+      "title": "Мшистый кирпич",
+      "source": "IMG_1994.JPG",
+      "variant": "C",
+      "tri": 396,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_MossBrick_C.glb",
+      "sha256": "eab973beed4ab45d0cd4e385aa49bf36126bda0b03e0c96cfc6d858f5c158fea",
+      "bytes": 27252
+    },
+    {
+      "name": "Wall_Skulls_A",
+      "group": "Wall",
+      "title": "Стена с черепами",
+      "source": "IMG_2001.JPG",
+      "variant": "A",
+      "tri": 400,
+      "relief_m": 0.077,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.077
+        ]
+      },
+      "file": "modules/Wall_Skulls_A.glb",
+      "sha256": "17660b05fd9516e70dc1054bb793ab3e27dc38134c2df6bb27659ad83ee54829",
+      "bytes": 27876
+    },
+    {
+      "name": "Wall_Skulls_B",
+      "group": "Wall",
+      "title": "Стена с черепами",
+      "source": "IMG_2001.JPG",
+      "variant": "B",
+      "tri": 400,
+      "relief_m": 0.077,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.077
+        ]
+      },
+      "file": "modules/Wall_Skulls_B.glb",
+      "sha256": "c6f0412f87e8acf1201d09ddee41d16a9366e15e50d3de03a43a97ce6859a7c8",
+      "bytes": 27492
+    },
+    {
+      "name": "Wall_Skulls_C",
+      "group": "Wall",
+      "title": "Стена с черепами",
+      "source": "IMG_2001.JPG",
+      "variant": "C",
+      "tri": 400,
+      "relief_m": 0.077,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.077
+        ]
+      },
+      "file": "modules/Wall_Skulls_C.glb",
+      "sha256": "548941d0913fb5be872d041e4e9ae5f3dc76e10ebfac28295eacef72244f9db6",
+      "bytes": 27652
+    },
+    {
+      "name": "Wall_Cave_A",
+      "group": "Wall",
+      "title": "Пещерный камень",
+      "source": "IMG_1998.JPG",
+      "variant": "A",
+      "tri": 394,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cave_A.glb",
+      "sha256": "bf3b699cc6a542229b8567ad091c51810fdc68fb73eb4b9fc83a2b55834fafae",
+      "bytes": 27164
+    },
+    {
+      "name": "Wall_Cave_B",
+      "group": "Wall",
+      "title": "Пещерный камень",
+      "source": "IMG_1998.JPG",
+      "variant": "B",
+      "tri": 400,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cave_B.glb",
+      "sha256": "0c0853f8ae68bcb85e6d1d6a1b69c3261a49e646a21303369b4c648e3db67489",
+      "bytes": 27616
+    },
+    {
+      "name": "Wall_Cave_C",
+      "group": "Wall",
+      "title": "Пещерный камень",
+      "source": "IMG_1998.JPG + IMG_1999.JPG",
+      "variant": "C",
+      "tri": 396,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cave_C.glb",
+      "sha256": "9b3048c28735f24310dcb9a70653fb2560cf95226b08a7b3e67840085a5b009e",
+      "bytes": 27160
+    },
+    {
+      "name": "Wall_Mine_A",
+      "group": "Wall",
+      "title": "Шахта: земля и балки",
+      "source": "IMG_1997.JPG",
+      "variant": "A",
+      "tri": 396,
+      "relief_m": 0.073,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.073
+        ]
+      },
+      "file": "modules/Wall_Mine_A.glb",
+      "sha256": "a6e23cc3a8836fc01eaede6cabeff89586f6d8976b4e0907c296c60bc1df2732",
+      "bytes": 26920
+    },
+    {
+      "name": "Wall_Mine_B",
+      "group": "Wall",
+      "title": "Шахта: земля и балки",
+      "source": "IMG_1997.JPG",
+      "variant": "B",
+      "tri": 398,
+      "relief_m": 0.073,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.073
+        ]
+      },
+      "file": "modules/Wall_Mine_B.glb",
+      "sha256": "3a8f2b58a583e3e6d0e961b81d5c642a48b9cf618e337da39458822dd358f8b4",
+      "bytes": 27220
+    },
+    {
+      "name": "Wall_Mine_C",
+      "group": "Wall",
+      "title": "Шахта: земля и балки",
+      "source": "IMG_1997.JPG",
+      "variant": "C",
+      "tri": 398,
+      "relief_m": 0.073,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.073
+        ]
+      },
+      "file": "modules/Wall_Mine_C.glb",
+      "sha256": "51696b5172f145ce8b428a190c31ac67b4bbeac9e74fa17fffd5bf3ce4b104d4",
+      "bytes": 27252
+    },
+    {
+      "name": "Wall_Cursed_A",
+      "group": "Wall",
+      "title": "Проклятый камень",
+      "source": "IMG_2003.JPG",
+      "variant": "A",
+      "tri": 394,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cursed_A.glb",
+      "sha256": "595ab0e30853fe14bc4ca3171c7a240e265908f7ebd9b2534ef173357d21d9ea",
+      "bytes": 27296
+    },
+    {
+      "name": "Wall_Cursed_B",
+      "group": "Wall",
+      "title": "Проклятый камень",
+      "source": "IMG_2003.JPG",
+      "variant": "B",
+      "tri": 400,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cursed_B.glb",
+      "sha256": "785f26862126ed62ff8fc327a8039dc5e29a447e16dd38542ff72b4d585168dd",
+      "bytes": 27396
+    },
+    {
+      "name": "Wall_Cursed_C",
+      "group": "Wall",
+      "title": "Проклятый камень",
+      "source": "IMG_2003.JPG",
+      "variant": "C",
+      "tri": 392,
+      "relief_m": 0.071,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          0.0,
+          -0.24
+        ],
+        "max": [
+          1.0,
+          2.0,
+          0.071
+        ]
+      },
+      "file": "modules/Wall_Cursed_C.glb",
+      "sha256": "1ef00b52207893462605389c5c51497cbb8636ce869bd858c7c7c84d42fe4b32",
+      "bytes": 26836
+    },
+    {
+      "name": "Floor_Cobble_A",
+      "group": "Floor",
+      "title": "Булыжник",
+      "source": "IMG_1992.JPG",
+      "variant": "A",
+      "tri": 118,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cobble_A.glb",
+      "sha256": "891afae865338704646599d2aa1990fbe122c2b42a3a60f811b061d262202ea3",
+      "bytes": 9160
+    },
+    {
+      "name": "Floor_Cobble_B",
+      "group": "Floor",
+      "title": "Булыжник",
+      "source": "IMG_1992.JPG",
+      "variant": "B",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cobble_B.glb",
+      "sha256": "4786f09cd05a8e57b9d7ec697ada04c5830c34abbcfd4b2db7ffe29173743dd0",
+      "bytes": 9300
+    },
+    {
+      "name": "Floor_Cobble_C",
+      "group": "Floor",
+      "title": "Булыжник",
+      "source": "IMG_1992.JPG",
+      "variant": "C",
+      "tri": 114,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cobble_C.glb",
+      "sha256": "281bfc6a283b08efe63e7fd532431e317ce19b66bd1f95778059a77347150d86",
+      "bytes": 8880
+    },
+    {
+      "name": "Floor_Bones_A",
+      "group": "Floor",
+      "title": "Кости",
+      "source": "IMG_2002.JPG",
+      "variant": "A",
+      "tri": 116,
+      "relief_m": 0.038,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.038,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Bones_A.glb",
+      "sha256": "c6bbe8fdbba2ebbc2556be95d55a4f25cbe22152de1a6ed6a69c565c969dbb04",
+      "bytes": 9016
+    },
+    {
+      "name": "Floor_Bones_B",
+      "group": "Floor",
+      "title": "Кости",
+      "source": "IMG_2002.JPG",
+      "variant": "B",
+      "tri": 120,
+      "relief_m": 0.038,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.038,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Bones_B.glb",
+      "sha256": "c48e1755e26ddb827bd314476927a83b79b051b88ac827c861b7f8b694ad2c84",
+      "bytes": 9168
+    },
+    {
+      "name": "Floor_Bones_C",
+      "group": "Floor",
+      "title": "Кости",
+      "source": "IMG_2002.JPG",
+      "variant": "C",
+      "tri": 120,
+      "relief_m": 0.038,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.038,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Bones_C.glb",
+      "sha256": "b25c952fbaf55cd6e6a40c1e15a8bb783e96880171a85129d67b89684d52b7bd",
+      "bytes": 9168
+    },
+    {
+      "name": "Floor_Dirt_A",
+      "group": "Floor",
+      "title": "Земля",
+      "source": "IMG_1996.JPG",
+      "variant": "A",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Dirt_A.glb",
+      "sha256": "dee85cd8721c270f580df52157ab387452b0e9ce52b5a3553e77c05f13096586",
+      "bytes": 9200
+    },
+    {
+      "name": "Floor_Dirt_B",
+      "group": "Floor",
+      "title": "Земля",
+      "source": "IMG_1996.JPG",
+      "variant": "B",
+      "tri": 118,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Dirt_B.glb",
+      "sha256": "b244cc8ac99c0b4ac958d24545f13947deb777bf7ed22f3b8c9939dd47783767",
+      "bytes": 9092
+    },
+    {
+      "name": "Floor_Dirt_C",
+      "group": "Floor",
+      "title": "Земля",
+      "source": "IMG_1996.JPG",
+      "variant": "C",
+      "tri": 114,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Dirt_C.glb",
+      "sha256": "7b1345bfc39adf4ca2932a02c2ec1c3858ab1f81c3b329e231938cf1210580f5",
+      "bytes": 8940
+    },
+    {
+      "name": "Floor_Cave_A",
+      "group": "Floor",
+      "title": "Пещерная земля",
+      "source": "IMG_1995.JPG",
+      "variant": "A",
+      "tri": 118,
+      "relief_m": 0.031,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.031,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cave_A.glb",
+      "sha256": "08ccc8ea5d5eeb3110a4a5dcc59d14f9eb9040807a22b8c340595d0ce33a76f3",
+      "bytes": 9092
+    },
+    {
+      "name": "Floor_Cave_B",
+      "group": "Floor",
+      "title": "Пещерная земля",
+      "source": "IMG_1995.JPG",
+      "variant": "B",
+      "tri": 116,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cave_B.glb",
+      "sha256": "7fe99a901de3c9dab45162b889ec3ec8a031bc4b1f14e04619a68a2b0783f38e",
+      "bytes": 9016
+    },
+    {
+      "name": "Floor_Cave_C",
+      "group": "Floor",
+      "title": "Пещерная земля",
+      "source": "IMG_1995.JPG",
+      "variant": "C",
+      "tri": 116,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cave_C.glb",
+      "sha256": "124fadc3eb8ec7ffaab045692aaab14799a4266f0db3ba17531f9a2898f28a38",
+      "bytes": 9016
+    },
+    {
+      "name": "Floor_Cursed_A",
+      "group": "Floor",
+      "title": "Проклятый пол",
+      "source": "IMG_2003.JPG",
+      "variant": "A",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cursed_A.glb",
+      "sha256": "c2170e892b9b99c6df1062ff88527e6cb80dd56936130cd502caf1ae40aafd3d",
+      "bytes": 9172
+    },
+    {
+      "name": "Floor_Cursed_B",
+      "group": "Floor",
+      "title": "Проклятый пол",
+      "source": "IMG_2003.JPG",
+      "variant": "B",
+      "tri": 118,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cursed_B.glb",
+      "sha256": "14128ad51186d478e55432f35e5794907c062b2fbe69f2ead385e95e82742b0d",
+      "bytes": 9128
+    },
+    {
+      "name": "Floor_Cursed_C",
+      "group": "Floor",
+      "title": "Проклятый пол",
+      "source": "IMG_2003.JPG",
+      "variant": "C",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.11,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.035,
+          1.0
+        ]
+      },
+      "file": "modules/Floor_Cursed_C.glb",
+      "sha256": "bd8a5487d2636e8ad765ae211868df6179369c28af2aa04a808e55d6f63f7854",
+      "bytes": 9204
+    },
+    {
+      "name": "Ceil_Stone_A",
+      "group": "Ceil",
+      "title": "Каменный потолок",
+      "source": "IMG_1993.JPG",
+      "variant": "A",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.035,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.11,
+          1.0
+        ]
+      },
+      "file": "modules/Ceil_Stone_A.glb",
+      "sha256": "5736730bd7564dbe39ae64e6e88d6369ccfb3d349b349d74185a61069e32a6e6",
+      "bytes": 9156
+    },
+    {
+      "name": "Ceil_Stone_B",
+      "group": "Ceil",
+      "title": "Каменный потолок",
+      "source": "IMG_1993.JPG",
+      "variant": "B",
+      "tri": 114,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.035,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.11,
+          1.0
+        ]
+      },
+      "file": "modules/Ceil_Stone_B.glb",
+      "sha256": "2b2ed856cf2e477603a4bc2887ff9f607be7796765e3da091e481f0e18f0547d",
+      "bytes": 8928
+    },
+    {
+      "name": "Ceil_Stone_C",
+      "group": "Ceil",
+      "title": "Каменный потолок",
+      "source": "IMG_1993.JPG",
+      "variant": "C",
+      "tri": 120,
+      "relief_m": 0.035,
+      "bounds_glb_m": {
+        "min": [
+          -1.0,
+          -0.035,
+          -1.0
+        ],
+        "max": [
+          1.0,
+          0.11,
+          1.0
+        ]
+      },
+      "file": "modules/Ceil_Stone_C.glb",
+      "sha256": "498d9b5e45257d90b6ac8334814c6578b2ac1c3aa80956ed0a13361cd36e2a79",
+      "bytes": 9540
+    },
+    {
+      "name": "Corner_Stone_A",
+      "group": "Corner",
+      "title": "Угловая колонна",
+      "source": "IMG_1991.JPG",
+      "variant": "A",
+      "tri": 172,
+      "relief_m": 0,
+      "bounds_glb_m": {
+        "min": [
+          -0.15,
+          0.0,
+          -0.15
+        ],
+        "max": [
+          0.15,
+          2.0,
+          0.15
+        ]
+      },
+      "file": "modules/Corner_Stone_A.glb",
+      "sha256": "a9e829abf50e277483af6bbbae2c07cba38258d71cce7a5b977e60927fe6a941",
+      "bytes": 12848
+    }
+  ]
+}

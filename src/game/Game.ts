@@ -5,6 +5,7 @@ import { hashSeed } from '../core/rng';
 import { Input } from '../input/Input';
 import type { TextureSet } from '../render/assets';
 import { buildDungeonMesh, type DungeonMesh } from '../render/DungeonMesh';
+import type { EnvKit } from '../render/envKit';
 import { EntityViews } from '../render/EntityViews';
 import type { MonsterModel } from '../render/monsterModels';
 import { MonsterViews } from '../render/MonsterViews';
@@ -35,6 +36,7 @@ export interface GameAssets {
   icons: ReadonlyMap<string, Texture>;
   monsters: ReadonlyMap<MonsterKind, MonsterModel>;
   props: PropSet;
+  env: EnvKit;
 }
 
 /** How a run is played: the hand-made first floor, or random floors from the very start. */
@@ -135,10 +137,10 @@ export class Game {
     // Time restarts on every floor: so do the heroes' cooldowns.
     for (const h of this.party.heroes) h.ready = [0, 0];
     const holes = new Set(this.world.stairs ? [`${this.world.stairs.x},${this.world.stairs.y}`] : []);
-    this.dungeonMesh = buildDungeonMesh(this.dungeon, this.assets.textures, holes);
+    this.dungeonMesh = buildDungeonMesh(this.dungeon, this.assets.env, this.assets.textures, holes);
     scene.add(this.dungeonMesh.group);
     this.torches = new Torches(level.torches, scene, this.assets.props.get('torch')!);
-    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props);
+    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props, this.assets.env);
     scene.add(this.entities.group);
     this.monsterViews = new MonsterViews(this.world, this.assets.monsters);
     scene.add(this.monsterViews.group);
@@ -361,7 +363,7 @@ export class Game {
     }
     this.view.setPose(pose);
     this.eye.set(pose.x, pose.y, pose.z);
-    this.dungeonMesh.cull(pose.x, pose.z);
+    this.dungeonMesh.cull(pose.x, pose.z, pose.yaw);
     this.sound.setTorchDistance(this.torches.nearestDistance(this.eye));
     this.view.partyLight.intensity = PARTY_LIGHT * (0.96 + Math.sin(this.time * 5.3) * 0.025 + Math.sin(this.time * 12.9) * 0.015);
     this.torches.update(this.time, dt, this.eye);

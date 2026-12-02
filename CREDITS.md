@@ -7,6 +7,9 @@ Portraits, item icons and textures: generated with AI for this project (see `art
 Doors, gates, chests, levers and wall torches: the **Ash Vault** voxel props, made for this project
 (editable Blender source and preview in `art/props/`).
 
+Walls, floors, ceilings and corner columns: the **Stone and Relief** modular voxel environment
+(collection 02), made for this project from the game's textures (Blender source in `art/env/`).
+
 ## Sound and music
 
 All sounds and music come from [OpenGameArt.org](https://opengameart.org). Every one of them is
