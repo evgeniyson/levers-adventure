@@ -1,0 +1,178 @@
+{
+  "torvik": {
+    "id": "torvik",
+    "name": "Торвик",
+    "title": "Дварф, воин",
+    "portrait": "dwarf",
+    "attrs": {
+      "str": 15,
+      "dex": 10,
+      "vit": 14,
+      "wil": 8
+    },
+    "primary": "str",
+    "hpBase": 36,
+    "mpBase": 10,
+    "hpPerLevel": 8,
+    "mpPerLevel": 1,
+    "hands": [
+      "axe",
+      "shield"
+    ],
+    "voice": "m"
+  },
+  "isolde": {
+    "id": "isolde",
+    "name": "Изольда",
+    "title": "Человек, рыцарь",
+    "portrait": "knight",
+    "attrs": {
+      "str": 13,
+      "dex": 11,
+      "vit": 13,
+      "wil": 10
+    },
+    "primary": "vit",
+    "hpBase": 33,
+    "mpBase": 12,
+    "hpPerLevel": 7,
+    "mpPerLevel": 2,
+    "hands": [
+      "sword",
+      "shield"
+    ],
+    "voice": "f"
+  },
+  "lioren": {
+    "id": "lioren",
+    "name": "Лиорен",
+    "title": "Эльф, следопыт",
+    "portrait": "elf",
+    "attrs": {
+      "str": 10,
+      "dex": 15,
+      "vit": 11,
+      "wil": 11
+    },
+    "primary": "dex",
+    "hpBase": 29,
+    "mpBase": 12,
+    "hpPerLevel": 5,
+    "mpPerLevel": 2,
+    "hands": [
+      "bow",
+      null
+    ],
+    "voice": "m"
+  },
+  "aldric": {
+    "id": "aldric",
+    "name": "Альдрик",
+    "title": "Человек, маг",
+    "portrait": "wizard",
+    "attrs": {
+      "str": 8,
+      "dex": 11,
+      "vit": 9,
+      "wil": 16
+    },
+    "primary": "wil",
+    "hpBase": 27,
+    "mpBase": 18,
+    "hpPerLevel": 4,
+    "mpPerLevel": 5,
+    "hands": [
+      "dagger",
+      "scroll"
+    ],
+    "voice": "m"
+  },
+  "lissa": {
+    "id": "lissa",
+    "name": "Лисса",
+    "title": "Человек, воровка",
+    "portrait": "rogue",
+    "attrs": {
+      "str": 10,
+      "dex": 16,
+      "vit": 10,
+      "wil": 10
+    },
+    "primary": "dex",
+    "hpBase": 30,
+    "mpBase": 10,
+    "hpPerLevel": 5,
+    "mpPerLevel": 1,
+    "hands": [
+      "dagger",
+      "dagger"
+    ],
+    "voice": "f"
+  },
+  "brann": {
+    "id": "brann",
+    "name": "Бранн",
+    "title": "Человек, ветеран",
+    "portrait": "veteran",
+    "attrs": {
+      "str": 14,
+      "dex": 12,
+      "vit": 13,
+      "wil": 8
+    },
+    "primary": "str",
+    "hpBase": 35,
+    "mpBase": 8,
+    "hpPerLevel": 7,
+    "mpPerLevel": 1,
+    "hands": [
+      "sword",
+      "shield"
+    ],
+    "voice": "m"
+  },
+  "morven": {
+    "id": "morven",
+    "name": "Морвен",
+    "title": "Человек, некромант",
+    "portrait": "necromancer",
+    "attrs": {
+      "str": 9,
+      "dex": 10,
+      "vit": 10,
+      "wil": 15
+    },
+    "primary": "wil",
+    "hpBase": 26,
+    "mpBase": 18,
+    "hpPerLevel": 4,
+    "mpPerLevel": 5,
+    "hands": [
+      "dagger",
+      "scroll"
+    ],
+    "voice": "m"
+  },
+  "agatha": {
+    "id": "agatha",
+    "name": "Агата",
+    "title": "Человек, жрица",
+    "portrait": "priestess",
+    "attrs": {
+      "str": 10,
+      "dex": 10,
+      "vit": 12,
+      "wil": 14
+    },
+    "primary": "wil",
+    "hpBase": 24,
+    "mpBase": 16,
+    "hpPerLevel": 5,
+    "mpPerLevel": 4,
+    "hands": [
+      null,
+      "scroll"
+    ],
+    "voice": "f"
+  }
+}

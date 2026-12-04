@@ -1,0 +1,390 @@
+{
+  "id": "level1",
+  "name": "Забытый склеп",
+  "map": [
+    "KKKKKKKKKKK##########XXXXXXX",
+    "KbbbbbbbbbK####EEEEEEX~~~~~X",
+    "KbbbbbbbbbKMMMMEEEEEEX~~X~~X",
+    "KbbKbbbKbbKMMM.,,,,,EX~~~~~X",
+    "KbbbbbbbbbKMMM.EEE,,EXXX:XXX",
+    "KbbbbbbbbbZ..M.EEEE,EE#R:R##",
+    "KKKKKbKKKKKMMM.EEEE,EE#R:R##",
+    "##.......#MMMM.EEEE,EE#R:R##",
+    "##.............EEEE,ERRR:R##",
+    "##.......#MMMMMERRR::::::R##",
+    "###.############R::::::::RR#",
+    "###.############R:::::::::R#",
+    "###.############R::::RR:::R#",
+    "###.############R::::R::::R#",
+    "###.############R:::::::::R#",
+    "###.EEEEEEEEEEEERR::::::RRR#",
+    "###.,,,,,,,,,,,,,,,RRRRRR###",
+    "###.EEEEEEEEEEEEEEEE########",
+    "############################"
+  ],
+  "start": {
+    "x": 3,
+    "y": 17,
+    "dir": 0
+  },
+  "torches": [
+    {
+      "x": 3,
+      "y": 14,
+      "side": 3,
+      "flame": "fire"
+    },
+    {
+      "x": 3,
+      "y": 13,
+      "side": 1,
+      "flame": "fire"
+    },
+    {
+      "x": 2,
+      "y": 9,
+      "side": 3,
+      "flame": "fire"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "side": 0,
+      "flame": "fire"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "side": 0,
+      "flame": "fire"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "side": 3,
+      "flame": "fire"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "side": 1,
+      "flame": "fire"
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "side": 3,
+      "flame": "fire"
+    },
+    {
+      "x": 17,
+      "y": 3,
+      "side": 0,
+      "flame": "fire"
+    },
+    {
+      "x": 17,
+      "y": 12,
+      "side": 3,
+      "flame": "fire"
+    },
+    {
+      "x": 25,
+      "y": 11,
+      "side": 1,
+      "flame": "fire"
+    },
+    {
+      "x": 10,
+      "y": 16,
+      "side": 2,
+      "flame": "fire"
+    },
+    {
+      "x": 22,
+      "y": 2,
+      "side": 3,
+      "flame": "cursed"
+    },
+    {
+      "x": 26,
+      "y": 2,
+      "side": 1,
+      "flame": "cursed"
+    }
+  ],
+  "objects": [
+    {
+      "type": "item",
+      "id": "i_potion1",
+      "x": 3,
+      "y": 15,
+      "item": "potion_health"
+    },
+    {
+      "type": "door",
+      "id": "d_start",
+      "x": 3,
+      "y": 11,
+      "kind": "wood"
+    },
+    {
+      "type": "lever",
+      "id": "l_crypt",
+      "x": 2,
+      "y": 8,
+      "side": 3,
+      "targets": [
+        "g_crypt"
+      ]
+    },
+    {
+      "type": "door",
+      "id": "g_crypt",
+      "x": 5,
+      "y": 6,
+      "kind": "gate"
+    },
+    {
+      "type": "door",
+      "id": "d_moss",
+      "x": 10,
+      "y": 8,
+      "kind": "wood",
+      "lock": "key"
+    },
+    {
+      "type": "trap",
+      "id": "t_crypt",
+      "x": 5,
+      "y": 3,
+      "damage": [
+        2,
+        5
+      ]
+    },
+    {
+      "type": "chest",
+      "id": "c_crypt",
+      "x": 5,
+      "y": 1,
+      "facing": 2,
+      "loot": [
+        "key",
+        "potion_health"
+      ]
+    },
+    {
+      "type": "item",
+      "id": "i_helmet",
+      "x": 1,
+      "y": 5,
+      "item": "helmet"
+    },
+    {
+      "type": "button",
+      "id": "b_secret",
+      "x": 1,
+      "y": 1,
+      "side": 3,
+      "targets": [
+        "s_closet"
+      ]
+    },
+    {
+      "type": "secret",
+      "id": "s_closet",
+      "x": 10,
+      "y": 5
+    },
+    {
+      "type": "item",
+      "id": "i_ring",
+      "x": 12,
+      "y": 5,
+      "item": "ring"
+    },
+    {
+      "type": "plate",
+      "id": "p_closet",
+      "x": 11,
+      "y": 5,
+      "mode": "once",
+      "targets": [
+        "g_mine"
+      ]
+    },
+    {
+      "type": "door",
+      "id": "g_mine",
+      "x": 15,
+      "y": 3,
+      "kind": "gate"
+    },
+    {
+      "type": "chest",
+      "id": "c_mine",
+      "x": 18,
+      "y": 4,
+      "facing": 0,
+      "loot": [
+        "cursed_sword",
+        "potion_mana"
+      ]
+    },
+    {
+      "type": "item",
+      "id": "i_boots",
+      "x": 23,
+      "y": 13,
+      "item": "boots"
+    },
+    {
+      "type": "item",
+      "id": "i_potion2",
+      "x": 20,
+      "y": 11,
+      "item": "potion_health"
+    },
+    {
+      "type": "lever",
+      "id": "l_cursed",
+      "x": 24,
+      "y": 10,
+      "side": 1,
+      "targets": [
+        "g_cursed"
+      ]
+    },
+    {
+      "type": "door",
+      "id": "g_cursed",
+      "x": 24,
+      "y": 6,
+      "kind": "gate"
+    },
+    {
+      "type": "item",
+      "id": "i_chain",
+      "x": 22,
+      "y": 3,
+      "item": "chainmail"
+    },
+    {
+      "type": "chest",
+      "id": "c_cursed",
+      "x": 26,
+      "y": 1,
+      "facing": 3,
+      "loot": [
+        "amulet",
+        "scroll",
+        "potion_health"
+      ]
+    },
+    {
+      "type": "item",
+      "id": "i_sword",
+      "x": 12,
+      "y": 16,
+      "item": "sword"
+    },
+    {
+      "type": "monster",
+      "id": "m_rat_hall",
+      "x": 7,
+      "y": 9,
+      "kind": "rat",
+      "facing": 3
+    },
+    {
+      "type": "monster",
+      "id": "m_rat_crypt",
+      "x": 2,
+      "y": 4,
+      "kind": "rat",
+      "facing": 1
+    },
+    {
+      "type": "monster",
+      "id": "m_skeleton",
+      "x": 7,
+      "y": 2,
+      "kind": "skeleton",
+      "facing": 2,
+      "drops": [
+        "sword"
+      ]
+    },
+    {
+      "type": "monster",
+      "id": "m_cultist",
+      "x": 14,
+      "y": 4,
+      "kind": "cultist",
+      "facing": 2,
+      "drops": [
+        "potion_mana"
+      ]
+    },
+    {
+      "type": "monster",
+      "id": "m_zombie",
+      "x": 19,
+      "y": 7,
+      "kind": "zombie",
+      "facing": 0,
+      "drops": [
+        "potion_health"
+      ]
+    },
+    {
+      "type": "monster",
+      "id": "m_slime",
+      "x": 21,
+      "y": 11,
+      "kind": "slime",
+      "facing": 3
+    },
+    {
+      "type": "monster",
+      "id": "m_spider",
+      "x": 24,
+      "y": 13,
+      "kind": "spider",
+      "facing": 3,
+      "drops": [
+        "ring"
+      ]
+    },
+    {
+      "type": "monster",
+      "id": "m_troll",
+      "x": 19,
+      "y": 14,
+      "kind": "troll",
+      "facing": 0,
+      "drops": [
+        "axe"
+      ]
+    },
+    {
+      "type": "monster",
+      "id": "m_boss",
+      "x": 23,
+      "y": 2,
+      "kind": "succubus",
+      "facing": 2,
+      "drops": [
+        "potion_health",
+        "potion_mana"
+      ]
+    },
+    {
+      "type": "stairs",
+      "id": "stairs",
+      "x": 26,
+      "y": 3
+    }
+  ]
+}
