@@ -1,0 +1,553 @@
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  CircleGeometry,
+  Float32BufferAttribute,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  type Object3D,
+  type Raycaster,
+  type Texture,
+  type Vector3,
+} from 'three';
+import { DIRS, type Dir, dirDx, dirDy, opposite } from '../core/grid';
+import { CELL } from '../game/PartyMover';
+import type { World } from '../game/World';
+import { item } from '../game/items';
+import type { TextureSet } from './assets';
+import { columnTint, instancedGeometry, tintColor, WALL_HEIGHT, wallAoMask, wallLook, wallMatrix } from './DungeonMesh';
+import { type EnvKit, envMaterial, wallFamily } from './envKit';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { extrudeSprite } from './extrude';
+import { C, type Part, partsMesh } from './models';
+import { type PropSet, PropPose } from './propModels';
+
+/** The Ash Vault chest is 1.14 m wide; a touch smaller sits better in a 2 m cell. */
+const CHEST_SCALE = 0.9;
+
+interface EntityView {
+  id: string;
+  root: Object3D;
+  hitbox: Mesh | null;
+  update(time: number, dt: number): void;
+}
+
+const hitMaterial = new MeshBasicMaterial({ visible: false });
+const shadowMaterial = new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+
+/** A box whose UVs are projected from its position, so textures keep the walls' scale. */
+function texturedBox(size: [number, number, number], pos: [number, number, number], heightSegments = 1): BufferGeometry {
+  const g = new BoxGeometry(size[0], size[1], size[2], 1, heightSegments, 1).toNonIndexed();
+  g.translate(...pos);
+  const p = g.getAttribute('position');
+  const n = g.getAttribute('normal');
+  const uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i));
+    const ay = Math.abs(n.getY(i));
+    const [u, v] = ay > 0.5 ? [p.getX(i), p.getZ(i)] : ax > 0.5 ? [p.getZ(i), p.getY(i)] : [p.getX(i), p.getY(i)];
+    uv.setXY(i, u / CELL, v / WALL_HEIGHT);
+  }
+  return g;
+}
+
+function hitbox(size: [number, number, number], pos: [number, number, number]): Mesh {
+  const m = new Mesh(new BoxGeometry(...size), hitMaterial);
+  m.position.set(...pos);
+  return m;
+}
+
+/** Move `cur` toward `target` at `speed` units per second. */
+function approach(cur: number, target: number, speed: number, dt: number): number {
+  const d = target - cur;
+  const step = speed * dt;
+  return Math.abs(d) <= step ? target : cur + Math.sign(d) * step;
+}
+
+function cellCentre(x: number, y: number): [number, number] {
+  return [(x + 0.5) * CELL, (y + 0.5) * CELL];
+}
+
+/** Root for a wall-mounted prop: origin on the wall face centre, local +Z into the cell. */
+function wallRoot(x: number, y: number, side: Dir): Group {
+  const g = new Group();
+  const nx = -dirDx(side);
+  const nz = -dirDy(side);
+  const [cx, cz] = cellCentre(x, y);
+  g.position.set(cx - nx * (CELL / 2), 0, cz - nz * (CELL / 2));
+  g.rotation.y = Math.atan2(nx, nz);
+  return g;
+}
+
+/** Root for a prop that sits in a cell and faces direction `facing` with its local +Z. */
+function cellRoot(x: number, y: number, facing: Dir): Group {
+  const g = new Group();
+  const [cx, cz] = cellCentre(x, y);
+  g.position.set(cx, 0, cz);
+  g.rotation.y = Math.atan2(dirDx(facing), dirDy(facing));
+  return g;
+}
+
+/** Builds and animates 3D views for every dynamic object in the World. */
+export class EntityViews {
+  readonly group = new Group();
+  private readonly views: EntityView[] = [];
+  private fromStart: Int32Array | null = null;
+  /** Materials made for this floor only (textured with its walls). */
+  private readonly ownMaterials: MeshLambertMaterial[] = [];
+
+  private ownMaterial(params: ConstructorParameters<typeof MeshLambertMaterial>[0]): MeshLambertMaterial {
+    const m = new MeshLambertMaterial(params);
+    this.ownMaterials.push(m);
+    return m;
+  }
+
+  constructor(
+    private readonly world: World,
+    textures: TextureSet,
+    private readonly icons: ReadonlyMap<string, Texture>,
+    private readonly props: PropSet,
+    private readonly kit: EnvKit,
+  ) {
+    this.group.name = 'entities';
+    for (const [id] of world.doors) this.add(this.door(id));
+    for (const [id] of world.switches) this.add(this.switchView(id));
+    for (const [id] of world.plates) this.add(this.plate(id));
+    for (const [id] of world.traps) this.add(this.trap(id));
+    for (const [id] of world.chests) this.add(this.chest(id));
+    for (const [id] of world.secrets) this.add(this.secret(id));
+    if (world.stairs) this.add(this.stairsView(textures));
+    this.syncItems();
+  }
+
+  /** Free this floor's own geometry and materials (prop models are shared and stay loaded). */
+  dispose(): void {
+    this.group.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || m.userData.shared) return;
+      m.geometry.dispose();
+      if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose();
+    });
+    for (const m of this.ownMaterials) m.dispose();
+  }
+
+  // ---------------------------------------------------------------- stairs
+
+  /** A stairwell going down into darkness, steps descending away from where the party comes in. */
+  private stairsView(textures: TextureSet): EntityView {
+    const st = this.world.stairs!;
+    const d = this.world.dungeon;
+    const root = cellRoot(st.x, st.y, st.dir);
+    // Shaft in the walls' stone, steps in the floor's.
+    const around = ([0, 1, 2, 3] as Dir[]).map((k) => d.cell(st.x + dirDx(k), st.y + dirDy(k)).wall).find((w) => w);
+    const wallTex = textures.get(around ?? 'brick')!;
+    const floorTex = textures.get(d.cell(st.x, st.y).floor ?? 'cobble')!;
+    const DEPTH = 2.6;
+    const walls = [
+      texturedBox([2, DEPTH, 0.1], [0, -DEPTH / 2, -0.95]),
+      texturedBox([0.1, DEPTH, 2], [-0.95, -DEPTH / 2, 0]),
+      texturedBox([0.1, DEPTH, 2], [0.95, -DEPTH / 2, 0]),
+      texturedBox([2, DEPTH, 0.1], [0, -DEPTH / 2, 0.95]),
+    ];
+    const steps: BufferGeometry[] = [];
+    const STEPS = 7;
+    for (let k = 0; k < STEPS; k++) {
+      // Each step lower and further from the entrance side (+Z); the last one runs into the dark.
+      const y = -0.3 - k * 0.3;
+      steps.push(texturedBox([1.8, 0.3, 0.3], [0, y - 0.15, 0.75 - k * 0.27]));
+    }
+    const shade = (g: BufferGeometry) => {
+      // Darker the deeper it goes.
+      const pos = g.getAttribute('position');
+      const col = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const a = Math.max(0.04, Math.exp(pos.getY(i) / 0.9));
+        col.set([a, a, a], i * 3);
+      }
+      g.setAttribute('color', new Float32BufferAttribute(col, 3));
+      return g;
+    };
+    const wallMesh = new Mesh(shade(mergeGeometries(walls)), this.ownMaterial({ map: wallTex.map, normalMap: wallTex.normal, vertexColors: true }));
+    const stepMesh = new Mesh(shade(mergeGeometries(steps)), this.ownMaterial({ map: floorTex.map, normalMap: floorTex.normal, vertexColors: true }));
+    root.add(wallMesh, stepMesh);
+    const glow = new Mesh(new BoxGeometry(1.8, 0.02, 1.8), new MeshBasicMaterial({ color: 0x6a1a08, transparent: true, opacity: 0.55, depthWrite: false }));
+    glow.position.y = -DEPTH + 0.05;
+    root.add(glow);
+    const box = hitbox([1.8, 0.6, 1.8], [0, 0.1, 0]);
+    box.userData.entityId = 'stairs';
+    root.add(box);
+    return {
+      id: 'stairs',
+      root,
+      hitbox: box,
+      update: (time) => {
+        glow.material.opacity = 0.45 + Math.sin(time * 1.3) * 0.12;
+      },
+    };
+  }
+
+  private add(v: EntityView): void {
+    this.views.push(v);
+    this.group.add(v.root);
+  }
+
+  /** Ids of tappable objects under the ray, nearest first. */
+  pick(raycaster: Raycaster): string[] {
+    const boxes = this.views.filter((v) => v.hitbox && v.root.visible).map((v) => v.hitbox!);
+    const ids: string[] = [];
+    for (const hit of raycaster.intersectObjects(boxes, false)) {
+      const id = hit.object.userData.entityId as string;
+      if (!ids.includes(id)) ids.push(id);
+    }
+    return ids;
+  }
+
+  update(time: number, dt: number, eye?: Vector3): void {
+    this.syncItems();
+    for (const v of this.views) {
+      if (eye) {
+        const near = v.root.position.distanceToSquared(eye) < 24 * 24;
+        // Picked-up items stay hidden; everything else just hides when far.
+        v.root.visible = near && !(v.root.userData.picked as boolean);
+        if (!v.root.visible) continue;
+      }
+      v.update(time, dt);
+    }
+  }
+
+  // ---------------------------------------------------------------- doors
+
+  /** Steps from the floor's start to every cell (doors counted as open), -1 where unreachable. */
+  private startDistance(): Int32Array {
+    if (this.fromStart) return this.fromStart;
+    const d = this.world.dungeon;
+    const dist = new Int32Array(d.width * d.height).fill(-1);
+    const { x, y } = this.world.start;
+    const queue = [x, y];
+    dist[y * d.width + x] = 0;
+    for (let i = 0; i < queue.length; i += 2) {
+      const cx = queue[i];
+      const cy = queue[i + 1];
+      for (let k = 0; k < 4; k++) {
+        const nx = cx + dirDx(k as Dir);
+        const ny = cy + dirDy(k as Dir);
+        if (!d.isWalkable(nx, ny) || dist[ny * d.width + nx] >= 0) continue;
+        dist[ny * d.width + nx] = dist[cy * d.width + cx] + 1;
+        queue.push(nx, ny);
+      }
+    }
+    this.fromStart = dist;
+    return dist;
+  }
+
+  /**
+   * Doors show their front (iron bands, lock) to the side the party comes from: of the two
+   * cells the door joins, the one closer to the floor's start.
+   */
+  private doorFacing(x: number, y: number, axis: 'x' | 'z'): Dir {
+    const d = this.world.dungeon;
+    const dist = this.startDistance();
+    const at = (cx: number, cy: number) => (d.inBounds(cx, cy) && dist[cy * d.width + cx] >= 0 ? dist[cy * d.width + cx] : Infinity);
+    if (axis === 'x') return at(x, y - 1) < at(x, y + 1) ? 0 : 2;
+    return at(x - 1, y) < at(x + 1, y) ? 3 : 1;
+  }
+
+  private door(id: string): EntityView {
+    const st = this.world.doors.get(id)!;
+    const { x, y, kind } = st.def;
+    const facing = this.doorFacing(x, y, st.axis);
+    const root = cellRoot(x, y, facing);
+    const model = this.props.get(kind === 'gate' ? 'gate' : 'door')!;
+    // The stone frame is 2.4 m tall: shrink it to the 2 m ceiling, keeping the voxels square.
+    const k = WALL_HEIGHT / model.size.y;
+    const body = model.template.clone();
+    body.scale.setScalar(k);
+    root.add(body);
+    root.add(this.jambs(x, y, facing, (model.size.x * k) / 2));
+    const box = hitbox([1.8, 1.9, 0.5], [0, 0.95, 0]);
+    box.userData.entityId = id;
+    root.add(box);
+
+    const pose = new PropPose(body, model.clip);
+    let p = st.open ? 1 : 0;
+    pose.set(p);
+    // Gates rise slowly and drop fast; doors swing in about half a second.
+    const [openSpeed, closeSpeed] = kind === 'gate' ? [0.8, 1.5] : [1.9, 1.9];
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (_t, dt) => {
+        p = approach(p, st.open ? 1 : 0, st.open ? openSpeed : closeSpeed, dt);
+        pose.set(p);
+      },
+    };
+  }
+
+  /**
+   * Stone columns between a door frame (narrower than a cell) and the corridor walls, so nothing
+   * shows past a closed door: the kit's corner column, widened to fill the gap.
+   */
+  private jambs(x: number, y: number, facing: Dir, half: number): InstancedMesh {
+    const d = this.world.dungeon;
+    // The cells at the root's local -X and +X (local +X is (dy, -dx) of the facing direction).
+    const px = dirDy(facing);
+    const py = -dirDx(facing);
+    const walls = [d.cell(x - px, y - py).wall, d.cell(x + px, y + py).wall];
+    const inner = half - 0.02;
+    const w = CELL / 2 - inner;
+    const mesh = new InstancedMesh(instancedGeometry(this.kit.corner, 2), envMaterial(this.kit, 'wall'), 2);
+    const m = new Matrix4();
+    [-1, 1].forEach((sign, i) => {
+      m.makeScale(w / 0.3, 1, 1).setPosition(sign * (inner + w / 2), 0, -0.02);
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, columnTint(walls[i] ?? walls[1 - i] ?? 'brick', 0.95));
+    });
+    return mesh;
+  }
+
+  // ------------------------------------------------------- levers/buttons
+
+  private switchView(id: string): EntityView {
+    const st = this.world.switches.get(id)!;
+    const root = wallRoot(st.def.x, st.def.y, st.def.side);
+    if (st.def.type === 'lever') {
+      const model = this.props.get('lever')!;
+      const body = model.template.clone();
+      // Mount centred 1.1 m up the wall, like the buttons.
+      body.position.y = 1.1 - model.size.y / 2;
+      root.add(body);
+      const pose = new PropPose(body, model.clip);
+      let p = st.on ? 1 : 0;
+      pose.set(p);
+      const box = hitbox([0.7, 0.9, 0.6], [0, 1.1, 0.3]);
+      box.userData.entityId = id;
+      root.add(box);
+      return {
+        id,
+        root,
+        hitbox: box,
+        update: (_t, dt) => {
+          p = approach(p, st.on ? 1 : 0, 4, dt);
+          pose.set(p);
+        },
+      };
+    }
+    // A loose-looking stone: findable, but not shouting.
+    root.add(partsMesh([{ s: [0.24, 0.22, 0.03], p: [0, 1.15, 0.015], c: 0x2e2b28 }]));
+    const knob = partsMesh([{ s: [0.17, 0.15, 0.07], p: [0, 1.15, 0.05], c: 0x55514a }]);
+    root.add(knob);
+    const box = hitbox([0.55, 0.55, 0.5], [0, 1.15, 0.25]);
+    box.userData.entityId = id;
+    root.add(box);
+    let seen = st.uses;
+    let pressT = 1;
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (_t, dt) => {
+        if (st.uses !== seen) {
+          seen = st.uses;
+          pressT = 0;
+        }
+        pressT = Math.min(1, pressT + dt * 2.5);
+        knob.position.z = -0.045 * Math.sin(pressT * Math.PI);
+      },
+    };
+  }
+
+  // ------------------------------------------------------- plates & traps
+
+  private plate(id: string): EntityView {
+    const st = this.world.plates.get(id)!;
+    const root = cellRoot(st.def.x, st.def.y, 0);
+    root.add(partsMesh([{ s: [1.16, 0.03, 1.16], p: [0, 0.015, 0], c: C.void }]));
+    const top = partsMesh([{ s: [1.04, 0.06, 1.04], p: [0, 0.03, 0], c: C.stone }]);
+    root.add(top);
+    return {
+      id,
+      root,
+      hitbox: null,
+      update: (_t, dt) => {
+        top.position.y = approach(top.position.y, st.pressed ? -0.035 : 0, 0.3, dt);
+      },
+    };
+  }
+
+  private trap(id: string): EntityView {
+    const st = this.world.traps.get(id)!;
+    const root = cellRoot(st.def.x, st.def.y, 0);
+    const plate: Part[] = [{ s: [1.2, 0.03, 1.2], p: [0, 0.015, 0], c: 0x3c3230 }];
+    const spikes: Part[] = [];
+    for (const i of [-1, 0, 1]) {
+      for (const j of [-1, 0, 1]) {
+        plate.push({ s: [0.11, 0.035, 0.11], p: [i * 0.36, 0.02, j * 0.36], c: C.void });
+        spikes.push({ s: [0.07, 0.55, 0.07], p: [i * 0.36, 0.275, j * 0.36], c: C.iron });
+        spikes.push({ s: [0.035, 0.1, 0.035], p: [i * 0.36, 0.6, j * 0.36], c: 0x8a8a90 });
+      }
+    }
+    root.add(partsMesh(plate));
+    const spikeMesh = partsMesh(spikes);
+    spikeMesh.position.y = -0.7;
+    root.add(spikeMesh);
+    let seen = st.fired;
+    let t = 9;
+    return {
+      id,
+      root,
+      hitbox: null,
+      update: (_time, dt) => {
+        if (st.fired !== seen) {
+          seen = st.fired;
+          t = 0;
+        }
+        t += dt;
+        // shoot up fast, hold, sink back
+        const y = t < 0.07 ? -0.7 + (t / 0.07) * 0.7 : t < 0.8 ? 0 : Math.max(-0.7, -(t - 0.8) * 1.4);
+        spikeMesh.position.y = y;
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------- chest
+
+  private chest(id: string): EntityView {
+    const st = this.world.chests.get(id)!;
+    const root = cellRoot(st.def.x, st.def.y, st.def.facing);
+    const model = this.props.get('chest')!;
+    const body = model.template.clone();
+    body.scale.setScalar(CHEST_SCALE);
+    root.add(body);
+    const box = hitbox([1.3, 1.0, 1.0], [0, 0.5, 0]);
+    box.userData.entityId = id;
+    root.add(box);
+    const pose = new PropPose(body, model.clip);
+    let p = st.open ? 1 : 0;
+    pose.set(p);
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (_t, dt) => {
+        p = approach(p, st.open ? 1 : 0, 2, dt);
+        pose.set(p);
+      },
+    };
+  }
+
+  // --------------------------------------------------------------- secret
+
+  /**
+   * A fake wall: kit wall panels on every face of the cell that can be seen, placed and shaded
+   * exactly like the real walls around them. Sinks into the floor when opened.
+   */
+  private secret(id: string): EntityView {
+    const st = this.world.secrets.get(id)!;
+    const d = this.world.dungeon;
+    const { x, y } = st.def;
+    const family = wallFamily(d.cell(x, y).secret!);
+    const faces = DIRS.filter((s) => !d.isSolid(x + dirDx(s), y + dirDy(s)));
+    const [cx, cz] = cellCentre(x, y);
+    const toLocal = new Matrix4().makeTranslation(-cx, 0, -cz);
+    // Group faces by panel variant: one instanced mesh each.
+    const byVariant = new Map<number, Dir[]>();
+    for (const s of faces) {
+      const v = wallLook(x, y, opposite(s)).variant;
+      byVariant.set(v, [...(byVariant.get(v) ?? []), s]);
+    }
+    const panels = new Group();
+    const m = new Matrix4();
+    for (const [variant, list] of byVariant) {
+      const mesh = new InstancedMesh(instancedGeometry(this.kit.walls[family][variant], list.length), envMaterial(this.kit, 'wall'), list.length);
+      const mask = mesh.geometry.getAttribute('aoMask');
+      list.forEach((s, i) => {
+        // Seen from the open neighbour, this panel is that cell's wall on the opposite side.
+        const ox = x + dirDx(s);
+        const oy = y + dirDy(s);
+        const back = opposite(s);
+        mesh.setMatrixAt(i, m.multiplyMatrices(toLocal, wallMatrix(ox, oy, back)));
+        mesh.setColorAt(i, tintColor(wallLook(x, y, back).tint));
+        mask.setX(i, wallAoMask(d, ox, oy, back));
+      });
+      // Panels stay inside the cell's box; skip per-instance bounds.
+      mesh.frustumCulled = false;
+      panels.add(mesh);
+    }
+    const root = new Group();
+    root.position.set(cx, 0, cz);
+    root.add(panels);
+    let sink = st.open ? 1 : 0;
+    const place = (time: number, moving: boolean) => {
+      panels.position.y = -sink * (WALL_HEIGHT + 0.02);
+      panels.position.x = moving ? Math.sin(time * 60) * 0.012 : 0;
+      panels.visible = sink < 1;
+    };
+    place(0, false);
+    return {
+      id,
+      root,
+      hitbox: null,
+      update: (time, dt) => {
+        const target = st.open ? 1 : 0;
+        const moving = sink !== target;
+        sink = approach(sink, target, 0.6, dt);
+        place(time, moving);
+      },
+    };
+  }
+
+  // ---------------------------------------------------------------- items
+
+  private readonly itemViews = new Map<string, EntityView>();
+
+  /** Create views for new floor items and hide picked-up ones. */
+  private syncItems(): void {
+    for (const [id, v] of this.itemViews) {
+      if (!this.world.items.has(id) && !v.root.userData.picked) {
+        v.root.userData.picked = true;
+        v.root.visible = false;
+      }
+    }
+    for (const [id, it] of this.world.items) {
+      if (this.itemViews.has(id)) continue;
+      const v = this.itemView(id, it.x, it.y, it.item);
+      this.itemViews.set(id, v);
+      this.add(v);
+    }
+  }
+
+  private itemView(id: string, x: number, y: number, itemId: string): EntityView {
+    const tex = this.icons.get(item(itemId).icon)!;
+    const root = new Group();
+    const [cx, cz] = cellCentre(x, y);
+    const n = [...this.itemViews.values()].filter((v) => v.root.userData.cell === `${x},${y}`).length;
+    root.userData.cell = `${x},${y}`;
+    root.position.set(cx + (n % 2 ? 0.35 : 0) - (n > 1 ? 0.35 : 0), 0, cz + (n > 0 ? 0.3 : 0));
+    const sprite = extrudeSprite(tex, 0.52, 0.06);
+    root.add(sprite);
+    const shadow = new Mesh(new CircleGeometry(0.2, 12), shadowMaterial);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.012;
+    root.add(shadow);
+    const box = hitbox([0.9, 0.9, 0.9], [0, 0.42, 0]);
+    box.userData.entityId = id;
+    root.add(box);
+    const phase = (x * 13 + y * 7) % 6;
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (time) => {
+        if (!root.visible) return;
+        sprite.position.y = 0.36 + Math.sin(time * 2 + phase) * 0.04;
+        sprite.rotation.y = time * 1.1 + phase;
+        shadow.scale.setScalar(1 - Math.sin(time * 2 + phase) * 0.08);
+      },
+    };
+  }
+}
