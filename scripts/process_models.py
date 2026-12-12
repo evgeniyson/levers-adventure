@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Model pipeline: art/models/*.glb (Sketchfab downloads) -> public/assets/models/*.glb,
 art/props/models/*.glb (Ash Vault voxel props) -> public/assets/props/*.glb,
-art/env/Levers_Environment_Catalog.glb (modular walls/floors/ceilings) -> public/assets/env/environment.glb.
+art/env/Levers_Environment_Catalog.glb (modular walls/floors/ceilings) -> public/assets/env/environment.glb,
+art/heroes/models/*.glb (the four party heroes, rigged and animated) -> public/assets/heroes/*.glb.
 
 Run:  python3 -I scripts/process_models.py
 
@@ -83,6 +84,34 @@ def check_env() -> int:
     return 0
 
 
+HEROES_SRC = ROOT / "art" / "heroes" / "models"
+HEROES_OUT = ROOT / "public" / "assets" / "heroes"
+HERO_FILES = ["Torvink.glb", "Isolde.glb", "Lioren.glb", "Aldric.glb"]
+# Bones and clips the game drives (src/render/heroModels.ts, src/render/PartyView.ts).
+HERO_NODES = ["root", "pelvis", "head", "socket_hand.L", "socket_hand.R", "socket_back"]
+HERO_CLIPS = ["Idle", "Walk_InPlace", "Interact"]
+
+
+def check_heroes() -> int:
+    """Every hero needs one skinned mesh, the socket bones and the three clips."""
+    HEROES_OUT.mkdir(parents=True, exist_ok=True)
+    for name in HERO_FILES:
+        data = (HEROES_SRC / name).read_bytes()
+        gltf, _ = read_glb(data)
+        names = {n.get("name") for n in gltf.get("nodes", [])}
+        clips = [a.get("name") for a in gltf.get("animations", [])]
+        problems = [f"node {n}" for n in HERO_NODES if n not in names]
+        problems += [f"clip {c}" for c in HERO_CLIPS if c not in clips]
+        if len(gltf.get("skins", [])) != 1:
+            problems.append("exactly one skin")
+        if problems:
+            print(f"heroes/{name}: missing {problems}", file=sys.stderr)
+            return 1
+        (HEROES_OUT / name).write_bytes(data)
+        print(f"heroes/{name}: ok, clips {clips}")
+    return 0
+
+
 def convert_spec_gloss(gltf: dict) -> int:
     n = 0
     for mat in gltf.get("materials", []):
@@ -132,7 +161,7 @@ def main() -> int:
         (PROPS_OUT / name).write_bytes(src.read_bytes())
         anims = [a.get("name", "?") for a in gltf.get("animations", [])]
         print(f"props/{name}: ok, animations: {anims}")
-    return check_env()
+    return check_env() or check_heroes()
 
 
 if __name__ == "__main__":

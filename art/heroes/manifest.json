@@ -1,0 +1,50 @@
+{
+  "Aldric": {
+    "triangles": 4608,
+    "glb_bytes": 725168,
+    "bones": 22,
+    "materials": 1,
+    "clips": [
+      "Idle",
+      "Walk_InPlace",
+      "Interact"
+    ],
+    "height_m_including_hat_or_horns": 1.981
+  },
+  "Isolde": {
+    "triangles": 7516,
+    "glb_bytes": 989416,
+    "bones": 22,
+    "materials": 1,
+    "clips": [
+      "Idle",
+      "Walk_InPlace",
+      "Interact"
+    ],
+    "height_m_including_hat_or_horns": 1.731
+  },
+  "Lioren": {
+    "triangles": 6478,
+    "glb_bytes": 1120020,
+    "bones": 22,
+    "materials": 1,
+    "clips": [
+      "Idle",
+      "Walk_InPlace",
+      "Interact"
+    ],
+    "height_m_including_hat_or_horns": 1.837
+  },
+  "Torvink": {
+    "triangles": 6984,
+    "glb_bytes": 1160832,
+    "bones": 22,
+    "materials": 1,
+    "clips": [
+      "Idle",
+      "Walk_InPlace",
+      "Interact"
+    ],
+    "height_m_including_hat_or_horns": 1.573
+  }
+}

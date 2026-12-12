@@ -1,32 +1,26 @@
 import {
-  BufferGeometry,
+  type BufferGeometry,
   Color,
   DynamicDrawUsage,
   Euler,
-  Float32BufferAttribute,
   Group,
   InstancedBufferAttribute,
   InstancedMesh,
   type Material,
   Matrix4,
-  Mesh,
-  MeshLambertMaterial,
   Quaternion,
-  Uint32BufferAttribute,
-  Vector2,
   Vector3,
 } from 'three';
 import { DIRS, type Dir, dirDx, dirDy, hash2, turn } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { Dungeon } from '../world/Dungeon';
 import type { TextureId } from '../world/tiles';
-import type { TextureSet } from './assets';
-import { AO, ceilingKind, type EnvKit, envMaterial, floorFamily, type WallFamily, wallFamily } from './envKit';
+import { AO, capTiles, type EnvKit, type EnvKind, envMaterial, floorFamily, type WallFamily, wallFamily } from './envKit';
 
 export const WALL_HEIGHT = 2;
 
-/** Modules whose centre is farther than this (metres) are not drawn: the fog is opaque by 20 m. */
-const DRAW_DISTANCE = 22.5;
+/** Modules whose centre is farther than this (metres) from the camera are not drawn (fog). */
+const DRAW_DISTANCE = 23;
 /** Always draw modules this close, whatever the view direction. */
 const NEAR_ALL = 3.5;
 /** Draw modules within this cosine of the view direction (the screen is at most ~52° each side). */
@@ -35,14 +29,17 @@ const CONE_COS = -0.2;
 const REFRESH_MOVE = 0.5;
 const REFRESH_TURN = 0.3;
 
-/** Flat fallback surfaces (ceilings without a module) are grouped in chunks of cells. */
-const CHUNK = 12;
-/** Non-uniform subdivision: dense near edges where ambient occlusion changes fastest. */
-const STEPS = [0, 0.09, 0.5, 0.91, 1];
+/** Caps (tile slabs, local y -0.11..0.035) sit on the walls: 2.0..2.145 m. */
+const CAP_Y = WALL_HEIGHT + 0.11;
+/** Rock tops are in the dark: much dimmer than the floors. */
+const CAP_TINT = 0.4;
 
 export interface DungeonMesh {
   group: Group;
-  /** Show only what is near and in front of the eye (call each frame; cheap when still). */
+  /**
+   * Show only what is near and in front of the camera, given its position on the floor plan and
+   * its heading (call each frame; cheap when still).
+   */
   cull(eyeX: number, eyeZ: number, yaw: number): void;
   /** Debug: draw every module (until the next cull). */
   showAll(): void;
@@ -81,13 +78,24 @@ export function wallMatrix(ox: number, oy: number, side: Dir, out = new Matrix4(
   return out.compose(pos, q, new Vector3(1, 1, 1));
 }
 
-/** A copy of a kit module's geometry with room for per-instance ambient occlusion bits. */
+/**
+ * A copy of a kit module's geometry with room for per-instance ambient occlusion bits (`aoMask`)
+ * and cutaway anchors (`cutAnchor`: centre of the solid cell the module belongs to, xz).
+ */
 export function instancedGeometry(base: BufferGeometry, capacity: number): BufferGeometry {
   const g = base.clone();
   const mask = new InstancedBufferAttribute(new Float32Array(capacity), 1);
   mask.setUsage(DynamicDrawUsage);
   g.setAttribute('aoMask', mask);
+  const anchor = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  anchor.setUsage(DynamicDrawUsage);
+  g.setAttribute('cutAnchor', anchor);
   return g;
+}
+
+/** Centre of grid cell (x, y) on the floor plan, metres. */
+export function cellMid(x: number, y: number): [number, number] {
+  return [(x + 0.5) * CELL, (y + 0.5) * CELL];
 }
 
 /** Instances of one module, of which only the visible ones are uploaded each refresh. */
@@ -96,6 +104,7 @@ class ModuleBatch {
   private readonly tints: number[] = [];
   private readonly masks: number[] = [];
   private readonly centres: number[] = [];
+  private readonly anchors: number[] = [];
   mesh: InstancedMesh | null = null;
 
   constructor(
@@ -103,12 +112,14 @@ class ModuleBatch {
     private readonly material: Material,
   ) {}
 
-  add(m: Matrix4, tint: number | Color, mask: number, cx: number, cz: number): void {
+  /** One instance: its matrix, tint, AO bits, centre (for culling) and cutaway anchor. */
+  add(m: Matrix4, tint: number | Color, mask: number, cx: number, cz: number, anchor: readonly [number, number]): void {
     this.matrices.push(...m.elements);
     if (typeof tint === 'number') this.tints.push(tint, tint, tint);
     else this.tints.push(tint.r, tint.g, tint.b);
     this.masks.push(mask);
     this.centres.push(cx, cz);
+    this.anchors.push(anchor[0], anchor[1]);
   }
 
   build(): InstancedMesh {
@@ -131,6 +142,8 @@ class ModuleBatch {
     const col = mesh.instanceColor!.array as Float32Array;
     const maskAttr = mesh.geometry.getAttribute('aoMask') as InstancedBufferAttribute;
     const mask = maskAttr.array as Float32Array;
+    const anchorAttr = mesh.geometry.getAttribute('cutAnchor') as InstancedBufferAttribute;
+    const anchor = anchorAttr.array as Float32Array;
     let k = 0;
     for (let i = 0; i < this.masks.length; i++) {
       const dx = this.centres[i * 2] - ex;
@@ -141,11 +154,13 @@ class ModuleBatch {
       for (let e = 0; e < 16; e++) mat[k * 16 + e] = this.matrices[i * 16 + e];
       for (let c = 0; c < 3; c++) col[k * 3 + c] = this.tints[i * 3 + c];
       mask[k] = this.masks[i];
+      anchor[k * 2] = this.anchors[i * 2];
+      anchor[k * 2 + 1] = this.anchors[i * 2 + 1];
       k++;
     }
     mesh.count = k;
     mesh.visible = k > 0;
-    for (const [attr, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor!, 3], [maskAttr, 1]] as const) {
+    for (const [attr, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor!, 3], [maskAttr, 1], [anchorAttr, 2]] as const) {
       attr.clearUpdateRanges();
       attr.addUpdateRange(0, Math.max(1, k * size));
       attr.needsUpdate = true;
@@ -153,76 +168,44 @@ class ModuleBatch {
   }
 }
 
-type V3 = [number, number, number];
-
-/** Flat textured rectangles with baked occlusion (for ceilings the kit has no module for). */
-class SurfaceBuilder {
-  readonly pos: number[] = [];
-  readonly nrm: number[] = [];
-  readonly uv: number[] = [];
-  readonly col: number[] = [];
-  readonly idx: number[] = [];
-
-  /** Subdivided rectangle o + s*U + t*V (s,t in 0..1); front face = U x V. */
-  patch(o: V3, U: V3, V: V3, n: V3, uvOf: (s: number, t: number) => [number, number], shade: (s: number, t: number) => number): void {
-    const base = this.pos.length / 3;
-    const N = STEPS.length;
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const s = STEPS[i];
-        const t = STEPS[j];
-        this.pos.push(o[0] + U[0] * s + V[0] * t, o[1] + U[1] * s + V[1] * t, o[2] + U[2] * s + V[2] * t);
-        this.nrm.push(n[0], n[1], n[2]);
-        this.uv.push(...uvOf(s, t));
-        const c = shade(s, t);
-        this.col.push(c, c, c);
-      }
-    }
-    for (let j = 0; j < N - 1; j++) {
-      for (let i = 0; i < N - 1; i++) {
-        const a = base + j * N + i;
-        this.idx.push(a, a + 1, a + N + 1, a, a + N + 1, a + N);
-      }
-    }
-  }
-
-  build(): BufferGeometry {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new Float32BufferAttribute(this.nrm, 3));
-    g.setAttribute('uv', new Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new Float32BufferAttribute(this.col, 3));
-    g.setIndex(new Uint32BufferAttribute(this.idx, 1));
-    g.computeBoundingSphere();
-    return g;
-  }
-}
-
-function occl(dist: number, strength: number, radius = 0.32): number {
-  return 1 - strength * Math.exp(-dist / radius);
-}
-
 const NO_SCALE = new Vector3(1, 1, 1);
 const UP = new Vector3(0, 1, 0);
+const FLIP = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
+
+/** Matrix of the cap on solid cell (x, y): a random variant turn, stone slabs turned over. */
+export function capMatrix(x: number, y: number, flipped: boolean, out = new Matrix4()): Matrix4 {
+  const q = new Quaternion().setFromAxisAngle(UP, Math.floor(hash2(x, y, 11) * 4) * (Math.PI / 2));
+  if (flipped) q.multiply(FLIP);
+  const [cx, cz] = cellMid(x, y);
+  return out.compose(new Vector3(cx, CAP_Y, cz), q, NO_SCALE);
+}
+
+/** Cap variant (0..2) and tint for solid cell (x, y). */
+export function capLook(x: number, y: number): { variant: number; tint: number } {
+  return { variant: Math.floor(hash2(x, y, 12) * 3), tint: CAP_TINT * (0.9 + hash2(x, y, 13) * 0.2) };
+}
 
 /**
  * Build a level from the modular voxel kit: a wall panel on every face between an open and a
- * solid cell, a floor and a ceiling tile per open cell, a stone column on every outer corner.
+ * solid cell, a floor tile per open cell, a cap on every solid cell (the camera looks down from
+ * above: there are no ceilings), a stone column on every outer corner.
  * `holes` are cells without a floor (stairwells).
  */
-export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, textures: TextureSet, holes: ReadonlySet<string> = new Set()): DungeonMesh {
-  const batches = new Map<BufferGeometry, ModuleBatch>();
-  const batch = (geo: BufferGeometry, kind: 'wall' | 'floor' | 'ceil') => {
-    let b = batches.get(geo);
-    if (!b) batches.set(geo, (b = new ModuleBatch(geo, envMaterial(kit, kind))));
+export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, holes: ReadonlySet<string> = new Set()): DungeonMesh {
+  // One batch per module and kind: caps reuse floor tiles in caves, mines and cursed halls, and
+  // must keep the cap material (it sinks behind the party, a floor never does).
+  const batches = new Map<EnvKind, Map<BufferGeometry, ModuleBatch>>();
+  const batch = (geo: BufferGeometry, kind: EnvKind) => {
+    let byGeo = batches.get(kind);
+    if (!byGeo) batches.set(kind, (byGeo = new Map()));
+    let b = byGeo.get(geo);
+    if (!b) byGeo.set(geo, (b = new ModuleBatch(geo, envMaterial(kit, kind))));
     return b;
   };
-  const fallback = new Map<string, { cx: number; cy: number; tex: TextureId; b: SurfaceBuilder }>();
   const m = new Matrix4();
   const q = new Quaternion();
-  const flip = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
-  const H = WALL_HEIGHT;
   const solidAt = (x: number, y: number) => shadeSolid(dungeon, x, y);
+  const none = [0, 0] as const;
 
   for (let y = 0; y < dungeon.height; y++) {
     for (let x = 0; x < dungeon.width; x++) {
@@ -242,42 +225,7 @@ export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, textures: Textur
         const variant = Math.floor(hash2(x, y, 1) * 3);
         q.setFromAxisAngle(UP, Math.floor(hash2(x, y, 2) * 4) * (Math.PI / 2));
         m.compose(new Vector3(cx, 0, cz), q, NO_SCALE);
-        batch(kit.floors[floorFamily(cell)][variant], 'floor').add(m, 0.92 + hash2(x, y, 3) * 0.12, groundMask, cx, cz);
-      }
-
-      // Ceiling: stone slabs, or a floor tile upside down; mine beams stay flat textures.
-      const ceil = ceilingKind(cell);
-      if (ceil) {
-        const variant = Math.floor(hash2(x, y, 7) * 3);
-        q.setFromAxisAngle(UP, Math.floor(hash2(x, y, 8) * 4) * (Math.PI / 2));
-        if (ceil.flipped) q.multiply(flip);
-        m.compose(new Vector3(cx, H, cz), q, NO_SCALE);
-        const geo = ceil.family === 'Stone' ? kit.ceilings[variant] : kit.floors[ceil.family][variant];
-        batch(geo, 'ceil').add(m, 0.92 + hash2(x, y, 4) * 0.12, groundMask, cx, cz);
-      } else {
-        const ck = Math.floor(x / CHUNK);
-        const cy = Math.floor(y / CHUNK);
-        const key = `${ck},${cy},${cell.ceil}`;
-        let e = fallback.get(key);
-        if (!e) fallback.set(key, (e = { cx: ck, cy, tex: cell.ceil, b: new SurfaceBuilder() }));
-        const flipU = hash2(x, y, 1) < 0.5;
-        const flipV = hash2(x, y, 2) < 0.5;
-        const tint = 0.9 + hash2(x, y, 4) * 0.14;
-        const ao = (u: number, v: number) => {
-          const k = 0.8;
-          let a = 1;
-          if (sN) a *= occl(v * CELL, 0.5 * k);
-          if (sS) a *= occl((1 - v) * CELL, 0.5 * k);
-          if (sW) a *= occl(u * CELL, 0.5 * k);
-          if (sE) a *= occl((1 - u) * CELL, 0.5 * k);
-          if (groundMask & AO.NW) a *= occl(Math.hypot(u, v) * CELL, 0.35 * k);
-          if (groundMask & AO.NE) a *= occl(Math.hypot(1 - u, v) * CELL, 0.35 * k);
-          if (groundMask & AO.SW) a *= occl(Math.hypot(u, 1 - v) * CELL, 0.35 * k);
-          if (groundMask & AO.SE) a *= occl(Math.hypot(1 - u, 1 - v) * CELL, 0.35 * k);
-          return a * tint;
-        };
-        // U along +x, V along +z so that U x V = -Y.
-        e.b.patch([x * CELL, H, y * CELL], [CELL, 0, 0], [0, 0, CELL], [0, -1, 0], (u, v) => [flipU ? 1 - u : u, flipV ? v : 1 - v], ao);
+        batch(kit.floors[floorFamily(cell)][variant], 'floor').add(m, 0.92 + hash2(x, y, 3) * 0.12, groundMask, cx, cz, none);
       }
 
       // Walls: a panel on each face towards a solid cell (secret cells are open here: their
@@ -289,7 +237,7 @@ export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, textures: Textur
         const { variant, tint } = wallLook(wx, wy, side);
         wallMatrix(x, y, side, m);
         const geo = kit.walls[wallFamily(dungeon.cell(wx, wy).wall!)][variant];
-        batch(geo, 'wall').add(m, tint, wallAoMask(dungeon, x, y, side), cx + dirDx(side), cz + dirDy(side));
+        batch(geo, 'wall').add(m, tint, wallAoMask(dungeon, x, y, side), cx + dirDx(side), cz + dirDy(side), cellMid(wx, wy));
       }
     }
   }
@@ -302,40 +250,37 @@ export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, textures: Textur
       let solids = 0;
       let floors = 0;
       let wall: TextureId = 'brick';
+      let anchor: [number, number] = [0, 0];
       for (const [cx, cy] of around) {
         if (solidAt(cx, cy)) {
           solids++;
           const c = dungeon.cell(cx, cy);
           wall = c.wall ?? c.secret ?? wall;
+          anchor = cellMid(cx, cy);
         } else if (dungeon.cell(cx, cy).floor) floors++;
       }
       if (solids !== 1 || floors !== 3) continue;
       m.compose(new Vector3(vx * CELL, 0, vy * CELL), q.identity(), NO_SCALE);
-      batch(kit.corner, 'wall').add(m, columnTint(wall, 0.92 + hash2(vx, vy, 9) * 0.1), 0, vx * CELL, vy * CELL);
+      batch(kit.corner, 'wall').add(m, columnTint(wall, 0.92 + hash2(vx, vy, 9) * 0.1), 0, vx * CELL, vy * CELL, anchor);
+    }
+  }
+
+  // Caps on solid cells (secret cells get theirs from the secret wall, which sinks with it).
+  for (let y = 0; y < dungeon.height; y++) {
+    for (let x = 0; x < dungeon.width; x++) {
+      const wall = dungeon.cell(x, y).wall;
+      if (!wall) continue;
+      const { tiles, flipped } = capTiles(kit, wall);
+      const { variant, tint } = capLook(x, y);
+      const mid = cellMid(x, y);
+      batch(tiles[variant], 'cap').add(capMatrix(x, y, flipped, m), tint, 0, mid[0], mid[1], mid);
     }
   }
 
   const group = new Group();
   group.name = 'dungeon';
-  const live = [...batches.values()];
+  const live = [...batches.values()].flatMap((byGeo) => [...byGeo.values()]);
   for (const b of live) group.add(b.build());
-
-  const flatMaterials = new Map<TextureId, MeshLambertMaterial>();
-  const chunks: Mesh[] = [];
-  for (const { cx, cy, tex, b } of fallback.values()) {
-    let mat = flatMaterials.get(tex);
-    if (!mat) {
-      const t = textures.get(tex)!;
-      mat = new MeshLambertMaterial({ map: t.map, normalMap: t.normal, normalScale: new Vector2(1, 1), vertexColors: true });
-      flatMaterials.set(tex, mat);
-    }
-    const mesh = new Mesh(b.build(), mat);
-    mesh.name = `ceiling:${tex}:${cx},${cy}`;
-    mesh.matrixAutoUpdate = false;
-    mesh.userData.bounds = [cx * CHUNK * CELL, cy * CHUNK * CELL, (cx + 1) * CHUNK * CELL, (cy + 1) * CHUNK * CELL];
-    chunks.push(mesh);
-    group.add(mesh);
-  }
 
   let last: { x: number; z: number; yaw: number } | null = null;
   return {
@@ -347,25 +292,16 @@ export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, textures: Textur
       const fx = -Math.sin(yaw);
       const fz = -Math.cos(yaw);
       for (const b of live) b.show(ex, ez, fx, fz);
-      for (const c of chunks) {
-        const [x0, z0, x1, z1] = c.userData.bounds as number[];
-        const dx = Math.max(x0 - ex, 0, ex - x1);
-        const dz = Math.max(z0 - ez, 0, ez - z1);
-        c.visible = dx * dx + dz * dz < DRAW_DISTANCE * DRAW_DISTANCE;
-      }
     },
     showAll() {
       last = null;
       for (const b of live) b.show(0, 0, 0, 0, true);
-      for (const c of chunks) c.visible = true;
     },
     dispose() {
       for (const b of live) {
         b.mesh!.geometry.dispose();
         b.mesh!.dispose();
       }
-      for (const c of chunks) c.geometry.dispose();
-      for (const mat of flatMaterials.values()) mat.dispose();
     },
   };
 }

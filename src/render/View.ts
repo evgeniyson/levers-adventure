@@ -1,10 +1,25 @@
 import { AmbientLight, Fog, PerspectiveCamera, PointLight, Scene, ShaderChunk, SRGBColorSpace, Vector3, WebGLRenderer } from 'three';
-import type { CameraPose } from '../game/PartyMover';
 
 /** Target vertical resolution of the 3D view; the canvas is upscaled with crisp pixels. */
 const TARGET_HEIGHT = 360;
 /** Base intensity of the light the party carries. */
-export const PARTY_LIGHT = 7;
+export const PARTY_LIGHT = 8;
+
+/**
+ * Third-person camera rig (metres): behind and above the party, looking past it, so the heroes
+ * stand in the lower part of the view and the way ahead fills the rest.
+ */
+const RIG = { back: 3.5, up: 4.7, ahead: 2.0, lookUp: 0.6 };
+/** The party's light floats above the heroes, a little behind them (it lights their backs). */
+const LIGHT_UP = 1.95;
+const LIGHT_BACK = 0.35;
+
+/** Where the camera follows: the party's formation centre and facing. */
+export interface Follow {
+  x: number;
+  z: number;
+  yaw: number;
+}
 
 /**
  * Point lights stop getting brighter closer than this (metres). Without it a door frame at the
@@ -23,8 +38,13 @@ if (ShaderChunk.lights_pars_begin.includes(FALLOFF)) {
 export class View {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(62, 1, 0.05, 40);
-  readonly partyLight = new PointLight(0xffc488, PARTY_LIGHT, 13, 1.6);
+  readonly camera = new PerspectiveCamera(52, 1, 0.3, 40);
+  readonly partyLight = new PointLight(0xffc488, PARTY_LIGHT, 14, 1.6);
+  /** Camera placement (see RIG); adjustable for debugging. */
+  readonly rig = { ...RIG };
+  /** The camera's position on the floor plan (for culling), updated by follow(). */
+  readonly ground = new Vector3();
+  private readonly look = new Vector3();
   private readonly resizeObserver: ResizeObserver;
   /** Device pixels per rendered pixel. */
   pixelScale = 1;
@@ -34,11 +54,13 @@ export class View {
     this.renderer.setPixelRatio(1);
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.setClearColor(0x030304);
+    // Raised portcullises are cut off at the top of their frame.
+    this.renderer.localClippingEnabled = true;
     const canvas = this.renderer.domElement;
     canvas.className = 'view-canvas';
     host.prepend(canvas);
 
-    this.scene.fog = new Fog(0x030304, 4, 20);
+    this.scene.fog = new Fog(0x030304, 8.5, 22);
     this.scene.add(new AmbientLight(0x8090c0, 1.5));
     this.scene.add(this.partyLight);
     this.scene.add(this.camera);
@@ -61,16 +83,20 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Keep horizontal FOV sane on very wide screens.
-    this.camera.fov = this.camera.aspect > 2.1 ? 54 : 62;
+    this.camera.fov = this.camera.aspect > 2.1 ? 46 : 52;
     this.camera.updateProjectionMatrix();
   }
 
-  setPose(p: CameraPose): void {
-    this.camera.position.set(p.x, p.y, p.z);
-    this.camera.rotation.set(0, p.yaw, 0);
-    // The party's light floats just above and in front of the eyes.
-    const fwd = new Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
-    this.partyLight.position.set(p.x + fwd.x * 0.3, p.y + 0.35, p.z + fwd.z * 0.3);
+  /** Put the camera behind the party; `shake` jolts it (metres, random each frame). */
+  follow(p: Follow, shake = 0): void {
+    const fx = -Math.sin(p.yaw);
+    const fz = -Math.cos(p.yaw);
+    const j = () => (Math.random() - 0.5) * shake;
+    const r = this.rig;
+    this.ground.set(p.x - fx * r.back, 0, p.z - fz * r.back);
+    this.camera.position.set(this.ground.x + j(), r.up + j(), this.ground.z + j());
+    this.camera.lookAt(this.look.set(p.x + fx * r.ahead, r.lookUp, p.z + fz * r.ahead));
+    this.partyLight.position.set(p.x - fx * LIGHT_BACK, LIGHT_UP, p.z - fz * LIGHT_BACK);
   }
 
   render(): void {

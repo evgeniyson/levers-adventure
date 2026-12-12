@@ -58,6 +58,11 @@ export class Input {
     this.held.length = 0;
   }
 
+  /** Is `cmd` the input being held right now (the one that repeats)? */
+  isHeld(cmd: MoveCmd): boolean {
+    return this.held[this.held.length - 1]?.cmd === cmd;
+  }
+
   /** Advance the clock; repeats the most recent held input when `idle`. */
   update(dt: number, idle: boolean): void {
     this.clock += dt;

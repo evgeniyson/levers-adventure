@@ -11,11 +11,12 @@ import { ITEMS } from './game/items';
 import { assetUrl, loadIconTextures, loadSurfaceTextures } from './render/assets';
 import { loadMonsterModels } from './render/monsterModels';
 import { loadEnvKit } from './render/envKit';
+import { loadHeroModels } from './render/heroModels';
 import { loadPropModels } from './render/propModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.6 · камень и рельеф';
+const VERSION = '0.7 · вид от третьего лица';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -95,7 +96,7 @@ function showCredits(): void {
   box.className = 'credits';
   box.innerHTML = `<div class="credits-inner">
       <h2>Авторы</h2>
-      <p>Портреты, предметы и текстуры — созданы для этой игры.<br/>Двери, решётки, сундуки, рычаги и факелы — воксельный набор «Ash Vault», сделан для этой игры.<br/>Стены, полы, потолки и колонны — модульный воксельный набор «Камень и рельеф», сделан для этой игры.</p>
+      <p>Портреты, предметы и текстуры — созданы для этой игры.<br/>Четыре героя в 3D (Торвик, Изольда, Лиорен, Альдрик) — модели с анимациями, сделаны для этой игры.<br/>Двери, решётки, сундуки, рычаги и факелы — воксельный набор «Ash Vault», сделан для этой игры.<br/>Стены, полы, потолки и колонны — модульный воксельный набор «Камень и рельеф», сделан для этой игры.</p>
       <h3>3D-модели</h3><ul>${rows(MODEL_CREDITS)}</ul>
       <h3>Звук, музыка, шрифт</h3><ul>${rows(SOUND_PACKS)}</ul>
       <button class="btn" type="button">Закрыть</button>
@@ -154,7 +155,7 @@ async function boot(): Promise<void> {
     bar.style.width = `${(100 * done) / (images.length + texTotal)}%`;
   };
   const kinds = MONSTER_KINDS;
-  const [textures, icons, monsters, props, env] = await Promise.all([
+  const [textures, icons, monsters, props, env, heroes] = await Promise.all([
     loadSurfaceTextures((d, t) => {
       texDone = d;
       texTotal = t;
@@ -164,6 +165,7 @@ async function boot(): Promise<void> {
     loadMonsterModels(kinds),
     loadPropModels(),
     loadEnvKit(),
+    loadHeroModels(HEROES.map((h) => h.id)),
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
@@ -190,7 +192,7 @@ async function boot(): Promise<void> {
       : { seed, depth: 1, firstLevel: level };
     const game = new Game(
       run,
-      { textures, icons, monsters, props, env },
+      { textures, icons, monsters, props, env, heroes },
       {
         view: document.getElementById('view')!,
         panel: document.getElementById('panel')!,

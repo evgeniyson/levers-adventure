@@ -12,10 +12,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Cell } from '../world/Dungeon';
 import type { TextureId } from '../world/tiles';
 import { assetUrl } from './assets';
+import { CUT_PARS, CUT_PROJECT, cutUniforms } from './cutaway';
 
 /**
  * The modular voxel environment ("Камень и рельеф", art/env): 2×2 m wall panels, floor and
  * ceiling tiles in three variants each, and a corner column, all on one texture atlas.
+ * Seen from above (third-person camera) there are no ceilings: solid cells get a cap instead.
  */
 
 export const WALL_FAMILIES = ['Brick', 'MossBrick', 'Skulls', 'Cave', 'Mine', 'Cursed'] as const;
@@ -101,28 +103,29 @@ export function floorFamily(cell: Cell): FloorFamily {
 }
 
 /**
- * Ceiling for a cell: stone slabs, or a floor tile turned upside down for caves and cursed halls.
- * Mine beams have no module yet and stay a flat textured ceiling (null).
+ * The top of a solid cell, seen from above: stone slabs (a ceiling tile turned over) on masonry,
+ * the matching ground on cave, mine and cursed rock.
  */
-export function ceilingKind(cell: Cell): { family: 'Stone' | FloorFamily; flipped: boolean } | null {
-  switch (cell.ceil) {
-    case 'beams':
-      return null;
-    case 'cave':
-      return { family: 'Cave', flipped: true };
-    case 'cursed':
-      return { family: 'Cursed', flipped: true };
+export function capTiles(kit: EnvKit, wall: TextureId): { tiles: BufferGeometry[]; flipped: boolean } {
+  switch (wallFamily(wall)) {
+    case 'Cave':
+      return { tiles: kit.floors.Cave, flipped: false };
+    case 'Mine':
+      return { tiles: kit.floors.Dirt, flipped: false };
+    case 'Cursed':
+      return { tiles: kit.floors.Cursed, flipped: false };
     default:
-      return { family: 'Stone', flipped: false };
+      return { tiles: kit.ceilings, flipped: true };
   }
 }
 
-export type AoKind = 'wall' | 'floor' | 'ceil';
+/** Walls (panels, columns), floor tiles, and the caps on top of solid cells. */
+export type EnvKind = 'wall' | 'floor' | 'cap';
 
 /**
  * Ambient occlusion bits per instance (attribute `aoMask`).
  * Walls: 1 = corner on the left (seen from the front), 2 = corner on the right.
- * Floors/ceilings (world directions): 1 N, 2 E, 4 S, 8 W, 16 NW, 32 NE, 64 SW, 128 SE.
+ * Floors (world directions): 1 N, 2 E, 4 S, 8 W, 16 NW, 32 NE, 64 SW, 128 SE.
  */
 export const AO = { left: 1, right: 2, N: 1, E: 2, S: 4, W: 8, NW: 16, NE: 32, SW: 64, SE: 128 } as const;
 
@@ -163,21 +166,27 @@ const materials = new Map<string, MeshLambertMaterial>();
 
 /**
  * Lambert material on the atlas for instanced modules (InstancedMesh only): per-instance tint
- * (instanceColor) and ambient occlusion from the `aoMask` instance attribute (see AO).
+ * (instanceColor) and ambient occlusion from the `aoMask` instance attribute (see AO). Walls and
+ * caps also sink behind the party (cutaway, `cutAnchor` instance attribute).
  * Shared by every floor; never dispose it.
  */
-export function envMaterial(kit: EnvKit, kind: AoKind): MeshLambertMaterial {
+export function envMaterial(kit: EnvKit, kind: EnvKind): MeshLambertMaterial {
   const key = `${kit.atlas.uuid}:${kind}`;
   let m = materials.get(key);
   if (m) return m;
-  const k = kind === 'ceil' ? 0.8 : 1;
   m = new MeshLambertMaterial({ map: kit.atlas });
-  m.defines = kind === 'wall' ? { ENV_WALL: '' } : { AO_SIDE: (0.5 * k).toFixed(3), AO_CORNER: (0.35 * k).toFixed(3) };
+  m.defines = kind === 'wall' ? { ENV_WALL: '' } : { AO_SIDE: '0.5', AO_CORNER: '0.35' };
   const aoPos = kind === 'wall' ? 'position' : 'mat3(instanceMatrix) * position';
+  const cut = kind !== 'floor';
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aoMask;\nvarying vec3 vAoP;\nvarying float vAoMask;')
+    let vs = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute float aoMask;\nvarying vec3 vAoP;\nvarying float vAoMask;${cut ? CUT_PARS : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvAoP = ${aoPos};\nvAoMask = aoMask;`);
+    if (cut) {
+      vs = vs.replace('#include <project_vertex>', CUT_PROJECT);
+      Object.assign(shader.uniforms, cutUniforms);
+    }
+    shader.vertexShader = vs;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${AO_FRAGMENT}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= envAo();');

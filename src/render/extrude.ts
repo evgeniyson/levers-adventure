@@ -10,6 +10,7 @@ import {
   SRGBColorSpace,
   type Texture,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ALPHA_CUT = 128;
 
@@ -67,11 +68,15 @@ export function extrudeSprite(texture: Texture, size: number, depth: number, glo
     emissiveMap: texture,
     emissiveIntensity: glow,
   });
-  const front = new Mesh(new PlaneGeometry(size, size), faceMat);
-  front.position.z = half;
-  const back = new Mesh(new PlaneGeometry(size, size), faceMat);
-  back.rotation.y = Math.PI;
-  back.position.z = -half;
-  group.add(front, back);
+  // Front and back faces in one mesh (one draw call). The back face shows the picture mirrored,
+  // like the real back of the slab: pixel i stays over its own side quads (a turned-around plane
+  // would otherwise show an asymmetric icon, a sword say, pointing the other way).
+  const front = new PlaneGeometry(size, size).translate(0, 0, half);
+  const back = new PlaneGeometry(size, size).rotateY(Math.PI).translate(0, 0, -half);
+  const uv = back.getAttribute('uv');
+  for (let k = 0; k < uv.count; k++) uv.setX(k, 1 - uv.getX(k));
+  group.add(new Mesh(mergeGeometries([front, back]), faceMat));
+  front.dispose();
+  back.dispose();
   return group;
 }

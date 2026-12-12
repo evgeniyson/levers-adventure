@@ -14,9 +14,10 @@ import {
 import { dirDx, dirDy } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { FlameKind, TorchDef } from '../world/level';
+import { cutShrink } from './cutaway';
 import { GLOW_RANK, type PropModel } from './propModels';
 
-const LIGHT_POOL = 3;
+const LIGHT_POOL = 4;
 
 const PALETTE: Record<FlameKind, { core: number; mid: number; tip: number; light: number; glow: number }> = {
   fire: { core: 0xfff2b0, mid: 0xffa030, tip: 0xe04010, light: 0xff9440, glow: 0xff8a30 },
@@ -46,6 +47,8 @@ interface TorchInstance {
   glow: Sprite;
   /** World position the light should sit at. */
   lightPos: Vector3;
+  /** Centre of the wall cell it hangs on (it shrinks away while that wall sinks). */
+  anchor: [number, number];
   phase: number;
   flicker: number;
 }
@@ -141,7 +144,8 @@ export class Torches {
     g.position.copy(root.worldToLocal(centre.clone()));
     const lightPos = root.localToWorld(g.position.clone().add(new Vector3(0, 0.05, 0.3)));
     this.group.add(root);
-    return { def, root, flame, glow: g, lightPos, phase: index * 1.7 + 0.3, flicker: 1 };
+    const anchor: [number, number] = [(def.x + dirDx(def.side) + 0.5) * CELL, (def.y + dirDy(def.side) + 0.5) * CELL];
+    return { def, root, flame, glow: g, lightPos, anchor, phase: index * 1.7 + 0.3, flicker: 1 };
   }
 
   /** Distance from `p` to the closest torch flame, metres. */
@@ -188,6 +192,12 @@ export class Torches {
       // Far torches are hidden (their lights are pooled anyway).
       if (eye) t.root.visible = t.lightPos.distanceToSquared(eye) < 22 * 22;
       if (!t.root.visible) continue;
+      const size = cutShrink(t.anchor[0], t.anchor[1]);
+      t.root.scale.setScalar(Math.max(size, 1e-3));
+      if (size < 0.01) {
+        t.root.visible = false;
+        continue;
+      }
       const f = flickerAt(time, t.phase);
       t.flicker = f;
       t.flame.scale.set(0.9 + (f - 0.9) * 1.5, 0.85 + (f - 0.85) * 2.2, 0.9 + (f - 0.9) * 1.5);

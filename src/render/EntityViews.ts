@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   type BufferGeometry,
+  CanvasTexture,
   CircleGeometry,
   Float32BufferAttribute,
   Group,
@@ -9,22 +10,26 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  NearestFilter,
   type Object3D,
+  Plane,
   type Raycaster,
+  SRGBColorSpace,
   type Texture,
-  type Vector3,
+  Vector3,
 } from 'three';
-import { DIRS, type Dir, dirDx, dirDy, opposite } from '../core/grid';
+import { DIRS, type Dir, dirDx, dirDy, hash2, opposite } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { World } from '../game/World';
 import { item } from '../game/items';
 import type { TextureSet } from './assets';
-import { columnTint, instancedGeometry, tintColor, WALL_HEIGHT, wallAoMask, wallLook, wallMatrix } from './DungeonMesh';
-import { type EnvKit, envMaterial, wallFamily } from './envKit';
+import { capLook, capMatrix, columnTint, instancedGeometry, tintColor, WALL_HEIGHT, wallAoMask, wallLook, wallMatrix } from './DungeonMesh';
+import { cutScale, cutShrink } from './cutaway';
+import { capTiles, type EnvKit, envMaterial, wallFamily } from './envKit';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
 import { C, type Part, partsMesh } from './models';
-import { type PropSet, PropPose } from './propModels';
+import { type PropSet, PropPose, propMaterial } from './propModels';
 
 /** The Ash Vault chest is 1.14 m wide; a touch smaller sits better in a 2 m cell. */
 const CHEST_SCALE = 0.9;
@@ -53,6 +58,50 @@ function texturedBox(size: [number, number, number], pos: [number, number, numbe
     uv.setXY(i, u / CELL, v / WALL_HEIGHT);
   }
   return g;
+}
+
+/**
+ * The pressure plate's slab: a worn stone face with a bevelled rim and a carved ring and rune,
+ * drawn as 24 px of pixel art (the camera looks straight down on plates the party stands on).
+ */
+let plateMaterials: MeshLambertMaterial[] | null = null;
+function plateSlabMaterials(): MeshLambertMaterial[] {
+  if (plateMaterials) return plateMaterials;
+  const N = 24;
+  const canvas = document.createElement('canvas');
+  canvas.width = N;
+  canvas.height = N;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(N, N);
+  const mid = (N - 1) / 2;
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = x - mid;
+      const dy = y - mid;
+      const ring = Math.abs(Math.hypot(dx, dy) - 7.2) < 0.75;
+      const rune = Math.abs(dx) + Math.abs(dy) === 3 || (Math.abs(dx) < 0.6 && Math.abs(dy) < 2.6);
+      let k = 0.88 + hash2(x, y, 41) * 0.2;
+      if (x === 0 || y === 0 || x === N - 1 || y === N - 1) k = 0.42;
+      else if (x === 1 || y === 1) k *= 1.22;
+      else if (x === N - 2 || y === N - 2) k *= 0.72;
+      else if (ring || rune) k = 0.38 + hash2(x, y, 42) * 0.08;
+      const o = (y * N + x) * 4;
+      img.data[o] = Math.min(255, 86 * k);
+      img.data[o + 1] = Math.min(255, 81 * k);
+      img.data[o + 2] = Math.min(255, 72 * k);
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.magFilter = NearestFilter;
+  tex.minFilter = NearestFilter;
+  tex.generateMipmaps = false;
+  const side = new MeshLambertMaterial({ color: 0x3f3b35 });
+  // BoxGeometry groups: +x, -x, +y (top), -y, +z, -z.
+  plateMaterials = [side, side, new MeshLambertMaterial({ map: tex }), side, side, side];
+  return plateMaterials;
 }
 
 function hitbox(size: [number, number, number], pos: [number, number, number]): Mesh {
@@ -262,7 +311,7 @@ export class EntityViews {
     const facing = this.doorFacing(x, y, st.axis);
     const root = cellRoot(x, y, facing);
     const model = this.props.get(kind === 'gate' ? 'gate' : 'door')!;
-    // The stone frame is 2.4 m tall: shrink it to the 2 m ceiling, keeping the voxels square.
+    // The stone frame is 2.4 m tall: shrink it to the 2 m walls, keeping the voxels square.
     const k = WALL_HEIGHT / model.size.y;
     const body = model.template.clone();
     body.scale.setScalar(k);
@@ -271,6 +320,19 @@ export class EntityViews {
     const box = hitbox([1.8, 1.9, 0.5], [0, 0.95, 0]);
     box.userData.entityId = id;
     root.add(box);
+    // A raised portcullis would stick out of the frame (there is no ceiling to hide it in): cut
+    // it off at the top of the frame.
+    const clip = new Plane(new Vector3(0, -1, 0), WALL_HEIGHT + 0.01);
+    if (kind === 'gate') {
+      const mat = propMaterial.clone();
+      mat.clippingPlanes = [clip];
+      this.ownMaterials.push(mat);
+      body.traverse((o) => {
+        const m = o as Mesh;
+        if (m.isMesh && m.material === propMaterial) m.material = mat;
+      });
+    }
+    const [cx, cz] = cellCentre(x, y);
 
     const pose = new PropPose(body, model.clip);
     let p = st.open ? 1 : 0;
@@ -284,6 +346,12 @@ export class EntityViews {
       update: (_t, dt) => {
         p = approach(p, st.open ? 1 : 0, st.open ? openSpeed : closeSpeed, dt);
         pose.set(p);
+        // Sinks with the walls when it is behind the party (the jambs do it in their shader).
+        const s = cutScale(cx, cz);
+        body.scale.set(k, k * s, k);
+        box.scale.y = s;
+        box.position.y = 0.95 * s;
+        clip.constant = WALL_HEIGHT * s + 0.01;
       },
     };
   }
@@ -301,12 +369,16 @@ export class EntityViews {
     const inner = half - 0.02;
     const w = CELL / 2 - inner;
     const mesh = new InstancedMesh(instancedGeometry(this.kit.corner, 2), envMaterial(this.kit, 'wall'), 2);
+    const anchor = mesh.geometry.getAttribute('cutAnchor');
+    const [cx, cz] = cellCentre(x, y);
     const m = new Matrix4();
     [-1, 1].forEach((sign, i) => {
       m.makeScale(w / 0.3, 1, 1).setPosition(sign * (inner + w / 2), 0, -0.02);
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, columnTint(walls[i] ?? walls[1 - i] ?? 'brick', 0.95));
+      anchor.setXY(i, cx, cz);
     });
+    mesh.frustumCulled = false;
     return mesh;
   }
 
@@ -315,6 +387,13 @@ export class EntityViews {
   private switchView(id: string): EntityView {
     const st = this.world.switches.get(id)!;
     const root = wallRoot(st.def.x, st.def.y, st.def.side);
+    // The wall it is set in: it shrinks away while that wall sinks behind the party.
+    const [ax, az] = cellCentre(st.def.x + dirDx(st.def.side), st.def.y + dirDy(st.def.side));
+    const fit = () => {
+      const k = cutShrink(ax, az);
+      root.scale.setScalar(Math.max(k, 1e-3));
+      if (k < 0.01) root.visible = false;
+    };
     if (st.def.type === 'lever') {
       const model = this.props.get('lever')!;
       const body = model.template.clone();
@@ -334,6 +413,7 @@ export class EntityViews {
         update: (_t, dt) => {
           p = approach(p, st.on ? 1 : 0, 4, dt);
           pose.set(p);
+          fit();
         },
       };
     }
@@ -357,6 +437,7 @@ export class EntityViews {
         }
         pressT = Math.min(1, pressT + dt * 2.5);
         knob.position.z = -0.045 * Math.sin(pressT * Math.PI);
+        fit();
       },
     };
   }
@@ -367,7 +448,7 @@ export class EntityViews {
     const st = this.world.plates.get(id)!;
     const root = cellRoot(st.def.x, st.def.y, 0);
     root.add(partsMesh([{ s: [1.16, 0.03, 1.16], p: [0, 0.015, 0], c: C.void }]));
-    const top = partsMesh([{ s: [1.04, 0.06, 1.04], p: [0, 0.03, 0], c: C.stone }]);
+    const top = new Mesh(new BoxGeometry(1.04, 0.06, 1.04).translate(0, 0.03, 0), plateSlabMaterials());
     root.add(top);
     return {
       id,
@@ -465,7 +546,9 @@ export class EntityViews {
     for (const [variant, list] of byVariant) {
       const mesh = new InstancedMesh(instancedGeometry(this.kit.walls[family][variant], list.length), envMaterial(this.kit, 'wall'), list.length);
       const mask = mesh.geometry.getAttribute('aoMask');
+      const anchor = mesh.geometry.getAttribute('cutAnchor');
       list.forEach((s, i) => {
+        anchor.setXY(i, cx, cz);
         // Seen from the open neighbour, this panel is that cell's wall on the opposite side.
         const ox = x + dirDx(s);
         const oy = y + dirDy(s);
@@ -478,6 +561,15 @@ export class EntityViews {
       mesh.frustumCulled = false;
       panels.add(mesh);
     }
+    // Its top, like the caps on the real walls around it.
+    const cap = capTiles(this.kit, d.cell(x, y).secret!);
+    const look = capLook(x, y);
+    const top = new InstancedMesh(instancedGeometry(cap.tiles[look.variant], 1), envMaterial(this.kit, 'cap'), 1);
+    top.setMatrixAt(0, m.multiplyMatrices(toLocal, capMatrix(x, y, cap.flipped)));
+    top.setColorAt(0, tintColor(look.tint));
+    top.geometry.getAttribute('cutAnchor').setXY(0, cx, cz);
+    top.frustumCulled = false;
+    panels.add(top);
     const root = new Group();
     root.position.set(cx, 0, cz);
     root.add(panels);

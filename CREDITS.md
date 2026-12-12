@@ -10,6 +10,9 @@ Doors, gates, chests, levers and wall torches: the **Ash Vault** voxel props, ma
 Walls, floors, ceilings and corner columns: the **Stone and Relief** modular voxel environment
 (collection 02), made for this project from the game's textures (Blender source in `art/env/`).
 
+The four heroes (Torvink, Isolde, Lioren, Aldric): rigged low-poly 3D models with Idle, Walk and
+Interact animations, made for this project (Blender sources, previews and HUD sprites in `art/heroes/`).
+
 ## Sound and music
 
 All sounds and music come from [OpenGameArt.org](https://opengameart.org). Every one of them is
