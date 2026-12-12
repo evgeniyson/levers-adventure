@@ -29,6 +29,12 @@ npm run assets     # python3 + Pillow + numpy
 npm run audio      # ffmpeg + numpy + py7zr (или 7z); кэш оригиналов — art/audio-cache/
 ```
 
+Иконки предметов: заглушки для новых предметов и список всех предметов — `npm run icons`; листы 3×3 из ChatGPT (`art/source/sheet_NN.png`, раскладка в `art/icon_sheets.json`) режет и ставит в игру
+
+```bash
+python3 -I scripts/process_assets.py items
+```
+
 Модели монстров (GLB с Sketchfab) лежат в `art/models/`, игровые версии собирает:
 
 ```bash

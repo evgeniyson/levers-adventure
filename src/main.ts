@@ -16,7 +16,7 @@ import { loadPropModels } from './render/propModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.8 · звук ElevenLabs';
+const VERSION = '0.9 · ремесло и предметы';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
