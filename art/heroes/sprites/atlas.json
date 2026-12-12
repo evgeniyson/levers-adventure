@@ -1,0 +1,7 @@
+{
+  "image": "Party-Portraits-Atlas.png",
+  "width": 256, "height": 64,
+  "frame_size": [64,64],
+  "regions": {"Torvink":[0,0,64,64],"Isolde":[64,0,64,64],"Lioren":[128,0,64,64],"Aldric":[192,0,64,64]},
+  "format":"PNG RGBA"
+}
