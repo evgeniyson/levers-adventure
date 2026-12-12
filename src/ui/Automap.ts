@@ -1,6 +1,7 @@
 import { dirDx, dirDy } from '../core/grid';
 import { lineOfSight } from '../game/combat';
 import type { PartyPos } from '../game/movement';
+import type { SfxId } from '../game/sounds';
 import type { World } from '../game/World';
 import type { Dungeon } from '../world/Dungeon';
 
@@ -26,6 +27,7 @@ export class Automap {
   private world: World | null = null;
   private seen = new Uint8Array(0);
   private pos: PartyPos = { x: 0, y: 0, dir: 0 };
+  onSound: (id: SfxId, volume?: number) => void = () => {};
 
   constructor(view: HTMLElement) {
     const btn = document.createElement('button');
@@ -44,7 +46,7 @@ export class Automap {
     this.caption.className = 'automap-caption';
     this.canvas = document.createElement('canvas');
     this.overlay.append(this.caption, this.canvas);
-    this.overlay.addEventListener('click', () => (this.overlay.hidden = true));
+    this.overlay.addEventListener('click', () => this.close());
     view.appendChild(this.overlay);
   }
 
@@ -85,9 +87,17 @@ export class Automap {
   }
 
   open(): void {
-    if (!this.dungeon || !this.world) return;
+    if (!this.dungeon || !this.world || !this.overlay.hidden) return;
     this.overlay.hidden = false;
+    this.onSound('ui_map');
     this.draw();
+  }
+
+  /** Fold the map away (the same parchment rustle, softer). */
+  close(): void {
+    if (this.overlay.hidden) return;
+    this.overlay.hidden = true;
+    this.onSound('ui_map', 0.5);
   }
 
   private draw(): void {

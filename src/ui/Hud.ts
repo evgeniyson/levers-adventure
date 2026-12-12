@@ -79,7 +79,11 @@ export class Hud {
     });
 
     this.compass = el('div', 'compass no-swipe', view);
-    this.sheet = new CharacterSheet(view, party, { tapSlot: (r) => this.tapSlot(r), selected: () => this.selected });
+    this.sheet = new CharacterSheet(view, party, {
+      tapSlot: (r) => this.tapSlot(r),
+      selected: () => this.selected,
+      sound: (id) => this.onSound(id),
+    });
     this.toast = el('div', 'toast', view);
     this.refresh();
   }

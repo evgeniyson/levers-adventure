@@ -22,10 +22,9 @@ export const SOUND_PACKS: readonly Credit[] = [
   { what: 'Звуки', title: '80 CC0 RPG SFX', author: 'rubberduck', license: 'CC0', url: 'https://opengameart.org/content/80-cc0-rpg-sfx' },
   { what: 'Звуки', title: 'RPG Sound Pack', author: 'artisticdude', license: 'CC0', url: 'https://opengameart.org/content/rpg-sound-pack' },
   { what: 'Звуки', title: '50 RPG sound effects', author: 'Kenney', license: 'CC0', url: 'https://opengameart.org/content/50-rpg-sound-effects' },
-  { what: 'Шаги', title: "Fantozzi's Footsteps", author: 'Fantozzi', license: 'CC0', url: 'https://opengameart.org/content/fantozzis-footsteps-grasssand-stone' },
   { what: 'Двери, зелья', title: 'Door / Bottle sets', author: 'qubodup', license: 'CC0', url: 'https://opengameart.org/content/door-open-door-close-set' },
-  { what: 'Голоса', title: 'Grunts of pain', author: 'thebardofblasphemy, Nocturnal_Vanguard', license: 'CC0', url: 'https://opengameart.org/content/grunts-male-death-and-pain' },
-  { what: 'Огонь, механизмы', title: 'Fireplace loop, Mechanical Sounds', author: 'PagDev, BMacZero, mieki256, Oiboo', license: 'CC0', url: 'https://opengameart.org/content/fireplace-sound-loop' },
+  { what: 'Голос владычицы', title: 'Female Hurt Grunts & Groans', author: 'Nocturnal_Vanguard', license: 'CC0', url: 'https://opengameart.org/content/female-hurt-grunts-groans' },
+  { what: 'Механизмы', title: 'Mechanical Sounds, Earthquake', author: 'BMacZero, mieki256, Oiboo', license: 'CC0', url: 'https://opengameart.org/content/mechanical-sounds' },
   { what: 'Музыка', title: 'Dungeon Ambience, I swear I saw it', author: 'yd', license: 'CC0', url: 'https://opengameart.org/content/dungeon-ambience' },
   { what: 'Шрифт', title: 'Tiny5', author: 'The Tiny5 Project Authors', license: 'OFL 1.1', url: 'https://github.com/Gissio/font_tiny5' },
 ];

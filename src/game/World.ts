@@ -98,17 +98,22 @@ export type WorldEvent =
   | { type: 'message'; text: string }
   | { type: 'damage'; hero: number; amount: number }
   | { type: 'rumble' }
-  /** A sound coming from a grid cell (the audio layer pans/attenuates it). */
-  | { type: 'sound'; id: SfxId; x: number; y: number }
+  /** A sound coming from a grid cell (the audio layer pans/attenuates it), optionally a moment later. */
+  | { type: 'sound'; id: SfxId; x: number; y: number; delay?: number }
   /** A blow landed on (amount > 0) or missed (amount 0) a monster — for floating numbers. */
   | { type: 'monsterHit'; id: string; amount: number }
   | { type: 'levelUp' }
   /** The party stepped onto the stairs down. */
   | { type: 'stairs' };
 
-function snd(id: SfxId, x: number, y: number): WorldEvent {
-  return { type: 'sound', id, x, y };
+export type SoundEvent = Extract<WorldEvent, { type: 'sound' }>;
+
+function snd(id: SfxId, x: number, y: number, delay = 0): WorldEvent {
+  return delay > 0 ? { type: 'sound', id, x, y, delay } : { type: 'sound', id, x, y };
 }
+
+/** What a hero's blow sounds like when it lands. */
+const IMPACT = { melee: 'hit', ranged: 'arrow_hit', spell: 'spell_hit' } as const satisfies Record<string, SfxId>;
 
 /**
  * Dynamic level state on top of the static Dungeon: doors, switches, plates, traps,
@@ -345,8 +350,9 @@ export class World {
         { type: 'message', text: far ? 'Где-то с грохотом сдвинулась стена…' : 'Стена с грохотом уходит в пол!' },
       ];
     }
-    const sound = snd(door!.def.kind === 'gate' ? 'gate' : want ? 'door_open' : 'door_close', x, y);
-    if (far && door!.def.kind === 'gate') return [sound, { type: 'message', text: want ? 'Где-то лязгнула решётка.' : 'Где-то опустилась решётка.' }];
+    const gate = door!.def.kind === 'gate';
+    const sound = snd(gate ? (want ? 'gate_open' : 'gate_close') : want ? 'door_open' : 'door_close', x, y);
+    if (far && gate) return [sound, { type: 'message', text: want ? 'Где-то лязгнула решётка.' : 'Где-то опустилась решётка.' }];
     return [sound];
   }
 
@@ -453,7 +459,8 @@ export class World {
     m.x = step.x;
     m.y = step.y;
     m.moves++;
-    return this.monsterEnter(m);
+    const move = d.voice.move;
+    return move ? [snd(move, m.x, m.y), ...this.monsterEnter(m)] : this.monsterEnter(m);
   }
 
   /** Monsters set off spike traps too. */
@@ -502,7 +509,7 @@ export class World {
     const name = hero.def.name;
     const fail = (text: string) => ({ ok: false, events: [{ type: 'message', text } as WorldEvent] });
     if (hero.hp <= 0) return fail(`${name} без сознания.`);
-    if (hero.ready[hand] > this.time + 1e-6) return fail(`${name} ещё не готов${hero.def.voice === 'f' ? 'а' : ''}.`);
+    if (hero.ready[hand] > this.time + 1e-6) return fail(`${name} ещё не готов${hero.def.gender === 'f' ? 'а' : ''}.`);
     const id = hero.hands[hand];
     const weapon = id ? item(id) : null;
     const stats = heroStats(hero);
@@ -543,22 +550,25 @@ export class World {
       return { ok: true, events };
     }
     const amount = Math.max(1, roll([ws.min, ws.max], this.rng) - target.armor);
-    if (attack.kind === 'melee') events.push(snd('hit', target.x, target.y));
-    events.push(...this.hurtMonster(target, amount));
+    // Arrows and spells take a moment to fly: the impact and the cry come after the shot.
+    const flight = attack.kind === 'melee' ? 0 : 0.06 + 0.045 * (Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y));
+    events.push(snd(IMPACT[attack.kind], target.x, target.y, flight));
+    events.push(...this.hurtMonster(target, amount, flight));
     return { ok: true, events };
   }
 
-  private hurtMonster(m: MonsterState, amount: number): WorldEvent[] {
+  /** `delay` holds back the monster's cry (a projectile still in flight). */
+  private hurtMonster(m: MonsterState, amount: number, delay = 0): WorldEvent[] {
     m.hp -= amount;
     m.hurts++;
     m.hunting = true;
     const events: WorldEvent[] = [{ type: 'monsterHit', id: m.id, amount }];
     if (m.hp > 0) {
-      events.push(snd(m.def.voice.hurt, m.x, m.y));
+      events.push(snd(m.def.voice.hurt, m.x, m.y, delay));
       return events;
     }
     m.dead = true;
-    events.push(snd(m.def.voice.die, m.x, m.y));
+    events.push(snd(m.def.voice.die, m.x, m.y, delay));
     events.push({ type: 'message', text: `${m.def.name} ${m.def.female ? 'повержена' : 'повержен'}! +${m.xp} опыта` });
     for (const text of grantXp(this.party, m.xp)) events.push({ type: 'message', text }, { type: 'levelUp' });
     for (const it of m.drops) {

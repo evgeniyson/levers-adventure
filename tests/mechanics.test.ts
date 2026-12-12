@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/game/items';
-import { SFX_VARIANTS } from '../src/game/sounds';
+import { HEROES } from '../src/game/party';
+import { LOOP_PAD, LOOP_PERIOD, SFX_VARIANTS, SFX_VOLUME, type SfxId } from '../src/game/sounds';
 import { heroStats } from '../src/game/stats';
 import { Dir } from '../src/core/grid';
 import { addToBag, moveItem, partyDead, useOnHero } from '../src/game/inventory';
@@ -78,11 +79,12 @@ describe('World', () => {
     // The lever clanks where it is, the gate rattles where it is.
     expect(pull.filter((e) => e.type === 'sound')).toEqual([
       { type: 'sound', id: 'lever', x: 1, y: 1 },
-      { type: 'sound', id: 'gate', x: 3, y: 2 },
+      { type: 'sound', id: 'gate_open', x: 3, y: 2 },
     ]);
     expect(world.switches.get('lev')!.on).toBe(true);
     expect(world.isWalkable(3, 2)).toBe(true);
-    world.interact('lev', { x: 1, y: 1, dir: Dir.W });
+    const back = world.interact('lev', { x: 1, y: 1, dir: Dir.W });
+    expect(back.filter((e) => e.type === 'sound').map((e) => e.type === 'sound' && e.id)).toEqual(['lever', 'gate_close']);
     expect(world.isWalkable(3, 2)).toBe(false);
   });
 
@@ -160,15 +162,50 @@ describe('World', () => {
   });
 });
 
+/** Duration of a VBR MP3 from its Xing/Info frame count (what the browser decodes, give or take a frame). */
+function mp3Seconds(buf: Buffer): number {
+  let i = 0;
+  if (buf.toString('latin1', 0, 3) === 'ID3') i = 10 + (((buf[6] & 0x7f) << 21) | ((buf[7] & 0x7f) << 14) | ((buf[8] & 0x7f) << 7) | (buf[9] & 0x7f));
+  while (i < buf.length - 4 && !(buf[i] === 0xff && (buf[i + 1] & 0xe0) === 0xe0)) i++;
+  const mpeg1 = ((buf[i + 1] >> 3) & 3) === 3;
+  const rate = [44100, 48000, 32000][(buf[i + 2] >> 2) & 3] / (mpeg1 ? 1 : 2);
+  const mono = ((buf[i + 3] >> 6) & 3) === 3;
+  const x = i + 4 + (mpeg1 ? (mono ? 17 : 32) : mono ? 9 : 17);
+  const tag = buf.toString('latin1', x, x + 4);
+  if (tag !== 'Xing' && tag !== 'Info') throw new Error('no Xing/Info header');
+  if (!(buf.readUInt32BE(x + 4) & 1)) throw new Error('no frame count');
+  return (buf.readUInt32BE(x + 8) * (mpeg1 ? 1152 : 576)) / rate;
+}
+
 describe('sound assets', () => {
   it('every sound id has its files, and the pipeline manifest matches the code', () => {
     const dir = resolve(__dirname, '../public/assets/audio');
     const manifest = JSON.parse(readFileSync(resolve(dir, 'manifest.json'), 'utf8'));
-    expect(manifest).toEqual(SFX_VARIANTS);
+    expect(manifest.sfx).toEqual(SFX_VARIANTS);
+    expect(manifest.loops).toEqual(LOOP_PERIOD);
     for (const [id, n] of Object.entries(SFX_VARIANTS)) {
       for (let i = 0; i < n; i++) expect(existsSync(resolve(dir, `${id}_${i}.mp3`)), `${id}_${i}`).toBe(true);
     }
-    for (const f of ['torch', 'music_dungeon', 'music_isawit']) expect(existsSync(resolve(dir, `${f}.mp3`))).toBe(true);
+    for (const f of [...Object.keys(LOOP_PERIOD), 'music_dungeon', 'music_isawit']) expect(existsSync(resolve(dir, `${f}.mp3`)), f).toBe(true);
+    // Levelled sounds come at their final loudness: a trim on top would throw the mix off.
+    for (const id of manifest.levelled as SfxId[]) expect(SFX_VOLUME[id], id).toBeUndefined();
+  });
+
+  it('loop files hold a whole period plus the wrap-around pad on both sides', () => {
+    const dir = resolve(__dirname, '../public/assets/audio');
+    for (const [id, period] of Object.entries(LOOP_PERIOD)) {
+      const secs = mp3Seconds(readFileSync(resolve(dir, `${id}.mp3`)));
+      // Encoder delay and padding add under one 1152-sample frame.
+      expect(secs, id).toBeGreaterThanOrEqual(period + 2 * LOOP_PAD - 0.002);
+      expect(secs, id).toBeLessThan(period + 2 * LOOP_PAD + 0.06);
+    }
+  });
+
+  it('every hero cries with a voice that has its files', () => {
+    for (const h of HEROES) {
+      expect(SFX_VARIANTS[`hurt_${h.voice}`], h.id).toBeGreaterThan(0);
+      expect(SFX_VARIANTS[`death_${h.voice}`], h.id).toBeGreaterThan(0);
+    }
   });
 
   it('every item has a pickup sound that exists', () => {

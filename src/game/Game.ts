@@ -21,12 +21,18 @@ import { Dungeon } from '../world/Dungeon';
 import { GEN_KINDS, type GenKind } from '../world/gen/generators';
 import { generateLevel } from '../world/gen/populate';
 import type { LevelDef } from '../world/level';
+import { ambienceAt } from './ambience';
 import { partyDead } from './inventory';
 import type { MonsterKind } from './monsters';
 import type { MoveResult } from './movement';
 import { createParty, type PartyState } from './party';
 import { PartyMover, restPose } from './PartyMover';
-import { ACTION_TIME, World, type WorldEvent } from './World';
+import type { AmbienceId } from './sounds';
+import { ACTION_TIME, type SoundEvent, World, type WorldEvent } from './World';
+
+/** Monster footsteps: heard within this many cells, at most this many per moment. */
+const MONSTER_STEP_RANGE = 10;
+const MONSTER_STEPS_AT_ONCE = 2;
 
 export interface GameElements {
   view: HTMLElement;
@@ -86,6 +92,7 @@ export class Game {
   private monsterViews!: MonsterViews;
   private over = false;
   private descending = false;
+  private ambience: AmbienceId | null = null;
   private shake = 0;
   /** The party's centre at chest height: what lights, sounds and visibility are measured from. */
   private readonly focus = new Vector3();
@@ -115,6 +122,7 @@ export class Game {
     this.hud.now = () => this.world.time;
     this.createSoundButton();
     this.automap = new Automap(els.view);
+    this.automap.onSound = (id, volume) => this.sound.play(id, { volume });
     this.createWaitButton();
 
     this.input.onCommand = (cmd) => {
@@ -162,6 +170,9 @@ export class Game {
     this.automap.reveal(this.mover.pos);
     this.hud.setFacing(this.mover.pos.dir);
     this.sound.setListener(this.mover.pos);
+    // A new floor judges its ambience afresh (no bias towards the floor above).
+    this.ambience = null;
+    this.updateAmbience(this.mover.pos.x, this.mover.pos.y);
     this.refreshLights();
     const pose = this.mover.pose();
     setCut(pose.x, pose.z, pose.yaw);
@@ -174,6 +185,7 @@ export class Game {
   private descend(): void {
     if (this.descending) return;
     this.descending = true;
+    this.sound.play('stairs');
     const fade = document.createElement('div');
     fade.className = 'fade';
     document.body.appendChild(fade);
@@ -206,7 +218,8 @@ export class Game {
     }
     if (r.kind === 'step') {
       const floor = this.dungeon.cell(r.to.x, r.to.y).floor;
-      this.sound.play(floor === 'dirt' ? 'step_dirt' : 'step_stone');
+      this.sound.play(floor === 'dirt' ? 'step_dirt' : floor === 'bones' ? 'step_bones' : 'step_stone');
+      this.updateAmbience(r.to.x, r.to.y);
       this.handle(this.world.enter(r.to.x, r.to.y, r.from));
       this.spendTime(ACTION_TIME.step);
     }
@@ -313,16 +326,39 @@ export class Game {
     } else if (hits.length) this.hud.showToast('Слишком далеко.');
   }
 
+  private updateAmbience(x: number, y: number): void {
+    this.ambience = ambienceAt(this.dungeon, x, y, this.ambience);
+    this.sound.setAmbience(this.ambience);
+  }
+
+  /** Monster footsteps worth hearing: the nearest few within earshot. */
+  private audibleSteps(events: WorldEvent[]): Set<WorldEvent> {
+    const p = this.mover.pos;
+    const steps = events
+      .filter((e): e is SoundEvent => e.type === 'sound' && e.id.endsWith('_move'))
+      .map((e) => ({ e, d: Math.hypot(e.x - p.x, e.y - p.y) }))
+      .filter((s) => s.d <= MONSTER_STEP_RANGE)
+      .sort((a, b) => a.d - b.d);
+    return new Set(steps.slice(0, MONSTER_STEPS_AT_ONCE).map((s) => s.e));
+  }
+
   private handle(events: WorldEvent[]): void {
     const messages: string[] = [];
     let down = false;
+    let levelUp = false;
+    const steps = this.audibleSteps(events);
     for (const e of events) {
       if (e.type === 'message') messages.push(e.text);
-      else if (e.type === 'sound') this.sound.play(e.id, { at: { x: e.x, y: e.y } });
-      else if (e.type === 'damage') {
+      else if (e.type === 'sound') {
+        if (!e.id.endsWith('_move')) this.sound.play(e.id, { at: { x: e.x, y: e.y }, delay: e.delay });
+        // Monsters step a beat after the party, not on top of its own footstep.
+        else if (steps.has(e)) this.sound.play(e.id, { at: { x: e.x, y: e.y }, delay: 0.12 + Math.random() * 0.25 });
+      } else if (e.type === 'damage') {
         const hero = this.party.heroes[e.hero];
-        const v = hero.def.voice;
-        this.sound.play(hero.hp <= 0 ? (v === 'f' ? 'death_f' : 'death_m') : v === 'f' ? 'hurt_f' : 'hurt_m');
+        const pitch = hero.def.voicePitch ?? 1;
+        this.sound.play(hero.hp <= 0 ? `death_${hero.def.voice}` : `hurt_${hero.def.voice}`, {
+          rate: pitch * (1 + (Math.random() - 0.5) * 0.06),
+        });
         this.hud.flashDamage(e.hero, e.amount);
         this.partyView.hurt(e.hero);
         this.shake = Math.max(this.shake, 0.6);
@@ -333,11 +369,13 @@ export class Game {
         this.shake = Math.max(this.shake, 1);
         navigator.vibrate?.([40, 60, 40]);
       } else if (e.type === 'levelUp') {
-        this.sound.play('unlock');
+        levelUp = true;
       } else if (e.type === 'stairs') {
         down = true;
       }
     }
+    // Several heroes may level up from one kill: one fanfare.
+    if (levelUp) this.sound.play('levelup');
     if (messages.length) this.hud.showToast(messages.join('\n'));
     this.hud.refresh();
     if (!this.over && partyDead(this.party)) {

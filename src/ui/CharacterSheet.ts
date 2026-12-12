@@ -1,6 +1,7 @@
 import { getSlot, type SlotRef, sameSlot } from '../game/inventory';
 import { item } from '../game/items';
 import { EQUIP_LABEL, type EquipKey, type PartyState } from '../game/party';
+import type { SfxId } from '../game/sounds';
 import { heroStats, weaponStats, xpForLevel } from '../game/stats';
 import { assetUrl } from '../render/assets';
 import { compareLines, type InfoLine, itemLines, signed } from './itemInfo';
@@ -9,6 +10,8 @@ export interface SheetApi {
   /** Same two-tap item handling as the panel. */
   tapSlot(ref: SlotRef): void;
   selected(): SlotRef | null;
+  /** Book sounds: opening, turning to another hero, closing. */
+  sound(id: SfxId): void;
 }
 
 type DollSlot = { key: EquipKey } | { hand: 0 | 1 } | null;
@@ -109,12 +112,16 @@ export class CharacterSheet {
   }
 
   open(hero: number): void {
+    const wasOpen = this.isOpen;
+    if (!wasOpen || hero !== this.hero) this.api.sound(wasOpen ? 'ui_page' : 'ui_open');
     this.hero = hero;
     this.root.hidden = false;
     this.refresh();
   }
 
   close(): void {
+    if (!this.isOpen) return;
+    this.api.sound('ui_close');
     this.root.hidden = true;
     this.hero = -1;
   }

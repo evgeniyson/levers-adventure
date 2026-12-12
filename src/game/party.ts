@@ -1,4 +1,5 @@
 import { ITEMS } from './items';
+import type { HeroVoice } from './sounds';
 
 export type AttrKey = 'str' | 'dex' | 'vit' | 'wil';
 export type Attributes = Record<AttrKey, number>;
@@ -31,21 +32,25 @@ export interface HeroDef {
   hpPerLevel: number;
   mpPerLevel: number;
   hands: [string | null, string | null];
-  voice: 'm' | 'f';
+  /** Grammatical gender for messages ("готова"). */
+  gender: 'm' | 'f';
+  /** Whose recorded cries the hero uses, and at what pitch (heroes sharing a voice differ by it). */
+  voice: HeroVoice;
+  voicePitch?: number;
 }
 
 const a = (str: number, dex: number, vit: number, wil: number): Attributes => ({ str, dex, vit, wil });
 
 /** All recruitable heroes. The first four form the starting party. */
 export const HEROES: readonly HeroDef[] = [
-  { id: 'torvik', name: 'Торвик', title: 'Дварф, воин', portrait: 'dwarf', attrs: a(15, 10, 14, 8), primary: 'str', hpBase: 36, mpBase: 10, hpPerLevel: 8, mpPerLevel: 1, hands: ['axe', 'shield'], voice: 'm' },
-  { id: 'isolde', name: 'Изольда', title: 'Человек, рыцарь', portrait: 'knight', attrs: a(13, 11, 13, 10), primary: 'vit', hpBase: 33, mpBase: 12, hpPerLevel: 7, mpPerLevel: 2, hands: ['sword', 'shield'], voice: 'f' },
-  { id: 'lioren', name: 'Лиорен', title: 'Эльф, следопыт', portrait: 'elf', attrs: a(10, 15, 11, 11), primary: 'dex', hpBase: 29, mpBase: 12, hpPerLevel: 5, mpPerLevel: 2, hands: ['bow', null], voice: 'm' },
-  { id: 'aldric', name: 'Альдрик', title: 'Человек, маг', portrait: 'wizard', attrs: a(8, 11, 9, 16), primary: 'wil', hpBase: 27, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], voice: 'm' },
-  { id: 'lissa', name: 'Лисса', title: 'Человек, воровка', portrait: 'rogue', attrs: a(10, 16, 10, 10), primary: 'dex', hpBase: 30, mpBase: 10, hpPerLevel: 5, mpPerLevel: 1, hands: ['dagger', 'dagger'], voice: 'f' },
-  { id: 'brann', name: 'Бранн', title: 'Человек, ветеран', portrait: 'veteran', attrs: a(14, 12, 13, 8), primary: 'str', hpBase: 35, mpBase: 8, hpPerLevel: 7, mpPerLevel: 1, hands: ['sword', 'shield'], voice: 'm' },
-  { id: 'morven', name: 'Морвен', title: 'Человек, некромант', portrait: 'necromancer', attrs: a(9, 10, 10, 15), primary: 'wil', hpBase: 26, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], voice: 'm' },
-  { id: 'agatha', name: 'Агата', title: 'Человек, жрица', portrait: 'priestess', attrs: a(10, 10, 12, 14), primary: 'wil', hpBase: 24, mpBase: 16, hpPerLevel: 5, mpPerLevel: 4, hands: [null, 'scroll'], voice: 'f' },
+  { id: 'torvik', name: 'Торвик', title: 'Дварф, воин', portrait: 'dwarf', attrs: a(15, 10, 14, 8), primary: 'str', hpBase: 36, mpBase: 10, hpPerLevel: 8, mpPerLevel: 1, hands: ['axe', 'shield'], gender: 'm', voice: 'torvik' },
+  { id: 'isolde', name: 'Изольда', title: 'Человек, рыцарь', portrait: 'knight', attrs: a(13, 11, 13, 10), primary: 'vit', hpBase: 33, mpBase: 12, hpPerLevel: 7, mpPerLevel: 2, hands: ['sword', 'shield'], gender: 'f', voice: 'isolde' },
+  { id: 'lioren', name: 'Лиорен', title: 'Эльф, следопыт', portrait: 'elf', attrs: a(10, 15, 11, 11), primary: 'dex', hpBase: 29, mpBase: 12, hpPerLevel: 5, mpPerLevel: 2, hands: ['bow', null], gender: 'm', voice: 'lioren' },
+  { id: 'aldric', name: 'Альдрик', title: 'Человек, маг', portrait: 'wizard', attrs: a(8, 11, 9, 16), primary: 'wil', hpBase: 27, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], gender: 'm', voice: 'aldric' },
+  { id: 'lissa', name: 'Лисса', title: 'Человек, воровка', portrait: 'rogue', attrs: a(10, 16, 10, 10), primary: 'dex', hpBase: 30, mpBase: 10, hpPerLevel: 5, mpPerLevel: 1, hands: ['dagger', 'dagger'], gender: 'f', voice: 'isolde', voicePitch: 1.1 },
+  { id: 'brann', name: 'Бранн', title: 'Человек, ветеран', portrait: 'veteran', attrs: a(14, 12, 13, 8), primary: 'str', hpBase: 35, mpBase: 8, hpPerLevel: 7, mpPerLevel: 1, hands: ['sword', 'shield'], gender: 'm', voice: 'torvik', voicePitch: 0.93 },
+  { id: 'morven', name: 'Морвен', title: 'Человек, некромант', portrait: 'necromancer', attrs: a(9, 10, 10, 15), primary: 'wil', hpBase: 26, mpBase: 18, hpPerLevel: 4, mpPerLevel: 5, hands: ['dagger', 'scroll'], gender: 'm', voice: 'aldric', voicePitch: 0.9 },
+  { id: 'agatha', name: 'Агата', title: 'Человек, жрица', portrait: 'priestess', attrs: a(10, 10, 12, 14), primary: 'wil', hpBase: 24, mpBase: 16, hpPerLevel: 5, mpPerLevel: 4, hands: [null, 'scroll'], gender: 'f', voice: 'isolde', voicePitch: 0.94 },
 ];
 
 export interface HeroState {
