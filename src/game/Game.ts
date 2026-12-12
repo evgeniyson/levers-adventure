@@ -4,6 +4,7 @@ import type { Sound } from '../audio/Sound';
 import { hashSeed } from '../core/rng';
 import { Input } from '../input/Input';
 import type { TextureSet } from '../render/assets';
+import { buildDecorMesh } from '../render/DecorMesh';
 import { buildDungeonMesh, type DungeonMesh } from '../render/DungeonMesh';
 import type { EnvKit } from '../render/envKit';
 import { setCut } from '../render/cutaway';
@@ -11,24 +12,32 @@ import { EntityViews } from '../render/EntityViews';
 import type { HeroModel } from '../render/heroModels';
 import type { MonsterModel } from '../render/monsterModels';
 import { MonsterViews } from '../render/MonsterViews';
+import { cellPoint, Particles } from '../render/Particles';
 import { PartyView } from '../render/PartyView';
 import { Torches } from '../render/Torches';
 import { PARTY_LIGHT, View } from '../render/View';
 import { Automap } from '../ui/Automap';
 import { createDpad } from '../ui/Controls';
+import { type CraftOp, CraftPanel } from '../ui/CraftPanel';
 import { Hud } from '../ui/Hud';
 import { Dungeon } from '../world/Dungeon';
 import { GEN_KINDS, type GenKind } from '../world/gen/generators';
 import { generateLevel } from '../world/gen/populate';
 import type { LevelDef } from '../world/level';
 import { ambienceAt } from './ambience';
+import type { CraftResult } from './craft';
 import { partyDead } from './inventory';
+import { item } from './items';
 import type { MonsterKind } from './monsters';
 import type { MoveResult } from './movement';
 import { createParty, type PartyState } from './party';
 import { PartyMover, restPose } from './PartyMover';
-import type { AmbienceId } from './sounds';
+import type { StationKind } from './recipes';
+import type { AmbienceId, SfxId } from './sounds';
 import { ACTION_TIME, type SoundEvent, World, type WorldEvent } from './World';
+
+/** How brightly each kind of workstation lights its corner. */
+const STATION_LIGHT: Readonly<Record<StationKind, number>> = { forge: 9, alchemy: 5, altar: 6 };
 
 /** Monster footsteps: heard within this many cells, at most this many per moment. */
 const MONSTER_STEP_RANGE = 10;
@@ -87,6 +96,9 @@ export class Game {
   private readonly automap: Automap;
   private readonly raycaster = new Raycaster();
   private dungeonMesh!: DungeonMesh;
+  private decorMesh!: DungeonMesh;
+  private readonly particles = new Particles();
+  private readonly craftPanel: CraftPanel;
   private torches!: Torches;
   private entities!: EntityViews;
   private monsterViews!: MonsterViews;
@@ -120,10 +132,26 @@ export class Game {
     this.hud.onAttack = (hero, hand) => this.attack(hero, hand);
     this.hud.onTimeSpent = (ticks) => this.spendTime(ticks);
     this.hud.now = () => this.world.time;
+    this.hud.onUsed = (hero, id) => {
+      const d = item(id);
+      this.particles.drink(this.partyView.heroPoint(hero), !!d.heal, !!d.mana, !!d.perm);
+    };
+    this.view.scene.add(this.particles.group);
+    this.craftPanel = new CraftPanel(els.view, this.party, {
+      stations: () => this.world.stationsNear(this.mover.pos),
+      selected: () => this.hud.selection,
+      clearSelection: () => this.hud.clearSelection(),
+      depth: () => this.depth,
+      done: (op, r, station) => this.crafted(op, r, station),
+      sound: (id, volume) => this.sound.play(id, { volume }),
+      say: (text) => this.hud.showToast(text, 3),
+    });
+    this.hud.onSelectionChange = () => this.craftPanel.selectionChanged();
     this.createSoundButton();
     this.automap = new Automap(els.view);
     this.automap.onSound = (id, volume) => this.sound.play(id, { volume });
     this.createWaitButton();
+    this.createCraftButton();
 
     this.input.onCommand = (cmd) => {
       if (!this.over && !this.descending) this.mover.command(cmd);
@@ -142,8 +170,9 @@ export class Game {
   private loadLevel(level: LevelDef): void {
     const scene = this.view.scene;
     if (this.world) {
-      scene.remove(this.dungeonMesh.group, this.entities.group, this.monsterViews.group);
+      scene.remove(this.dungeonMesh.group, this.decorMesh.group, this.entities.group, this.monsterViews.group);
       this.dungeonMesh.dispose();
+      this.decorMesh.dispose();
       this.entities.dispose();
       this.monsterViews.dispose();
       this.torches.dispose(scene);
@@ -156,9 +185,18 @@ export class Game {
     const holes = new Set(this.world.stairs ? [`${this.world.stairs.x},${this.world.stairs.y}`] : []);
     this.dungeonMesh = buildDungeonMesh(this.dungeon, this.assets.env, holes);
     scene.add(this.dungeonMesh.group);
+    this.decorMesh = buildDecorMesh(this.world);
+    scene.add(this.decorMesh.group);
     this.torches = new Torches(level.torches, scene, this.assets.props.get('torch')!);
     this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props, this.assets.env);
     scene.add(this.entities.group);
+    // Forges, alchemy tables and altars glow: they borrow the torches' lights.
+    for (const s of this.entities.stationLights) this.torches.addEmitter(s.pos, s.color, STATION_LIGHT[s.kind]);
+    this.particles.setScene(
+      this.entities.stationLights.map((s) => ({ pos: s.pos, kind: s.kind })),
+      this.torches.flamePoints,
+    );
+    this.craftPanel.close();
     this.monsterViews = new MonsterViews(this.world, this.assets.monsters);
     scene.add(this.monsterViews.group);
 
@@ -225,6 +263,8 @@ export class Game {
     }
     this.automap.reveal(r.to);
     this.refreshLights();
+    // Walking away from a workstation changes what can be made.
+    if (r.kind === 'step') this.craftPanel.refresh();
   }
 
   /** Let game time pass (monsters act); time stands still otherwise. */
@@ -257,15 +297,49 @@ export class Game {
     this.els.view.appendChild(btn);
   }
 
+  private createCraftButton(): void {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'craft-btn no-swipe';
+    btn.setAttribute('aria-label', 'Ремесло');
+    // Pixel hammer over an anvil.
+    btn.innerHTML =
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h6v3H6v4H4V5H2z M2 11h10v1h-2v1h1v2H3v-2h1v-1H2z M9 5l4 4-1 1-4-4z"/></svg>';
+    btn.addEventListener('click', () => {
+      this.hud.sheet.close();
+      this.craftPanel.toggle();
+    });
+    this.els.view.appendChild(btn);
+  }
+
+  /** Something was made, taken apart, enchanted or purified in the crafting panel. */
+  private crafted(op: CraftOp, r: CraftResult, station: StationKind | null): void {
+    this.hud.showToast(r.message, 3);
+    const used = station ? this.world.stationUsed(station, this.mover.pos) : null;
+    const at = used ? cellPoint(used.def.x, used.def.y, 1.1) : this.partyView.heroPoint(0).lerp(this.partyView.heroPoint(1), 0.5);
+    this.particles.crafted(at, used ? used.def.kind : null);
+    const sounds: SfxId[] =
+      op === 'salvage' ? ['item_wood', 'item_metal'] : station === 'forge' ? ['hit', 'item_metal'] : station === 'alchemy' ? ['item_glass', 'drink'] : station === 'altar' ? ['spell', 'item_gem'] : ['item_leather'];
+    sounds.forEach((id, i) => this.sound.play(id, { delay: i * 0.18 }));
+    if (r.made?.length && op === 'craft') {
+      const d = item(r.made[0]);
+      if (!d.material) this.sound.play(d.sound, { delay: 0.45 });
+    }
+    this.partyView.interact();
+    this.hud.refresh();
+    this.turn++;
+    this.spendTime(ACTION_TIME.craft);
+  }
+
   /** Floating combat text above a monster. */
-  private floatAt(id: string, text: string, miss: boolean): void {
+  private floatAt(id: string, text: string, kind: string): void {
     const p = this.monsterViews.headPosition(id);
     if (!p) return;
     p.project(this.view.camera);
     if (p.z > 1) return;
     const rect = this.els.view.getBoundingClientRect();
     const div = document.createElement('div');
-    div.className = miss ? 'floater miss' : 'floater';
+    div.className = `floater ${kind}`;
     div.textContent = text;
     div.style.left = `${((p.x + 1) / 2) * rect.width}px`;
     div.style.top = `${((1 - p.y) / 2) * rect.height}px`;
@@ -320,9 +394,10 @@ export class Game {
     }
     const target = reachable ?? (hits.length ? null : this.world.frontTarget(pos));
     if (target) {
+      const ticks = this.world.actionTime(target);
       if (this.world.reachable(target, pos)) this.partyView.interact();
       this.handle(this.world.interact(target, pos));
-      this.spendTime(ACTION_TIME.interact);
+      if (ticks > 0) this.spendTime(ticks);
     } else if (hits.length) this.hud.showToast('Слишком далеко.');
   }
 
@@ -354,6 +429,7 @@ export class Game {
         // Monsters step a beat after the party, not on top of its own footstep.
         else if (steps.has(e)) this.sound.play(e.id, { at: { x: e.x, y: e.y }, delay: 0.12 + Math.random() * 0.25 });
       } else if (e.type === 'damage') {
+        this.particles.heroHurt(this.partyView.heroPoint(e.hero));
         const hero = this.party.heroes[e.hero];
         const pitch = hero.def.voicePitch ?? 1;
         this.sound.play(hero.hp <= 0 ? `death_${hero.def.voice}` : `hurt_${hero.def.voice}`, {
@@ -364,12 +440,29 @@ export class Game {
         this.shake = Math.max(this.shake, 0.6);
         navigator.vibrate?.(60);
       } else if (e.type === 'monsterHit') {
-        this.floatAt(e.id, e.amount > 0 ? `-${e.amount}` : 'промах', e.amount === 0);
+        const hit = e;
+        const kind = this.world.monsters.get(hit.id)?.def.kind ?? '';
+        this.particles.later(hit.delay, () => {
+          const at = this.monsterViews.bodyPoint(hit.id);
+          if (at) this.particles.hit(at, hit.amount, kind, hit.element, hit.cause);
+          const tone = hit.amount === 0 ? 'miss' : hit.cause === 'burn' ? 'fire' : hit.cause === 'poison' ? 'poison' : (hit.element ?? '');
+          this.floatAt(hit.id, hit.amount > 0 ? `-${hit.amount}` : 'промах', tone);
+        });
+      } else if (e.type === 'shot') {
+        const from = this.partyView.handPoint(e.hero, 0);
+        this.particles.shoot(e.kind, from, cellPoint(e.to.x, e.to.y, 0.95), e.flight, e.element);
+      } else if (e.type === 'fx') {
+        const fx = e;
+        this.particles.later(fx.delay, () => this.particles.fx(fx.kind, fx.x, fx.y, { element: fx.element, what: fx.what, side: fx.side }));
+      } else if (e.type === 'craft') {
+        this.hud.sheet.close();
+        this.craftPanel.open(e.station);
       } else if (e.type === 'rumble') {
         this.shake = Math.max(this.shake, 1);
         navigator.vibrate?.([40, 60, 40]);
       } else if (e.type === 'levelUp') {
         levelUp = true;
+        for (const i of e.heroes) this.particles.levelUp(this.partyView.heroPoint(i));
       } else if (e.type === 'stairs') {
         down = true;
       }
@@ -378,6 +471,7 @@ export class Game {
     if (levelUp) this.sound.play('levelup');
     if (messages.length) this.hud.showToast(messages.join('\n'));
     this.hud.refresh();
+    this.craftPanel.refresh();
     if (!this.over && partyDead(this.party)) {
       this.over = true;
       this.sound.stopMusic();
@@ -387,6 +481,20 @@ export class Game {
     }
     if (down) this.descend();
   }
+
+  /** Burning, poisoned and chilled monsters show it. */
+  private statusEffects(dt: number): void {
+    const now = this.world.time;
+    for (const m of this.world.monsters.values()) {
+      if (m.dead) continue;
+      const chilled = m.chilledUntil > now;
+      if (!m.burn && !m.poison && !chilled) continue;
+      const at = this.monsterViews.bodyPoint(m.id, this.statusPoint);
+      if (at) this.particles.status(at, m.burn > 0, m.poison > 0, chilled, dt);
+    }
+  }
+
+  private readonly statusPoint = new Vector3();
 
   private refreshLights(): void {
     const p = restPose(this.mover.pos);
@@ -411,12 +519,15 @@ export class Game {
     this.shake = Math.max(0, this.shake - dt * 2.2);
     this.focus.set(pose.x, 1.2, pose.z);
     this.dungeonMesh.cull(this.view.ground.x, this.view.ground.z, pose.yaw);
+    this.decorMesh.cull(this.view.ground.x, this.view.ground.z, pose.yaw);
     this.sound.setTorchDistance(this.torches.nearestDistance(this.focus));
     this.view.partyLight.intensity = PARTY_LIGHT * (0.96 + Math.sin(this.time * 5.3) * 0.025 + Math.sin(this.time * 12.9) * 0.015);
     this.torches.update(this.time, dt, this.focus);
     this.entities.update(this.time, dt, this.focus);
     this.monsterViews.update(this.time, dt, this.focus);
     this.partyView.update(pose, dt);
+    this.statusEffects(dt);
+    this.particles.update(dt, this.view.camera, this.view.renderer.domElement.height, this.focus);
     this.hud.update(dt);
     this.view.render();
 

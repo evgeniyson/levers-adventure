@@ -1,9 +1,12 @@
 import { dirDx, dirDy } from '../core/grid';
 import { lineOfSight } from '../game/combat';
+import type { NodeKind } from '../game/loot';
 import type { PartyPos } from '../game/movement';
+import type { StationKind } from '../game/recipes';
 import type { SfxId } from '../game/sounds';
 import type { World } from '../game/World';
 import type { Dungeon } from '../world/Dungeon';
+import { BLOCKING_DECOR } from '../world/level';
 
 const REVEAL_RADIUS = 5;
 
@@ -19,6 +22,22 @@ const FLOOR_COLOUR: Record<string, string> = {
  * Explored-area map: cells the party has seen (within a few cells, line of sight) are drawn
  * with walls, doors, chests, items and the stairs. Opened with the scroll button.
  */
+/** Workstations on the map: forge orange, alchemy green, altar violet. */
+const STATION_COLOUR: Readonly<Record<StationKind, string>> = { forge: '#ff8a40', alchemy: '#60d060', altar: '#b080ff' };
+
+/** Resources on the map: ore grey, crystals violet, growths green. */
+const NODE_COLOUR: Partial<Record<NodeKind, string>> = {
+  iron_vein: '#a08070',
+  coal_vein: '#606060',
+  silver_vein: '#d0d8e0',
+  deep_vein: '#5080d0',
+  sulfur_vein: '#d8c040',
+  crystal: '#a080ff',
+  glowcaps: '#40e0d0',
+  bones: '#d8cfb4',
+  webs: '#c9c7bd',
+};
+
 export class Automap {
   private readonly overlay: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
@@ -160,6 +179,11 @@ export class Automap {
       if (door.open) continue;
       dot(door.def.x, door.def.y, door.def.kind === 'gate' ? '#8a8aa0' : door.locked ? '#e0a040' : '#8a5a2a', 0.8);
     }
+    // Scenery that blocks the way: dark blocks, so the map shows the real passages.
+    for (const dc of w.decor) if (BLOCKING_DECOR.has(dc.kind)) dot(dc.x, dc.y, '#2a241e', 0.7);
+    for (const c of w.containers.values()) dot(c.def.x, c.def.y, c.searched ? '#4a3a2a' : '#b07840', 0.55);
+    for (const n of w.nodes.values()) if (!n.gathered) dot(n.def.x, n.def.y, NODE_COLOUR[n.def.kind] ?? '#7a9a5a', 0.3);
+    for (const s of w.stations.values()) dot(s.def.x, s.def.y, STATION_COLOUR[s.def.kind], 0.8);
     for (const c of w.chests.values()) dot(c.def.x, c.def.y, c.open ? '#6a5a30' : '#f0c040', 0.6);
     for (const it of w.items.values()) dot(it.x, it.y, '#d8d8d8', 0.3);
     if (w.stairs) dot(w.stairs.x, w.stairs.y, '#ff5a30', 0.9);
@@ -186,7 +210,8 @@ export class Automap {
     }
     const pct = open ? Math.round((100 * explored) / open) : 0;
     this.caption.innerHTML =
-      `Карта · исследовано ${pct}% · <i style="color:#f0c040">■</i> сундук · <i style="color:#e0a040">■</i> запертая дверь · ` +
+      `Карта · исследовано ${pct}% · <i style="color:#f0c040">■</i> сундук · <i style="color:#b07840">■</i> тайник · ` +
+      `<i style="color:#ff8a40">■</i> верстак · <i style="color:#e0a040">■</i> запертая дверь · ` +
       `<i style="color:#ff5a30">■</i> лестница вниз · тап — закрыть`;
   }
 }

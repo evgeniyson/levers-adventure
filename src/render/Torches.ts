@@ -25,7 +25,8 @@ const PALETTE: Record<FlameKind, { core: number; mid: number; tip: number; light
 };
 
 let glowTexture: CanvasTexture | null = null;
-function glow(): CanvasTexture {
+/** A soft round glow (white; tint it with the material colour). Shared; never dispose. */
+export function glow(): CanvasTexture {
   if (glowTexture) return glowTexture;
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -40,17 +41,24 @@ function glow(): CanvasTexture {
   return glowTexture;
 }
 
-interface TorchInstance {
+/** Something that can borrow one of the pooled lights. */
+interface Emitter {
+  /** World position the light should sit at. */
+  lightPos: Vector3;
+  color: number;
+  /** Light intensity at full flame. */
+  base: number;
+  phase: number;
+  flicker: number;
+}
+
+interface TorchInstance extends Emitter {
   def: TorchDef;
   root: Group;
   flame: Mesh;
   glow: Sprite;
-  /** World position the light should sit at. */
-  lightPos: Vector3;
   /** Centre of the wall cell it hangs on (it shrinks away while that wall sinks). */
   anchor: [number, number];
-  phase: number;
-  flicker: number;
 }
 
 /** Mount height: puts the flame about 1.5 m up the wall. */
@@ -69,7 +77,11 @@ function flickerAt(t: number, phase: number): number {
 export class Torches {
   readonly group = new Group();
   private readonly torches: TorchInstance[] = [];
-  private readonly lights: { light: PointLight; torch: TorchInstance | null; fade: number }[] = [];
+  /** Flame centres (for embers). */
+  readonly flamePoints: Vector3[] = [];
+  /** Other glowing things: forges, altars, alchemy tables. */
+  private readonly extras: Emitter[] = [];
+  private readonly lights: { light: PointLight; torch: Emitter | null; fade: number }[] = [];
 
   /** Flame geometry per flame kind (the model's own colours for fire, recoloured for cursed). */
   private readonly flames = new Map<FlameKind, BufferGeometry>();
@@ -143,9 +155,15 @@ export class Torches {
     const centre = new Vector3(0, 0.12, 0).applyMatrix4(flame.matrixWorld);
     g.position.copy(root.worldToLocal(centre.clone()));
     const lightPos = root.localToWorld(g.position.clone().add(new Vector3(0, 0.05, 0.3)));
+    this.flamePoints.push(centre);
     this.group.add(root);
     const anchor: [number, number] = [(def.x + dirDx(def.side) + 0.5) * CELL, (def.y + dirDy(def.side) + 0.5) * CELL];
-    return { def, root, flame, glow: g, lightPos, anchor, phase: index * 1.7 + 0.3, flicker: 1 };
+    return { def, root, flame, glow: g, lightPos, anchor, phase: index * 1.7 + 0.3, flicker: 1, color: pal.light, base: def.flame === 'cursed' ? 9 : 12 };
+  }
+
+  /** A glowing workstation (or anything else) that may take one of the pooled lights. */
+  addEmitter(pos: Vector3, color: number, base: number): void {
+    this.extras.push({ lightPos: pos.clone(), color, base, phase: this.extras.length * 2.3 + 0.7, flicker: 1 });
   }
 
   /** Distance from `p` to the closest torch flame, metres. */
@@ -157,7 +175,7 @@ export class Torches {
 
   /** Assign the light pool to the torches nearest to `eye`. Call when the party moves. */
   assignLights(eye: Vector3): void {
-    const nearest = [...this.torches]
+    const nearest = [...this.torches, ...this.extras]
       .map((t) => ({ t, d: t.lightPos.distanceToSquared(eye) }))
       .filter((e) => e.d < 12 * 12)
       .sort((a, b) => a.d - b.d)
@@ -172,7 +190,7 @@ export class Torches {
       slot.torch = t;
       slot.fade = 0;
       slot.light.position.copy(t.lightPos);
-      slot.light.color.setHex(PALETTE[t.def.flame].light);
+      slot.light.color.setHex(t.color);
     }
     for (const l of free) l.torch = null;
   }
@@ -205,14 +223,14 @@ export class Torches {
       t.flame.rotation.x = Math.sin(time * 7 + t.phase * 1.3) * 0.04;
       t.glow.material.opacity = 0.55 + (f - 0.9) * 1.2;
     }
+    for (const e of this.extras) e.flicker = flickerAt(time * 0.7, e.phase);
     for (const l of this.lights) {
       if (!l.torch) {
         l.light.intensity = Math.max(0, l.light.intensity - dt * 20);
         continue;
       }
       l.fade = Math.min(1, l.fade + dt * 4);
-      const base = l.torch.def.flame === 'cursed' ? 9 : 12;
-      l.light.intensity = base * l.torch.flicker * l.fade;
+      l.light.intensity = l.torch.base * l.torch.flicker * l.fade;
     }
   }
 }

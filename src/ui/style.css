@@ -1046,3 +1046,351 @@ body {
 .automap-caption i {
   font-style: normal;
 }
+
+/* ------------------------------------------------------------- crafting */
+
+.craft-btn {
+  position: absolute;
+  top: 88px;
+  left: max(8px, env(safe-area-inset-left));
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  border: 2px solid #000;
+  border-radius: 3px;
+  background: rgba(18, 15, 12, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(210, 190, 150, 0.3);
+  cursor: pointer;
+}
+
+.craft-btn svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--ink);
+  filter: drop-shadow(1px 1px 0 #000);
+  shape-rendering: crispEdges;
+}
+
+.craft {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: rgba(12, 10, 8, 0.96);
+  box-shadow: inset 0 0 0 1px var(--frame);
+  font-size: 14px;
+  line-height: 1.05;
+}
+
+.craft[hidden],
+.craft-filters[hidden] {
+  display: none;
+}
+
+.craft-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.craft-title {
+  color: var(--gold);
+}
+
+.craft-near {
+  flex: 1;
+  font-size: 11px;
+  color: #8fdc6a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.craft-near.none {
+  color: var(--ink-dim);
+}
+
+.craft-tabs,
+.craft-filters {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.craft-tab,
+.craft-chip {
+  appearance: none;
+  flex: none;
+  padding: 4px 7px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink-dim);
+  background: rgba(40, 32, 24, 0.9);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px var(--frame);
+  cursor: pointer;
+}
+
+.craft-chip {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+.craft-tab.on,
+.craft-chip.on {
+  color: #1a1208;
+  background: linear-gradient(#f0c070, #b88a3a);
+}
+
+.craft-ready {
+  margin-left: auto;
+}
+
+.craft-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 8px;
+}
+
+.craft-list,
+.craft-card {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.craft-card {
+  padding-left: 8px;
+  border-left: 1px solid #3a342c;
+}
+
+.craft-card .ln,
+.craft-list .ln {
+  margin-bottom: 2px;
+}
+
+.craft-group {
+  margin: 6px 0 2px;
+  font-size: 11px;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.craft-group:first-child {
+  margin-top: 0;
+}
+
+.craft-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  cursor: pointer;
+  color: var(--ink-dim);
+}
+
+.craft-row.ok {
+  color: var(--ink);
+}
+
+.craft-row.picked {
+  background: rgba(240, 192, 112, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(240, 192, 112, 0.6);
+}
+
+.craft-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.craft-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.craft-name[data-cls='warrior'] {
+  color: #e8a070;
+}
+
+.craft-name[data-cls='knight'] {
+  color: #a0c0f0;
+}
+
+.craft-name[data-cls='ranger'] {
+  color: #9ad870;
+}
+
+.craft-name[data-cls='mage'] {
+  color: #c8a0f0;
+}
+
+.craft-row:not(.ok) .craft-name {
+  opacity: 0.7;
+}
+
+.craft-state {
+  flex: none;
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+.craft-row.ok .craft-state {
+  color: #8fdc6a;
+}
+
+.craft-card-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+
+.craft-card-top .craft-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.craft-need {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.craft-need .craft-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.craft-need span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.craft-need.good b {
+  color: #8fdc6a;
+}
+
+.craft-need.bad b {
+  color: #ec6a54;
+}
+
+.craft-need b {
+  font-weight: normal;
+}
+
+.craft .ln.sep {
+  margin-top: 6px;
+  color: var(--ink-dim);
+}
+
+.craft-make {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  padding: 6px 10px;
+  font-size: 15px;
+}
+
+.craft-op {
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #2a251f;
+}
+
+.craft-hint,
+.craft-empty {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.craft-pouch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 4px;
+}
+
+.craft-mat {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.craft-mat .craft-icon {
+  width: 80%;
+  height: 80%;
+}
+
+.craft-count {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 11px;
+  font-weight: normal;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* While the crafting panel is open, messages go to the bottom too. */
+.view:has(.craft:not([hidden])) .toast {
+  top: auto;
+  bottom: 8px;
+}
+
+/* Coloured damage numbers: elements and statuses. */
+.floater.fire {
+  color: #ffb070;
+}
+
+.floater.poison {
+  color: #9af070;
+  text-shadow:
+    0 0 6px #1a4a08,
+    2px 2px 0 #000;
+}
+
+.floater.frost {
+  color: #b8e8ff;
+  text-shadow:
+    0 0 6px #0a3a6a,
+    2px 2px 0 #000;
+}
+
+.floater.shock {
+  color: #fff6a0;
+}
+
+.floater.holy {
+  color: #fff0c0;
+  text-shadow:
+    0 0 6px #a08020,
+    2px 2px 0 #000;
+}
+
+.floater.arcane {
+  color: #d8b0ff;
+  text-shadow:
+    0 0 6px #4a1a8a,
+    2px 2px 0 #000;
+}

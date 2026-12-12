@@ -99,7 +99,7 @@ export function cellMid(x: number, y: number): [number, number] {
 }
 
 /** Instances of one module, of which only the visible ones are uploaded each refresh. */
-class ModuleBatch {
+export class ModuleBatch {
   private readonly matrices: number[] = [];
   private readonly tints: number[] = [];
   private readonly masks: number[] = [];
@@ -277,9 +277,16 @@ export function buildDungeonMesh(dungeon: Dungeon, kit: EnvKit, holes: ReadonlyS
     }
   }
 
+  return batchMesh('dungeon', [...batches.values()].flatMap((byGeo) => [...byGeo.values()]));
+}
+
+/**
+ * A group of instanced batches that shows only what is near and in front of the camera (see
+ * DungeonMesh.cull). Disposing frees the batches' instanced copies, not the source geometry.
+ */
+export function batchMesh(name: string, live: readonly ModuleBatch[]): DungeonMesh {
   const group = new Group();
-  group.name = 'dungeon';
-  const live = [...batches.values()].flatMap((byGeo) => [...byGeo.values()]);
+  group.name = name;
   for (const b of live) group.add(b.build());
 
   let last: { x: number; z: number; yaw: number } | null = null;

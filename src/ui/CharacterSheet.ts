@@ -17,7 +17,7 @@ export interface SheetApi {
 type DollSlot = { key: EquipKey } | { hand: 0 | 1 } | null;
 
 /** Paper-doll layout (3x3). */
-const DOLL: DollSlot[] = [{ key: 'neck' }, { key: 'head' }, null, { hand: 0 }, { key: 'body' }, { hand: 1 }, { key: 'finger' }, { key: 'feet' }, null];
+const DOLL: DollSlot[] = [{ key: 'neck' }, { key: 'head' }, { key: 'back' }, { hand: 0 }, { key: 'body' }, { hand: 1 }, { key: 'finger' }, { key: 'feet' }, { key: 'hands' }];
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -173,7 +173,8 @@ export class CharacterSheet {
       const diff = total - base;
       return el('div', `ln ${diff > 0 ? 'good' : diff < 0 ? 'bad' : ''}`, undefined, `${label} ${total}${diff ? ` (${signed(diff)})` : ''}`);
     };
-    const prim = (k: 'str' | 'dex' | 'vit' | 'wil') => h.def.attrs[k] + (h.def.primary === k ? h.level - 1 : 0);
+    // Base: born with, grown by levels and raised for good by elixirs; the rest comes from gear.
+    const prim = (k: 'str' | 'dex' | 'vit' | 'wil') => h.def.attrs[k] + (h.def.primary === k ? h.level - 1 : 0) + h.perm[k];
     const rows: HTMLElement[] = [
       attr('Сила', prim('str'), s.str),
       attr('Ловкость', prim('dex'), s.dex),
@@ -184,6 +185,7 @@ export class CharacterSheet {
       el('div', 'ln', undefined, `Меткость ${signed(s.accuracy)}%`),
     ];
     if (s.speed) rows.push(el('div', 'ln good', undefined, `Скорость атаки +${s.speed}%`));
+    if (s.thorns) rows.push(el('div', 'ln good', undefined, `Шипы ${s.thorns}`));
     for (const hand of [0, 1] as const) {
       const ws = weaponStats(h, hand, s);
       const label = hand === 0 ? 'Л' : 'П';

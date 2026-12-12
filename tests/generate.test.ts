@@ -3,7 +3,7 @@ import { dirDx, dirDy } from '../src/core/grid';
 import { Dungeon } from '../src/world/Dungeon';
 import { GEN_KINDS } from '../src/world/gen/generators';
 import { generateLevel } from '../src/world/gen/populate';
-import { type LevelDef, validateLevel } from '../src/world/level';
+import { blocksCell, type LevelDef, validateLevel } from '../src/world/level';
 
 /**
  * Can the party finish the floor? Walk from the start with every door/gate closed and secrets
@@ -14,7 +14,8 @@ function solvable(level: LevelDef): { ok: boolean; why?: string } {
   const d = Dungeon.fromAscii(level.map);
   const k = (x: number, y: number) => `${x},${y}`;
   const doors = new Map(level.objects.flatMap((o) => (o.type === 'door' ? [[k(o.x, o.y), o] as const] : [])));
-  const chests = new Set(level.objects.flatMap((o) => (o.type === 'chest' ? [k(o.x, o.y)] : [])));
+  // Chests, containers, workstations and big scenery fill their cells.
+  const chests = new Set(level.objects.flatMap((o) => (blocksCell(o) ? [k(o.x, o.y)] : [])));
   const opened = new Set<string>(level.objects.flatMap((o) => (o.type === 'door' && !o.lock && (o.kind === 'wood' || o.open) ? [k(o.x, o.y)] : [])));
   const secretsOpen = new Set<string>();
   let keys = 0;

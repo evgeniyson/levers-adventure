@@ -104,34 +104,121 @@ def key_magenta(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.clip(fg, 0, 255), alpha
 
 
+# Share of the icon a family's picture spans. The game holds short blades and wands by the middle
+# of the icon's diagonal (see FAMILY_GRIPS in PartyView), so they stay small; the rest fill it.
+FILL = {"dagger": 0.56, "parry": 0.56, "knives": 0.56, "wand": 0.56, "throwing_axe": 0.62}
+FULL = 1 / 1.08
+
+
+def make_icon(fg: np.ndarray, alpha: np.ndarray, fill: float = FULL) -> Image.Image | None:
+    """A keyed picture -> a game icon: cropped to its content, squared, ICON_SIZE, crisp edges."""
+    solid = alpha > 0.5
+    # Ignore stray specks: a row or column needs a couple of solid pixels to count.
+    rows = np.where(solid.sum(1) >= 2)[0]
+    cols = np.where(solid.sum(0) >= 2)[0]
+    if not len(rows) or not len(cols):
+        return None
+    y0, y1, x0, x1 = rows.min(), rows.max() + 1, cols.min(), cols.max() + 1
+    h, w = y1 - y0, x1 - x0
+    side = int(max(h, w) / fill)
+    cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
+    # Premultiplied downscale keeps edges from going dark/pink.
+    rgba = np.zeros((side, side, 4))
+    sy0, sx0 = cy - side // 2, cx - side // 2
+    ys0, xs0 = max(sy0, 0), max(sx0, 0)
+    ys1, xs1 = min(sy0 + side, fg.shape[0]), min(sx0 + side, fg.shape[1])
+    rgba[ys0 - sy0:ys1 - sy0, xs0 - sx0:xs1 - sx0, :3] = fg[ys0:ys1, xs0:xs1] * alpha[ys0:ys1, xs0:xs1, None]
+    rgba[ys0 - sy0:ys1 - sy0, xs0 - sx0:xs1 - sx0, 3] = alpha[ys0:ys1, xs0:xs1] * 255
+    big = Image.fromarray(rgba.astype(np.uint8), "RGBA")
+    small = np.asarray(big.resize((ICON_SIZE, ICON_SIZE), Image.Resampling.BOX)).astype(np.float64)
+    a = small[..., 3:4] / 255.0
+    col = np.where(a > 0, small[..., :3] / np.maximum(a, 1e-3), 0)
+    # Crisp pixel-art edge: binary alpha, except soft glow kept semi-transparent.
+    a2 = np.where(a > 0.55, 1.0, np.where(a > 0.2, a * 0.8, 0.0))
+    out = np.concatenate([np.clip(col, 0, 255), a2 * 255], -1).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def grid_cuts(solid: np.ndarray, axis: int, n: int) -> list[int]:
+    """Where to cut a sheet into n bands along an axis: the emptiest line near each 1/n mark,
+    so icons that stray a little from an even grid are still cut between, not through."""
+    profile = solid.sum(axis=axis).astype(np.float64)
+    length = len(profile)
+    edges = [0]
+    for k in range(1, n):
+        target = length * k / n
+        a, b = int(target - length / (2.6 * n)), int(target + length / (2.6 * n))
+        window = profile[a:b]
+        best = window.min() + max(1.0, profile.max() * 0.004)
+        # The middle of the empty run closest to the mark.
+        quiet = np.where(window <= best)[0]
+        runs = np.split(quiet, np.where(np.diff(quiet) > 1)[0] + 1)
+        centres = [a + (r[0] + r[-1]) / 2 for r in runs if len(r)]
+        edges.append(int(round(min(centres, key=lambda c: abs(c - target)))))
+    edges.append(length)
+    return edges
+
+
+def placeholders() -> tuple[Path, list[str]]:
+    p = ROOT / "art" / "placeholders.json"
+    return p, (json.loads(p.read_text()) if p.exists() else [])
+
+
 def process_items() -> None:
+    """Icons: the original single pictures (item_<name>), any other item_<icon> picture, and the
+    3x3 sheets listed in art/icon_sheets.json (sheet_NN). A real picture replaces the drawn
+    placeholder for good (it leaves art/placeholders.json)."""
     d = OUT / "items"
     d.mkdir(parents=True, exist_ok=True)
-    for name in ITEMS:
-        im = Image.open(find_source(f"item_{name}")).convert("RGB")
-        rgb = np.asarray(im).astype(np.float64)
-        fg, alpha = key_magenta(rgb)
-        ys, xs = np.where(alpha > 0.5)
-        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        h, w = y1 - y0, x1 - x0
-        side = int(max(h, w) * 1.08)
-        cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
-        # Premultiplied downscale keeps edges from going dark/pink.
-        rgba = np.zeros((side, side, 4))
-        sy0, sx0 = cy - side // 2, cx - side // 2
-        ys0, xs0 = max(sy0, 0), max(sx0, 0)
-        ys1, xs1 = min(sy0 + side, rgb.shape[0]), min(sx0 + side, rgb.shape[1])
-        rgba[ys0 - sy0:ys1 - sy0, xs0 - sx0:xs1 - sx0, :3] = fg[ys0:ys1, xs0:xs1] * alpha[ys0:ys1, xs0:xs1, None]
-        rgba[ys0 - sy0:ys1 - sy0, xs0 - sx0:xs1 - sx0, 3] = alpha[ys0:ys1, xs0:xs1] * 255
-        big = Image.fromarray(rgba.astype(np.uint8), "RGBA")
-        small = np.asarray(big.resize((ICON_SIZE, ICON_SIZE), Image.Resampling.BOX)).astype(np.float64)
-        a = small[..., 3:4] / 255.0
-        col = np.where(a > 0, small[..., :3] / np.maximum(a, 1e-3), 0)
-        # Crisp pixel-art edge: binary alpha, except soft glow kept semi-transparent.
-        a2 = np.where(a > 0.55, 1.0, np.where(a > 0.2, a * 0.8, 0.0))
-        out = np.concatenate([np.clip(col, 0, 255), a2 * 255], -1).astype(np.uint8)
-        Image.fromarray(out, "RGBA").save(d / f"{name}.png", optimize=True)
+    reg_path, generated = placeholders()
+    manifest = json.loads((ROOT / "art" / "item_manifest.json").read_text())
+    icons = sorted({i["icon"] for i in manifest} | set(ITEMS))
+    family = {i["icon"]: i["family"] for i in manifest}
+    # The original pictures have grips of their own and fill their icons.
+    fill = lambda name: FULL if name in ITEMS else FILL.get(family.get(name, ""), FULL)
+    made: list[str] = []
+    for name in icons:
+        try:
+            src = find_source(f"item_{name}")
+        except FileNotFoundError:
+            if name in ITEMS:
+                raise
+            continue
+        rgb = np.asarray(Image.open(src).convert("RGB")).astype(np.float64)
+        icon = make_icon(*key_magenta(rgb), fill(name))
+        if icon is None:
+            print("item", name, "— nothing on the picture, skipped")
+            continue
+        icon.save(d / f"{name}.png", optimize=True)
+        made.append(name)
         print("item", name)
+    sheets = json.loads((ROOT / "art" / "icon_sheets.json").read_text())["sheets"]
+    for sheet in sheets:
+        try:
+            src = find_source(sheet["sheet"])
+        except FileNotFoundError:
+            continue
+        rgb = np.asarray(Image.open(src).convert("RGB")).astype(np.float64)
+        fg, alpha = key_magenta(rgb)
+        solid = alpha > 0.5
+        ys, xs = grid_cuts(solid, 1, 3), grid_cuts(solid, 0, 3)
+        for k, entry in enumerate(sheet["icons"]):
+            r, c = divmod(k, 3)
+            cell = (slice(ys[r], ys[r + 1]), slice(xs[c], xs[c + 1]))
+            icon = make_icon(fg[cell], alpha[cell], fill(entry["id"]))
+            if icon is None:
+                print(sheet["sheet"], f"cell {k + 1}", entry["id"], "— empty, skipped")
+                continue
+            # A picture of its own wins over the sheet.
+            if entry["id"] in made:
+                continue
+            icon.save(d / f"{entry['id']}.png", optimize=True)
+            made.append(entry["id"])
+        print(sheet["sheet"], "->", ", ".join(e["id"] for e in sheet["icons"]))
+    left = [n for n in generated if n not in made]
+    if len(left) != len(generated):
+        reg_path.write_text(json.dumps(left, indent=1) + "\n")
+        print(f"placeholders: {len(generated) - len(left)} replaced by real art, {len(left)} left")
 
 
 # ----------------------------------------------------------------- textures
@@ -259,6 +346,10 @@ def process_app_icons() -> None:
 
 
 def main() -> int:
+    # `process_assets.py items`: only the icons (after a new batch of item art).
+    if sys.argv[1:] == ["items"]:
+        process_items()
+        return 0
     process_portraits()
     process_items()
     report = process_textures()

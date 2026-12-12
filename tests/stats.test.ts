@@ -15,11 +15,13 @@ function prng(seed: number): () => number {
 }
 
 describe('hero stats', () => {
-  it('starting heroes keep their familiar health and mana', () => {
+  it('starting heroes set out at full health and mana, their own gear counted', () => {
     const p = createParty();
-    expect(p.heroes.map((h) => heroStats(h).maxHp)).toEqual([48, 42, 32, 24]);
-    expect(p.heroes.map((h) => heroStats(h).maxMp)).toEqual([6, 12, 14, 30]);
-    expect(p.heroes.map((h) => h.hp)).toEqual([48, 42, 32, 24]);
+    // Isolde's sword is knight gear: +1 vitality (+3 health); Aldric's scroll is mage gear: +1 will (+2 mana).
+    expect(p.heroes.map((h) => heroStats(h).maxHp)).toEqual([48, 45, 32, 24]);
+    expect(p.heroes.map((h) => heroStats(h).maxMp)).toEqual([6, 12, 14, 32]);
+    expect(p.heroes.map((h) => h.hp)).toEqual([48, 45, 32, 24]);
+    expect(p.heroes.map((h) => h.mp)).toEqual([6, 12, 14, 32]);
   });
 
   it('a shield in hand adds armour and evasion', () => {
@@ -34,9 +36,9 @@ describe('hero stats', () => {
 
   it('strength adds to melee damage, will to spells, speed shortens cooldown', () => {
     const p = createParty();
-    const torvik = p.heroes[0]; // str 15 -> +2
-    expect(weaponStats(torvik, 0)).toMatchObject({ kind: 'melee', min: 6, max: 11, cooldown: 3 });
-    const aldric = p.heroes[3]; // wil 16 -> +3
+    const torvik = p.heroes[0]; // str 15 + 1 (his own axe) -> +3
+    expect(weaponStats(torvik, 0)).toMatchObject({ kind: 'melee', min: 7, max: 12, cooldown: 3 });
+    const aldric = p.heroes[3]; // wil 16 + 1 (his own scroll) -> +3
     expect(weaponStats(aldric, 1)).toMatchObject({ kind: 'spell', min: 7, max: 11, mana: 4 });
     expect(weaponStats(torvik, 1)).toBeNull(); // the shield does not strike
   });

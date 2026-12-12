@@ -1,6 +1,6 @@
 import type { Dir } from '../core/grid';
 import { getSlot, moveItem, type SlotRef, sameSlot, useOnHero } from '../game/inventory';
-import { item } from '../game/items';
+import { isDrinkable, item } from '../game/items';
 import type { HeroState, PartyState } from '../game/party';
 import type { SfxId } from '../game/sounds';
 import { heroStats } from '../game/stats';
@@ -61,6 +61,10 @@ export class Hud {
   onTimeSpent: (ticks: number) => void = () => {};
   /** Current game time, for cooldown shades. */
   now: () => number = () => 0;
+  /** A hero drank or ate something (for the sparkle). */
+  onUsed: (hero: number, id: string) => void = () => {};
+  /** The two-tap selection changed (the crafting panel follows it). */
+  onSelectionChange: () => void = () => {};
 
   constructor(
     panel: HTMLElement,
@@ -152,6 +156,16 @@ export class Hud {
     this.selected = ref;
     if (ref) for (const e of this.slotEls(ref)) e.classList.add('selected');
     this.sheet.refreshCard();
+    this.onSelectionChange();
+  }
+
+  /** The item picked with the first of two taps, if any. */
+  get selection(): SlotRef | null {
+    return this.selected;
+  }
+
+  clearSelection(): void {
+    this.select(null);
   }
 
   private tapSlot(ref: SlotRef): void {
@@ -180,10 +194,11 @@ export class Hud {
       const from = this.selected;
       const id = getSlot(this.party, from);
       this.select(null);
-      if (id && (item(id).heal || item(id).mana)) {
+      if (id && isDrinkable(item(id))) {
         const r = useOnHero(this.party, from, hero);
         if (r.ok) {
           this.onSound('drink');
+          this.onUsed(hero, id);
           this.onTimeSpent(0.5);
         }
         if (r.message) this.showToast(r.message);

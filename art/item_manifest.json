@@ -1,0 +1,1931 @@
+[
+ {
+  "id": "axe",
+  "name": "Топор",
+  "icon": "axe",
+  "family": "axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 1,
+  "description": "Тяжёлый топор с зазубренным лезвием."
+ },
+ {
+  "id": "bearded_axe",
+  "name": "Бородовидный топор",
+  "icon": "bearded_axe",
+  "family": "axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 2,
+  "description": "Длинная «борода» лезвия цепляет щиты и края доспехов."
+ },
+ {
+  "id": "dwarf_axe",
+  "name": "Дварфийский топор",
+  "icon": "dwarf_axe",
+  "family": "axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 3,
+  "description": "Идеально уравновешен. На обухе клеймо горной кузни."
+ },
+ {
+  "id": "rune_axe",
+  "name": "Рунный топор",
+  "icon": "rune_axe",
+  "family": "axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 4,
+  "element": "shock",
+  "description": "Руны на лезвии гудят перед ударом, как гроза в шахте."
+ },
+ {
+  "id": "king_axe",
+  "name": "Топор Горного короля",
+  "icon": "king_axe",
+  "family": "axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 5,
+  "description": "Им короновали вождей. Лезвие не тупится уже триста лет."
+ },
+ {
+  "id": "greataxe",
+  "name": "Секира",
+  "icon": "greataxe",
+  "family": "greataxe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 2,
+  "twoHanded": true,
+  "description": "Двуручная. Один взмах — и проход свободен."
+ },
+ {
+  "id": "executioner_axe",
+  "name": "Палаческая секира",
+  "icon": "executioner_axe",
+  "family": "greataxe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 4,
+  "twoHanded": true,
+  "description": "Широкое лезвие тянет руки вниз, а врагов — в могилу."
+ },
+ {
+  "id": "hammer",
+  "name": "Молот",
+  "icon": "hammer",
+  "family": "hammer",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 1,
+  "description": "Дробит кости и доспехи: часть брони врага не спасает."
+ },
+ {
+  "id": "war_hammer",
+  "name": "Боевой молот",
+  "icon": "war_hammer",
+  "family": "hammer",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 3,
+  "description": "Клюв с обратной стороны пробивает латы насквозь."
+ },
+ {
+  "id": "sledge",
+  "name": "Кувалда",
+  "icon": "sledge",
+  "family": "maul",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 2,
+  "twoHanded": true,
+  "description": "Двуручная. Шахтёрский инструмент, ставший оружием."
+ },
+ {
+  "id": "thunder_maul",
+  "name": "Громовой молот",
+  "icon": "thunder_maul",
+  "family": "maul",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 5,
+  "element": "shock",
+  "twoHanded": true,
+  "description": "Удар отзывается раскатом грома под сводами."
+ },
+ {
+  "id": "throwing_axe",
+  "name": "Метательный топор",
+  "icon": "throwing_axe",
+  "family": "throwing_axe",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 2,
+  "description": "Бросок на три клетки — и топор сам возвращается в руку."
+ },
+ {
+  "id": "round_shield",
+  "name": "Круглый щит",
+  "icon": "round_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 1,
+  "description": "Липовые доски, железный умбон, ремни из бычьей кожи."
+ },
+ {
+  "id": "spiked_shield",
+  "name": "Шипастый щит",
+  "icon": "spiked_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 3,
+  "description": "Кто бьёт по нему — сам натыкается на шипы."
+ },
+ {
+  "id": "dwarf_shield",
+  "name": "Дварфийский щит",
+  "icon": "dwarf_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "warrior",
+  "tier": 5,
+  "description": "Окован глубинной сталью. Выдержит обвал."
+ },
+ {
+  "id": "horned_helm",
+  "name": "Рогатый шлем",
+  "icon": "horned_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "warrior",
+  "tier": 1,
+  "weight": "heavy",
+  "description": "Турьи рога и железный обод. Враги видят их издалека."
+ },
+ {
+  "id": "dwarf_helm",
+  "name": "Дварфийский шлем",
+  "icon": "dwarf_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "warrior",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Глухой, с наносником и бармицей."
+ },
+ {
+  "id": "berserker_helm",
+  "name": "Шлем берсерка",
+  "icon": "berserker_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "warrior",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Внутри пахнет кровью и яростью."
+ },
+ {
+  "id": "king_helm",
+  "name": "Шлем Горного короля",
+  "icon": "king_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "warrior",
+  "tier": 5,
+  "weight": "heavy",
+  "description": "Венчает голову того, кто ведёт кланы в бой."
+ },
+ {
+  "id": "hide_armor",
+  "name": "Доспех из шкур",
+  "icon": "hide_armor",
+  "family": "jerkin",
+  "slot": "body",
+  "cls": "warrior",
+  "tier": 1,
+  "weight": "light",
+  "description": "Грубые шкуры, нашитые на кожаную основу."
+ },
+ {
+  "id": "scale_mail",
+  "name": "Чешуйчатый доспех",
+  "icon": "scale_mail",
+  "family": "plate",
+  "slot": "body",
+  "cls": "warrior",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Сотни стальных пластин, как чешуя ящера."
+ },
+ {
+  "id": "dwarf_plate",
+  "name": "Дварфийская броня",
+  "icon": "dwarf_plate",
+  "family": "plate",
+  "slot": "body",
+  "cls": "warrior",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Тяжела, как наковальня, и так же надёжна."
+ },
+ {
+  "id": "rune_plate",
+  "name": "Рунные латы",
+  "icon": "rune_plate",
+  "family": "plate",
+  "slot": "body",
+  "cls": "warrior",
+  "tier": 5,
+  "weight": "heavy",
+  "description": "Руны на нагруднике светятся, когда рядом враг."
+ },
+ {
+  "id": "leather_gauntlets",
+  "name": "Кожаные рукавицы",
+  "icon": "leather_gauntlets",
+  "family": "gloves",
+  "slot": "hands",
+  "cls": "warrior",
+  "tier": 1,
+  "weight": "light",
+  "description": "Толстая кожа, нашитые железные бляхи."
+ },
+ {
+  "id": "berserker_gauntlets",
+  "name": "Рукавицы берсерка",
+  "icon": "berserker_gauntlets",
+  "family": "gauntlets",
+  "slot": "hands",
+  "cls": "warrior",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Руки в них сами просятся в бой."
+ },
+ {
+  "id": "iron_boots",
+  "name": "Окованные сапоги",
+  "icon": "iron_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "warrior",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Носки окованы железом. Удобно пинать двери."
+ },
+ {
+  "id": "king_boots",
+  "name": "Сапоги Горного короля",
+  "icon": "king_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "warrior",
+  "tier": 4,
+  "weight": "heavy",
+  "description": "Твёрдо стоят на любом камне."
+ },
+ {
+  "id": "fur_cloak",
+  "name": "Меховой плащ",
+  "icon": "fur_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "warrior",
+  "tier": 1,
+  "description": "Тёплый, тяжёлый, пахнет дымом стоянок."
+ },
+ {
+  "id": "troll_cloak",
+  "name": "Плащ из шкуры тролля",
+  "icon": "troll_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "warrior",
+  "tier": 3,
+  "description": "Шкура тролля до сих пор пытается зарастить дыры."
+ },
+ {
+  "id": "rage_ring",
+  "name": "Кольцо ярости",
+  "icon": "rage_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "warrior",
+  "tier": 2,
+  "description": "Тяжёлое железное кольцо с красной искрой внутри."
+ },
+ {
+  "id": "blood_ring",
+  "name": "Кольцо крови",
+  "icon": "blood_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "warrior",
+  "tier": 4,
+  "description": "Тёплое, будто живое. Пульсирует в такт сердцу."
+ },
+ {
+  "id": "fang_necklace",
+  "name": "Клык на шнурке",
+  "icon": "fang_necklace",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "warrior",
+  "tier": 1,
+  "description": "Клык первого зверя, убитого голыми руками."
+ },
+ {
+  "id": "chieftain_amulet",
+  "name": "Амулет вождя",
+  "icon": "chieftain_amulet",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "warrior",
+  "tier": 3,
+  "description": "Знак власти над кланом: золото и рубин."
+ },
+ {
+  "id": "sword",
+  "name": "Меч",
+  "icon": "sword",
+  "family": "sword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 1,
+  "description": "Простой стальной меч."
+ },
+ {
+  "id": "longsword",
+  "name": "Длинный меч",
+  "icon": "longsword",
+  "family": "sword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 2,
+  "description": "Длинная гарда и долы на клинке. Меч настоящего рыцаря."
+ },
+ {
+  "id": "knight_sword",
+  "name": "Рыцарский меч",
+  "icon": "knight_sword",
+  "family": "sword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 3,
+  "description": "Его вручают в день посвящения вместе с клятвой."
+ },
+ {
+  "id": "blessed_blade",
+  "name": "Освящённый клинок",
+  "icon": "blessed_blade",
+  "family": "sword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 4,
+  "element": "holy",
+  "description": "Освящён в храме у моря. Нежить его боится."
+ },
+ {
+  "id": "dawn_blade",
+  "name": "Клинок рассвета",
+  "icon": "dawn_blade",
+  "family": "sword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 5,
+  "element": "holy",
+  "description": "Светится бледным золотом, как небо перед восходом."
+ },
+ {
+  "id": "greatsword",
+  "name": "Двуручный меч",
+  "icon": "greatsword",
+  "family": "greatsword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 2,
+  "twoHanded": true,
+  "description": "Почти в рост человека. Держать двумя руками."
+ },
+ {
+  "id": "flamberge",
+  "name": "Фламберг",
+  "icon": "flamberge",
+  "family": "greatsword",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 4,
+  "element": "fire",
+  "twoHanded": true,
+  "description": "Волнистый клинок рвёт раны и оставляет за собой огонь."
+ },
+ {
+  "id": "mace",
+  "name": "Булава",
+  "icon": "mace",
+  "family": "mace",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 1,
+  "description": "Шипастое навершие на железной рукояти. Сминает доспехи."
+ },
+ {
+  "id": "morning_star",
+  "name": "Моргенштерн",
+  "icon": "morning_star",
+  "family": "mace",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 3,
+  "description": "Утренняя звезда: шар в шипах, что гасит чужие жизни."
+ },
+ {
+  "id": "spear",
+  "name": "Копьё",
+  "icon": "spear",
+  "family": "spear",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 1,
+  "twoHanded": true,
+  "description": "Достаёт врага и из второго ряда."
+ },
+ {
+  "id": "halberd",
+  "name": "Алебарда",
+  "icon": "halberd",
+  "family": "spear",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 3,
+  "twoHanded": true,
+  "description": "Топор, крюк и пика на одном древке. Бьёт и из второго ряда."
+ },
+ {
+  "id": "glaive",
+  "name": "Глефа",
+  "icon": "glaive",
+  "family": "spear",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 5,
+  "element": "holy",
+  "twoHanded": true,
+  "description": "Изогнутое лезвие на длинном древке, освящённое у алтаря."
+ },
+ {
+  "id": "kite_shield",
+  "name": "Каплевидный щит",
+  "icon": "kite_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 2,
+  "description": "Длинный щит всадника, с гербом на лицевой стороне."
+ },
+ {
+  "id": "tower_shield",
+  "name": "Башенный щит",
+  "icon": "tower_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 3,
+  "description": "Стена, которую носят с собой."
+ },
+ {
+  "id": "dawn_shield",
+  "name": "Щит рассвета",
+  "icon": "dawn_shield",
+  "family": "shield",
+  "slot": "hand",
+  "cls": "knight",
+  "tier": 5,
+  "description": "Солнечный диск на щите горит даже в полной тьме."
+ },
+ {
+  "id": "mail_coif",
+  "name": "Кольчужный капюшон",
+  "icon": "mail_coif",
+  "family": "helm",
+  "slot": "head",
+  "cls": "knight",
+  "tier": 1,
+  "weight": "heavy",
+  "description": "Мелкие кольца закрывают голову и шею."
+ },
+ {
+  "id": "bascinet",
+  "name": "Бацинет",
+  "icon": "bascinet",
+  "family": "helm",
+  "slot": "head",
+  "cls": "knight",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Острый шлем с поднимающимся забралом."
+ },
+ {
+  "id": "great_helm",
+  "name": "Большой шлем",
+  "icon": "great_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "knight",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Глухое ведро из стали. Узкая прорезь, зато голова цела."
+ },
+ {
+  "id": "paladin_helm",
+  "name": "Шлем паладина",
+  "icon": "paladin_helm",
+  "family": "helm",
+  "slot": "head",
+  "cls": "knight",
+  "tier": 5,
+  "weight": "heavy",
+  "description": "Серебряные крылья по бокам и молитва на ободе."
+ },
+ {
+  "id": "gambeson",
+  "name": "Стёганка",
+  "icon": "gambeson",
+  "family": "jerkin",
+  "slot": "body",
+  "cls": "knight",
+  "tier": 1,
+  "weight": "cloth",
+  "description": "Толстая стёганая куртка. Её носят под доспехом и вместо него."
+ },
+ {
+  "id": "brigandine",
+  "name": "Бригантина",
+  "icon": "brigandine",
+  "family": "plate",
+  "slot": "body",
+  "cls": "knight",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Стальные пластины, приклёпанные к суконной основе."
+ },
+ {
+  "id": "plate_armor",
+  "name": "Латы",
+  "icon": "plate_armor",
+  "family": "plate",
+  "slot": "body",
+  "cls": "knight",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Сплошная сталь от шеи до колен."
+ },
+ {
+  "id": "paladin_plate",
+  "name": "Латы паладина",
+  "icon": "paladin_plate",
+  "family": "plate",
+  "slot": "body",
+  "cls": "knight",
+  "tier": 5,
+  "weight": "heavy",
+  "description": "Белая сталь с золотой гравировкой. Светлеет рядом с нежитью."
+ },
+ {
+  "id": "mail_gloves",
+  "name": "Кольчужные перчатки",
+  "icon": "mail_gloves",
+  "family": "gauntlets",
+  "slot": "hands",
+  "cls": "knight",
+  "tier": 1,
+  "weight": "heavy",
+  "description": "Кольчуга на кожаной подкладке."
+ },
+ {
+  "id": "plate_gauntlets",
+  "name": "Латные перчатки",
+  "icon": "plate_gauntlets",
+  "family": "gauntlets",
+  "slot": "hands",
+  "cls": "knight",
+  "tier": 3,
+  "weight": "heavy",
+  "description": "Каждый палец — отдельная пластина."
+ },
+ {
+  "id": "plate_boots",
+  "name": "Латные сапоги",
+  "icon": "plate_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "knight",
+  "tier": 2,
+  "weight": "heavy",
+  "description": "Гремят на каждом шагу, зато ноги целы."
+ },
+ {
+  "id": "paladin_sabatons",
+  "name": "Сабатоны паладина",
+  "icon": "paladin_sabatons",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "knight",
+  "tier": 4,
+  "weight": "heavy",
+  "description": "Стальные башмаки с серебряными шпорами."
+ },
+ {
+  "id": "heraldic_cloak",
+  "name": "Плащ с гербом",
+  "icon": "heraldic_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "knight",
+  "tier": 1,
+  "description": "Синее сукно, белый лев на спине."
+ },
+ {
+  "id": "royal_mantle",
+  "name": "Королевская мантия",
+  "icon": "royal_mantle",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "knight",
+  "tier": 4,
+  "description": "Подбита горностаем. Дарована за спасение короны."
+ },
+ {
+  "id": "oath_ring",
+  "name": "Перстень клятвы",
+  "icon": "oath_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "knight",
+  "tier": 2,
+  "description": "На печатке выбиты слова присяги."
+ },
+ {
+  "id": "warden_ring",
+  "name": "Перстень стража",
+  "icon": "warden_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "knight",
+  "tier": 4,
+  "description": "Носили хранители ворот. Не дрогнули ни разу."
+ },
+ {
+  "id": "holy_medallion",
+  "name": "Священный медальон",
+  "icon": "holy_medallion",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "knight",
+  "tier": 1,
+  "description": "Серебряный знак солнца на цепочке."
+ },
+ {
+  "id": "reliquary",
+  "name": "Реликварий",
+  "icon": "reliquary",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "knight",
+  "tier": 3,
+  "description": "Под стеклом — осколок щита древнего святого."
+ },
+ {
+  "id": "bow",
+  "name": "Лук",
+  "icon": "bow",
+  "family": "bow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 1,
+  "twoHanded": true,
+  "description": "Бьёт издалека, даже из заднего ряда."
+ },
+ {
+  "id": "hunting_bow",
+  "name": "Охотничий лук",
+  "icon": "hunting_bow",
+  "family": "bow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 2,
+  "twoHanded": true,
+  "description": "Тугой, из рога и ясеня. Бьёт оленя на бегу."
+ },
+ {
+  "id": "longbow",
+  "name": "Длинный лук",
+  "icon": "longbow",
+  "family": "longbow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 3,
+  "twoHanded": true,
+  "description": "В рост стрелка. Стрела летит на семь клеток."
+ },
+ {
+  "id": "elven_bow",
+  "name": "Эльфийский лук",
+  "icon": "elven_bow",
+  "family": "longbow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 4,
+  "twoHanded": true,
+  "description": "Лёгкий как ветка и тугой как струна арфы."
+ },
+ {
+  "id": "moon_bow",
+  "name": "Лук лунного света",
+  "icon": "moon_bow",
+  "family": "longbow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 5,
+  "element": "frost",
+  "twoHanded": true,
+  "description": "Стрелы из него оставляют в воздухе иней."
+ },
+ {
+  "id": "crossbow",
+  "name": "Арбалет",
+  "icon": "crossbow",
+  "family": "crossbow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 2,
+  "twoHanded": true,
+  "description": "Медленный, но болт пробивает броню."
+ },
+ {
+  "id": "heavy_crossbow",
+  "name": "Тяжёлый арбалет",
+  "icon": "heavy_crossbow",
+  "family": "crossbow",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 4,
+  "twoHanded": true,
+  "description": "Взводится воротом. Болт проходит доспех насквозь."
+ },
+ {
+  "id": "dagger",
+  "name": "Кинжал",
+  "icon": "dagger",
+  "family": "dagger",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 1,
+  "description": "Короткий, но быстрый клинок."
+ },
+ {
+  "id": "stiletto",
+  "name": "Стилет",
+  "icon": "stiletto",
+  "family": "dagger",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 2,
+  "description": "Узкий трёхгранный клинок ищет щели в доспехах."
+ },
+ {
+  "id": "venom_dagger",
+  "name": "Отравленный кинжал",
+  "icon": "venom_dagger",
+  "family": "dagger",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 3,
+  "element": "poison",
+  "description": "Желобок на клинке всегда влажный от яда."
+ },
+ {
+  "id": "shadow_blade",
+  "name": "Клинок тени",
+  "icon": "shadow_blade",
+  "family": "dagger",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 5,
+  "description": "Его не видно в темноте — только чувствуется."
+ },
+ {
+  "id": "throwing_knives",
+  "name": "Метательные ножи",
+  "icon": "throwing_knives",
+  "family": "knives",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 2,
+  "description": "Связка ножей: бьют на четыре клетки из любого ряда."
+ },
+ {
+  "id": "buckler",
+  "name": "Баклер",
+  "icon": "buckler",
+  "family": "buckler",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 1,
+  "description": "Маленький круглый щит. Им отводят удары, а не ловят."
+ },
+ {
+  "id": "parrying_dagger",
+  "name": "Дага",
+  "icon": "parrying_dagger",
+  "family": "parry",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 3,
+  "description": "Кинжал для левой руки: отбивает клинки."
+ },
+ {
+  "id": "elven_buckler",
+  "name": "Эльфийский баклер",
+  "icon": "elven_buckler",
+  "family": "buckler",
+  "slot": "hand",
+  "cls": "ranger",
+  "tier": 4,
+  "description": "Выточен из сердцевины лунного дуба."
+ },
+ {
+  "id": "hood",
+  "name": "Капюшон",
+  "icon": "hood",
+  "family": "hood",
+  "slot": "head",
+  "cls": "ranger",
+  "tier": 1,
+  "weight": "light",
+  "description": "Тёмно-зелёное сукно. Прячет лицо в тени."
+ },
+ {
+  "id": "ranger_mask",
+  "name": "Маска следопыта",
+  "icon": "ranger_mask",
+  "family": "mask",
+  "slot": "head",
+  "cls": "ranger",
+  "tier": 2,
+  "weight": "light",
+  "description": "Кожаная полумаска: ничто не отвлекает от цели."
+ },
+ {
+  "id": "shadow_hood",
+  "name": "Капюшон теней",
+  "icon": "shadow_hood",
+  "family": "hood",
+  "slot": "head",
+  "cls": "ranger",
+  "tier": 3,
+  "weight": "light",
+  "description": "В нём трудно разглядеть даже лицо."
+ },
+ {
+  "id": "elven_circlet",
+  "name": "Эльфийский венец",
+  "icon": "elven_circlet",
+  "family": "circlet",
+  "slot": "head",
+  "cls": "ranger",
+  "tier": 5,
+  "description": "Серебряные листья, сплетённые в обруч."
+ },
+ {
+  "id": "leather_jacket",
+  "name": "Кожаная куртка",
+  "icon": "leather_jacket",
+  "family": "jerkin",
+  "slot": "body",
+  "cls": "ranger",
+  "tier": 1,
+  "weight": "light",
+  "description": "Мягкая, не скрипит и не стесняет движений."
+ },
+ {
+  "id": "studded_leather",
+  "name": "Проклёпанная кожа",
+  "icon": "studded_leather",
+  "family": "jerkin",
+  "slot": "body",
+  "cls": "ranger",
+  "tier": 2,
+  "weight": "light",
+  "description": "Кожаный доспех с рядами стальных заклёпок."
+ },
+ {
+  "id": "elven_mail",
+  "name": "Эльфийская кольчуга",
+  "icon": "elven_mail",
+  "family": "plate",
+  "slot": "body",
+  "cls": "ranger",
+  "tier": 3,
+  "weight": "light",
+  "description": "Тонкие кольца из лунного серебра. Почти невесома."
+ },
+ {
+  "id": "shadow_armor",
+  "name": "Доспех теней",
+  "icon": "shadow_armor",
+  "family": "jerkin",
+  "slot": "body",
+  "cls": "ranger",
+  "tier": 5,
+  "weight": "light",
+  "description": "Чёрная кожа, поглощающая свет."
+ },
+ {
+  "id": "archer_bracers",
+  "name": "Наручи лучника",
+  "icon": "archer_bracers",
+  "family": "gloves",
+  "slot": "hands",
+  "cls": "ranger",
+  "tier": 1,
+  "weight": "light",
+  "description": "Тетива больше не бьёт по руке."
+ },
+ {
+  "id": "hunter_gloves",
+  "name": "Перчатки охотника",
+  "icon": "hunter_gloves",
+  "family": "gloves",
+  "slot": "hands",
+  "cls": "ranger",
+  "tier": 3,
+  "weight": "light",
+  "description": "Тонкие пальцы, грубые ладони."
+ },
+ {
+  "id": "soft_boots",
+  "name": "Мягкие сапоги",
+  "icon": "soft_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "ranger",
+  "tier": 1,
+  "weight": "light",
+  "description": "Шаг в них не слышно даже на камне."
+ },
+ {
+  "id": "elven_boots",
+  "name": "Эльфийские сапоги",
+  "icon": "elven_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "ranger",
+  "tier": 3,
+  "weight": "light",
+  "description": "Не оставляют следов ни в пыли, ни в снегу."
+ },
+ {
+  "id": "quiver",
+  "name": "Колчан",
+  "icon": "quiver",
+  "family": "quiver",
+  "slot": "back",
+  "cls": "ranger",
+  "tier": 1,
+  "description": "Стрелы всегда под рукой — носится за спиной."
+ },
+ {
+  "id": "enchanted_quiver",
+  "name": "Зачарованный колчан",
+  "icon": "enchanted_quiver",
+  "family": "quiver",
+  "slot": "back",
+  "cls": "ranger",
+  "tier": 3,
+  "description": "Стрелы в нём сами ложатся в пальцы."
+ },
+ {
+  "id": "ranger_cloak",
+  "name": "Плащ следопыта",
+  "icon": "ranger_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "ranger",
+  "tier": 4,
+  "description": "Пёстрый, как лесная подстилка. Сливается с тенью."
+ },
+ {
+  "id": "wind_ring",
+  "name": "Кольцо ветра",
+  "icon": "wind_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "ranger",
+  "tier": 2,
+  "description": "Внутри камня кружится крохотный вихрь."
+ },
+ {
+  "id": "eagle_ring",
+  "name": "Кольцо орла",
+  "icon": "eagle_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "ranger",
+  "tier": 4,
+  "description": "Видишь дальше, чем можешь дотянуться."
+ },
+ {
+  "id": "feather_pendant",
+  "name": "Подвеска из пера",
+  "icon": "feather_pendant",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "ranger",
+  "tier": 1,
+  "description": "Перо совы на кожаном шнурке."
+ },
+ {
+  "id": "forest_amulet",
+  "name": "Амулет леса",
+  "icon": "forest_amulet",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "ranger",
+  "tier": 3,
+  "description": "Изумруд в оправе из живой лозы."
+ },
+ {
+  "id": "scroll",
+  "name": "Свиток",
+  "icon": "scroll",
+  "family": "scroll",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 1,
+  "element": "fire",
+  "description": "Огненная искра: бьёт издалека, тратит ману."
+ },
+ {
+  "id": "frost_scroll",
+  "name": "Свиток льда",
+  "icon": "frost_scroll",
+  "family": "scroll",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 2,
+  "element": "frost",
+  "description": "Ледяное копьё сковывает врага холодом."
+ },
+ {
+  "id": "storm_scroll",
+  "name": "Свиток молний",
+  "icon": "storm_scroll",
+  "family": "scroll",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 3,
+  "element": "shock",
+  "description": "Молния не замечает ни щитов, ни доспехов."
+ },
+ {
+  "id": "wand",
+  "name": "Волшебная палочка",
+  "icon": "wand",
+  "family": "wand",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 1,
+  "element": "arcane",
+  "description": "Быстрые искры чистой магии. Мало маны, мало урона."
+ },
+ {
+  "id": "fire_wand",
+  "name": "Жезл огня",
+  "icon": "fire_wand",
+  "family": "wand",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 2,
+  "element": "fire",
+  "description": "Наконечник раскалён добела."
+ },
+ {
+  "id": "frost_wand",
+  "name": "Жезл холода",
+  "icon": "frost_wand",
+  "family": "wand",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 3,
+  "element": "frost",
+  "description": "Покрыт инеем даже в жару."
+ },
+ {
+  "id": "storm_wand",
+  "name": "Жезл бури",
+  "icon": "storm_wand",
+  "family": "wand",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 4,
+  "element": "shock",
+  "description": "Между зубцами навершия пляшут искры."
+ },
+ {
+  "id": "staff",
+  "name": "Посох",
+  "icon": "staff",
+  "family": "staff",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 1,
+  "element": "arcane",
+  "twoHanded": true,
+  "description": "Двуручный. Сильные заклинания и запас маны."
+ },
+ {
+  "id": "fire_staff",
+  "name": "Огненный посох",
+  "icon": "fire_staff",
+  "family": "staff",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 2,
+  "element": "fire",
+  "twoHanded": true,
+  "description": "В навершии тлеет уголь, что не гаснет никогда."
+ },
+ {
+  "id": "frost_staff",
+  "name": "Ледяной посох",
+  "icon": "frost_staff",
+  "family": "staff",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 3,
+  "element": "frost",
+  "twoHanded": true,
+  "description": "Вокруг него воздух звенит от мороза."
+ },
+ {
+  "id": "storm_staff",
+  "name": "Посох бури",
+  "icon": "storm_staff",
+  "family": "staff",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 4,
+  "element": "shock",
+  "twoHanded": true,
+  "description": "В кристалле на вершине заперта гроза."
+ },
+ {
+  "id": "archmage_staff",
+  "name": "Посох архимага",
+  "icon": "archmage_staff",
+  "family": "staff",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 5,
+  "element": "arcane",
+  "twoHanded": true,
+  "description": "Им владел глава Звёздной коллегии."
+ },
+ {
+  "id": "orb",
+  "name": "Хрустальная сфера",
+  "icon": "orb",
+  "family": "orb",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 1,
+  "description": "В её глубине плавают огоньки. Держать во второй руке."
+ },
+ {
+  "id": "tome",
+  "name": "Фолиант",
+  "icon": "tome",
+  "family": "tome",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 2,
+  "description": "Учебник заклинаний с пометками на полях."
+ },
+ {
+  "id": "grimoire",
+  "name": "Гримуар",
+  "icon": "grimoire",
+  "family": "tome",
+  "slot": "hand",
+  "cls": "mage",
+  "tier": 4,
+  "description": "Переплёт тёплый, а страницы шепчут."
+ },
+ {
+  "id": "wizard_hat",
+  "name": "Остроконечная шляпа",
+  "icon": "wizard_hat",
+  "family": "hat",
+  "slot": "head",
+  "cls": "mage",
+  "tier": 1,
+  "weight": "cloth",
+  "description": "Широкие поля, звёзды по тулье."
+ },
+ {
+  "id": "sorcerer_hood",
+  "name": "Капюшон чародея",
+  "icon": "sorcerer_hood",
+  "family": "hood",
+  "slot": "head",
+  "cls": "mage",
+  "tier": 2,
+  "weight": "cloth",
+  "description": "Глубокий капюшон с серебряной вышивкой."
+ },
+ {
+  "id": "sage_circlet",
+  "name": "Венец мудреца",
+  "icon": "sage_circlet",
+  "family": "circlet",
+  "slot": "head",
+  "cls": "mage",
+  "tier": 3,
+  "description": "Тонкий обруч с сапфиром во лбу."
+ },
+ {
+  "id": "astral_crown",
+  "name": "Корона звездочёта",
+  "icon": "astral_crown",
+  "family": "circlet",
+  "slot": "head",
+  "cls": "mage",
+  "tier": 5,
+  "description": "Над зубцами висят крошечные огни созвездий."
+ },
+ {
+  "id": "robe",
+  "name": "Мантия",
+  "icon": "robe",
+  "family": "robe",
+  "slot": "body",
+  "cls": "mage",
+  "tier": 1,
+  "weight": "cloth",
+  "description": "Простая шерстяная мантия ученика."
+ },
+ {
+  "id": "sorcerer_robe",
+  "name": "Мантия чародея",
+  "icon": "sorcerer_robe",
+  "family": "robe",
+  "slot": "body",
+  "cls": "mage",
+  "tier": 2,
+  "weight": "cloth",
+  "description": "Синий шёлк, расшитый рунами."
+ },
+ {
+  "id": "elemental_robe",
+  "name": "Мантия стихий",
+  "icon": "elemental_robe",
+  "family": "robe",
+  "slot": "body",
+  "cls": "mage",
+  "tier": 3,
+  "weight": "cloth",
+  "description": "Ткань переливается то огнём, то льдом."
+ },
+ {
+  "id": "starry_robe",
+  "name": "Звёздная мантия",
+  "icon": "starry_robe",
+  "family": "robe",
+  "slot": "body",
+  "cls": "mage",
+  "tier": 5,
+  "weight": "cloth",
+  "description": "Ночное небо, сотканное в ткань."
+ },
+ {
+  "id": "silk_gloves",
+  "name": "Шёлковые перчатки",
+  "icon": "silk_gloves",
+  "family": "gloves",
+  "slot": "hands",
+  "cls": "mage",
+  "tier": 1,
+  "weight": "cloth",
+  "description": "Пальцы в них скользят по рунам свитка."
+ },
+ {
+  "id": "sorcerer_gloves",
+  "name": "Перчатки чародея",
+  "icon": "sorcerer_gloves",
+  "family": "gloves",
+  "slot": "hands",
+  "cls": "mage",
+  "tier": 3,
+  "weight": "cloth",
+  "description": "Вышитые знаки на ладонях светятся при касании."
+ },
+ {
+  "id": "sandals",
+  "name": "Сандалии",
+  "icon": "sandals",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "mage",
+  "tier": 1,
+  "weight": "cloth",
+  "description": "Лёгкие, удобные. Холодно, зато быстро."
+ },
+ {
+  "id": "wanderer_boots",
+  "name": "Сапоги странника",
+  "icon": "wanderer_boots",
+  "family": "boots",
+  "slot": "feet",
+  "cls": "mage",
+  "tier": 3,
+  "weight": "cloth",
+  "description": "Исходили полмира и не протёрлись."
+ },
+ {
+  "id": "sorcerer_cloak",
+  "name": "Плащ чародея",
+  "icon": "sorcerer_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "mage",
+  "tier": 1,
+  "description": "Тёмно-синий, с капюшоном и застёжкой-полумесяцем."
+ },
+ {
+  "id": "star_cloak",
+  "name": "Плащ звёзд",
+  "icon": "star_cloak",
+  "family": "cloak",
+  "slot": "back",
+  "cls": "mage",
+  "tier": 4,
+  "description": "По подкладке медленно плывут звёзды."
+ },
+ {
+  "id": "spell_ring",
+  "name": "Кольцо чар",
+  "icon": "spell_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "mage",
+  "tier": 1,
+  "description": "Тонкое серебро с голубым камнем."
+ },
+ {
+  "id": "archmage_ring",
+  "name": "Кольцо архимага",
+  "icon": "archmage_ring",
+  "family": "ring",
+  "slot": "finger",
+  "cls": "mage",
+  "tier": 4,
+  "description": "Знак высшей ступени Звёздной коллегии."
+ },
+ {
+  "id": "talisman",
+  "name": "Талисман",
+  "icon": "talisman",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "mage",
+  "tier": 2,
+  "description": "Костяная пластина с вырезанной руной защиты."
+ },
+ {
+  "id": "storm_eye",
+  "name": "Око бури",
+  "icon": "storm_eye",
+  "family": "amulet",
+  "slot": "neck",
+  "cls": "mage",
+  "tier": 4,
+  "description": "Камень, в котором вечно сверкают молнии."
+ },
+ {
+  "id": "shield",
+  "name": "Щит",
+  "icon": "shield",
+  "family": "shield",
+  "slot": "hand",
+  "tier": 1,
+  "description": "Окованный деревянный щит."
+ },
+ {
+  "id": "helmet",
+  "name": "Шлем",
+  "icon": "helmet",
+  "family": "helm",
+  "slot": "head",
+  "tier": 1,
+  "weight": "heavy",
+  "description": "Закрытый стальной шлем."
+ },
+ {
+  "id": "chainmail",
+  "name": "Кольчуга",
+  "icon": "chainmail",
+  "family": "plate",
+  "slot": "body",
+  "tier": 1,
+  "weight": "heavy",
+  "description": "Звенит при каждом шаге."
+ },
+ {
+  "id": "boots",
+  "name": "Сапоги",
+  "icon": "boots",
+  "family": "boots",
+  "slot": "feet",
+  "tier": 1,
+  "weight": "light",
+  "description": "Крепкие походные сапоги."
+ },
+ {
+  "id": "ring",
+  "name": "Кольцо с рубином",
+  "icon": "ring",
+  "family": "ring",
+  "slot": "finger",
+  "tier": 1,
+  "description": "Тёплое на ощупь."
+ },
+ {
+  "id": "amulet",
+  "name": "Амулет",
+  "icon": "amulet",
+  "family": "amulet",
+  "slot": "neck",
+  "tier": 1,
+  "description": "В камне мерцает холодный свет."
+ },
+ {
+  "id": "sapphire_ring",
+  "name": "Кольцо с сапфиром",
+  "icon": "sapphire_ring",
+  "family": "ring",
+  "slot": "finger",
+  "tier": 2,
+  "description": "Синий камень, холодный как горный ручей."
+ },
+ {
+  "id": "emerald_ring",
+  "name": "Кольцо с изумрудом",
+  "icon": "emerald_ring",
+  "family": "ring",
+  "slot": "finger",
+  "tier": 2,
+  "description": "Зелёный камень пахнет лесом после дождя."
+ },
+ {
+  "id": "amethyst_ring",
+  "name": "Кольцо с аметистом",
+  "icon": "amethyst_ring",
+  "family": "ring",
+  "slot": "finger",
+  "tier": 2,
+  "description": "Фиолетовый камень хранит от дурмана и слабости."
+ },
+ {
+  "id": "pickaxe",
+  "name": "Кирка",
+  "icon": "pickaxe",
+  "family": "pickaxe",
+  "slot": "hand",
+  "tier": 1,
+  "description": "С ней из рудной жилы выходит на одну руду больше. В крайнем случае — оружие."
+ },
+ {
+  "id": "cursed_sword",
+  "name": "Шёпчущий клинок",
+  "icon": "cursed_sword",
+  "family": "sword",
+  "slot": "hand",
+  "tier": 3,
+  "unique": true,
+  "cursed": true,
+  "description": "Огромная сила. Но он не хочет, чтобы его отпускали."
+ },
+ {
+  "id": "cursed_crown",
+  "name": "Корона безумия",
+  "icon": "cursed_crown",
+  "family": "hat",
+  "slot": "head",
+  "tier": 3,
+  "weight": "cloth",
+  "unique": true,
+  "cursed": true,
+  "description": "Дарует голоса, что подсказывают заклинания. И не умолкают."
+ },
+ {
+  "id": "hunger_ring",
+  "name": "Кольцо голода",
+  "icon": "hunger_ring",
+  "family": "ring",
+  "slot": "finger",
+  "tier": 3,
+  "unique": true,
+  "cursed": true,
+  "description": "Сила приходит сразу. Голод — чуть позже."
+ },
+ {
+  "id": "key",
+  "name": "Железный ключ",
+  "icon": "key",
+  "family": "key",
+  "description": "Подходит к какому-то замку."
+ },
+ {
+  "id": "potion_health",
+  "name": "Зелье здоровья",
+  "icon": "potion_health",
+  "family": "potion",
+  "description": "Восстанавливает здоровье."
+ },
+ {
+  "id": "potion_health_big",
+  "name": "Большое зелье здоровья",
+  "icon": "potion_health_big",
+  "family": "potion",
+  "description": "Густое, алое, пахнет железом и мёдом."
+ },
+ {
+  "id": "potion_mana",
+  "name": "Зелье маны",
+  "icon": "potion_mana",
+  "family": "potion",
+  "description": "Восстанавливает ману."
+ },
+ {
+  "id": "potion_mana_big",
+  "name": "Большое зелье маны",
+  "icon": "potion_mana_big",
+  "family": "potion",
+  "description": "Синее, светится в темноте и звенит, если встряхнуть."
+ },
+ {
+  "id": "potion_rejuv",
+  "name": "Зелье восстановления",
+  "icon": "potion_rejuv",
+  "family": "potion",
+  "description": "Возвращает и силы, и ману."
+ },
+ {
+  "id": "elixir_str",
+  "name": "Эликсир силы",
+  "icon": "elixir_str",
+  "family": "elixir",
+  "description": "Навсегда прибавляет 1 к силе того, кто выпьет."
+ },
+ {
+  "id": "elixir_dex",
+  "name": "Эликсир ловкости",
+  "icon": "elixir_dex",
+  "family": "elixir",
+  "description": "Навсегда прибавляет 1 к ловкости того, кто выпьет."
+ },
+ {
+  "id": "elixir_vit",
+  "name": "Эликсир стойкости",
+  "icon": "elixir_vit",
+  "family": "elixir",
+  "description": "Навсегда прибавляет 1 к выносливости того, кто выпьет."
+ },
+ {
+  "id": "elixir_wil",
+  "name": "Эликсир воли",
+  "icon": "elixir_wil",
+  "family": "elixir",
+  "description": "Навсегда прибавляет 1 к воле того, кто выпьет."
+ },
+ {
+  "id": "bread",
+  "name": "Хлеб",
+  "icon": "bread",
+  "family": "food",
+  "description": "Чёрствый, но сытный."
+ },
+ {
+  "id": "cheese",
+  "name": "Сыр",
+  "icon": "cheese",
+  "family": "food",
+  "description": "Головка твёрдого горного сыра."
+ },
+ {
+  "id": "dried_meat",
+  "name": "Вяленое мясо",
+  "icon": "dried_meat",
+  "family": "food",
+  "description": "Жёсткое, солёное, надолго утоляет голод."
+ },
+ {
+  "id": "mushroom_stew",
+  "name": "Грибная похлёбка",
+  "icon": "mushroom_stew",
+  "family": "food",
+  "description": "Горячая, с пещерными грибами. Греет и проясняет голову."
+ },
+ {
+  "id": "fire_bomb",
+  "name": "Огненная бомба",
+  "icon": "fire_bomb",
+  "family": "bomb",
+  "slot": "hand",
+  "element": "fire",
+  "thrown": true,
+  "description": "Бросить на пять клеток: взрыв поджигает цель и задевает соседей."
+ },
+ {
+  "id": "frost_bomb",
+  "name": "Ледяная бомба",
+  "icon": "frost_bomb",
+  "family": "bomb",
+  "slot": "hand",
+  "element": "frost",
+  "thrown": true,
+  "description": "Бросить на пять клеток: осколки льда замедляют врагов."
+ },
+ {
+  "id": "poison_flask",
+  "name": "Ядовитая склянка",
+  "icon": "poison_flask",
+  "family": "bomb",
+  "slot": "hand",
+  "element": "poison",
+  "thrown": true,
+  "description": "Бросить на пять клеток: облако яда травит всех рядом с целью."
+ },
+ {
+  "id": "holy_water",
+  "name": "Святая вода",
+  "icon": "holy_water",
+  "family": "bomb",
+  "slot": "hand",
+  "element": "holy",
+  "thrown": true,
+  "description": "Жжёт нежить и демонов. На алтаре снимает проклятия."
+ },
+ {
+  "id": "iron_ore",
+  "name": "Железная руда",
+  "icon": "iron_ore",
+  "family": "ore",
+  "material": true,
+  "description": "Рыжий камень с вкраплениями металла. Плавится в кузне."
+ },
+ {
+  "id": "silver_ore",
+  "name": "Серебряная руда",
+  "icon": "silver_ore",
+  "family": "ore",
+  "material": true,
+  "description": "Светлые прожилки в тёмной породе."
+ },
+ {
+  "id": "deep_ore",
+  "name": "Глубинная руда",
+  "icon": "deep_ore",
+  "family": "ore",
+  "material": true,
+  "description": "Тёмно-синяя, тяжёлая, тёплая. Встречается только глубоко."
+ },
+ {
+  "id": "coal",
+  "name": "Уголь",
+  "icon": "coal",
+  "family": "ore",
+  "material": true,
+  "description": "Топливо для кузни и начинка для бомб."
+ },
+ {
+  "id": "sulfur",
+  "name": "Сера",
+  "icon": "sulfur",
+  "family": "ore",
+  "material": true,
+  "description": "Жёлтые кристаллы с едким запахом. Нужна для огненных бомб."
+ },
+ {
+  "id": "iron_ingot",
+  "name": "Железный слиток",
+  "icon": "iron_ingot",
+  "family": "ingot",
+  "material": true,
+  "description": "Основа простого оружия и доспехов."
+ },
+ {
+  "id": "steel_ingot",
+  "name": "Стальной слиток",
+  "icon": "steel_ingot",
+  "family": "ingot",
+  "material": true,
+  "description": "Железо, закалённое углём. Для оружия получше."
+ },
+ {
+  "id": "silver_ingot",
+  "name": "Серебряный слиток",
+  "icon": "silver_ingot",
+  "family": "ingot",
+  "material": true,
+  "description": "Для колец, амулетов и святой воды."
+ },
+ {
+  "id": "deep_ingot",
+  "name": "Глубинный слиток",
+  "icon": "deep_ingot",
+  "family": "ingot",
+  "material": true,
+  "description": "Металл глубин: из него куют лучшее снаряжение."
+ },
+ {
+  "id": "hide",
+  "name": "Шкурка",
+  "icon": "hide",
+  "family": "hide",
+  "material": true,
+  "description": "Сырая шкура зверя. Две шкурки — одна кожа."
+ },
+ {
+  "id": "leather",
+  "name": "Кожа",
+  "icon": "leather",
+  "family": "hide",
+  "material": true,
+  "description": "Выделанная кожа для доспехов, ремней и рукоятей."
+ },
+ {
+  "id": "troll_hide",
+  "name": "Шкура тролля",
+  "icon": "troll_hide",
+  "family": "hide",
+  "material": true,
+  "description": "Толстая и упругая. Говорят, сама затягивает порезы."
+ },
+ {
+  "id": "web",
+  "name": "Паутина",
+  "icon": "web",
+  "family": "fiber",
+  "material": true,
+  "description": "Липкие нити паука. Из трёх мотков прядут шёлк."
+ },
+ {
+  "id": "silk",
+  "name": "Шёлк",
+  "icon": "silk",
+  "family": "fiber",
+  "material": true,
+  "description": "Прочная паучья ткань для мантий и тетив."
+ },
+ {
+  "id": "cloth",
+  "name": "Ткань",
+  "icon": "cloth",
+  "family": "fiber",
+  "material": true,
+  "description": "Обрывки сукна и холста."
+ },
+ {
+  "id": "bone",
+  "name": "Кость",
+  "icon": "bone",
+  "family": "bone",
+  "material": true,
+  "description": "Крепкая старая кость."
+ },
+ {
+  "id": "fang",
+  "name": "Клык",
+  "icon": "fang",
+  "family": "bone",
+  "material": true,
+  "description": "Острый клык крупного зверя."
+ },
+ {
+  "id": "wood",
+  "name": "Древесина",
+  "icon": "wood",
+  "family": "wood",
+  "material": true,
+  "description": "Доски и брусья для рукоятей, луков и щитов."
+ },
+ {
+  "id": "herb",
+  "name": "Целебная трава",
+  "icon": "herb",
+  "family": "herb",
+  "material": true,
+  "description": "Растёт во влажных углах подземелья. Основа зелий здоровья."
+ },
+ {
+  "id": "mushroom",
+  "name": "Пещерный гриб",
+  "icon": "mushroom",
+  "family": "herb",
+  "material": true,
+  "description": "Съедобный. Почти."
+ },
+ {
+  "id": "glowcap",
+  "name": "Светящийся гриб",
+  "icon": "glowcap",
+  "family": "herb",
+  "material": true,
+  "description": "Светится голубым. Основа зелий маны."
+ },
+ {
+  "id": "slime_gel",
+  "name": "Слизь",
+  "icon": "slime_gel",
+  "family": "gel",
+  "material": true,
+  "description": "Студенистые остатки слизня. Связывает зелья."
+ },
+ {
+  "id": "venom",
+  "name": "Паучий яд",
+  "icon": "venom",
+  "family": "gel",
+  "material": true,
+  "description": "Капля, от которой немеют пальцы."
+ },
+ {
+  "id": "flask",
+  "name": "Склянка",
+  "icon": "flask",
+  "family": "flask",
+  "material": true,
+  "description": "Пустая склянка. Остаётся от выпитых зелий."
+ },
+ {
+  "id": "mana_crystal",
+  "name": "Мана-кристалл",
+  "icon": "mana_crystal",
+  "family": "crystal",
+  "material": true,
+  "description": "Кристалл, в котором застыла магия."
+ },
+ {
+  "id": "ruby",
+  "name": "Рубин",
+  "icon": "ruby",
+  "family": "gem",
+  "material": true,
+  "description": "Камень воинов."
+ },
+ {
+  "id": "sapphire",
+  "name": "Сапфир",
+  "icon": "sapphire",
+  "family": "gem",
+  "material": true,
+  "description": "Камень магов."
+ },
+ {
+  "id": "emerald",
+  "name": "Изумруд",
+  "icon": "emerald",
+  "family": "gem",
+  "material": true,
+  "description": "Камень следопытов."
+ },
+ {
+  "id": "amethyst",
+  "name": "Аметист",
+  "icon": "amethyst",
+  "family": "gem",
+  "material": true,
+  "description": "Камень рыцарей."
+ },
+ {
+  "id": "arcane_dust",
+  "name": "Магическая пыль",
+  "icon": "arcane_dust",
+  "family": "dust",
+  "material": true,
+  "description": "Остаётся от разобранных волшебных вещей. Нужна для чар."
+ },
+ {
+  "id": "dark_essence",
+  "name": "Тёмная эссенция",
+  "icon": "dark_essence",
+  "family": "dust",
+  "material": true,
+  "description": "Сгусток тьмы из культистов и проклятых вещей."
+ }
+]

@@ -163,6 +163,13 @@ export class MonsterViews {
     return raycaster.intersectObjects(boxes, false).map((h) => h.object.userData.monsterId as string);
   }
 
+  /** World position of a monster's middle, if it is on screen (status effects, hit sparks). */
+  bodyPoint(id: string, out = new Vector3()): Vector3 | null {
+    const v = this.views.find((x) => x.m.id === id);
+    if (!v || !v.root.visible) return null;
+    return out.copy(v.root.position).setY(v.hitbox.position.y);
+  }
+
   /** World position of a monster's head (for floating numbers). */
   headPosition(id: string): Vector3 | null {
     const v = this.views.find((x) => x.m.id === id);

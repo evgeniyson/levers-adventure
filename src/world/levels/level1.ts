@@ -1,4 +1,5 @@
 import { Dir } from '../../core/grid';
+import { dressLevel } from '../gen/dress';
 import { type LevelDef, torches } from '../level';
 
 /*
@@ -6,9 +7,10 @@ import { type LevelDef, torches } from '../level';
           floors:  . cobble, b bones (crypt), , dirt under mine beams, : cave dirt, ~ cursed
           secrets: S brick, Z skull, Q cave (look like walls until opened)
 */
-export const LEVEL_1: LevelDef = {
+const PLAN: LevelDef = {
   id: 'level1',
   name: 'Забытый склеп',
+  depth: 1,
   map: [
     'KKKKKKKKKKK##########XXXXXXX',
     'KbbbbbbbbbK####EEEEEEX~~~~~X',
@@ -88,7 +90,20 @@ export const LEVEL_1: LevelDef = {
     { type: 'monster', id: 'm_troll', x: 19, y: 14, kind: 'troll', facing: Dir.N, drops: ['axe'] },
     { type: 'monster', id: 'm_boss', x: 23, y: 2, kind: 'succubus', facing: Dir.S, drops: ['potion_health', 'potion_mana'] },
 
+    // Workstations: a forge in the hall, an alchemy table in the cavern, an altar in the crypt.
+    { type: 'station', id: 'st_forge', x: 8, y: 9, kind: 'forge', facing: Dir.N },
+    { type: 'station', id: 'st_alchemy', x: 17, y: 14, kind: 'alchemy', facing: Dir.N },
+    { type: 'station', id: 'st_altar', x: 9, y: 1, kind: 'altar', facing: Dir.S },
+    // Something to gather on the way: ore in the mine, herbs and crystals in the cavern.
+    { type: 'node', id: 'n_iron', x: 19, y: 6, kind: 'iron_vein', side: Dir.E },
+    { type: 'node', id: 'n_coal', x: 16, y: 3, kind: 'coal_vein', side: Dir.N },
+    { type: 'node', id: 'n_herbs', x: 3, y: 13, kind: 'herbs', side: Dir.W },
+    { type: 'node', id: 'n_crystal', x: 25, y: 12, kind: 'crystal', side: Dir.E },
+
     // The way down: random floors from here on.
     { type: 'stairs', id: 'stairs', x: 26, y: 3 },
   ],
 };
+
+/** The first floor, hand-made, with scenery, containers and resources added around the plan. */
+export const LEVEL_1: LevelDef = dressLevel(PLAN, { seed: 0x1e7e1, depth: 1, stations: [], density: 1.1 });

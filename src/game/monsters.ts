@@ -19,6 +19,8 @@ export interface MonsterDef {
   sight: number;
   /** Grammatical gender for messages ("повержена"). */
   female?: boolean;
+  /** Undead or demon: holy weapons hurt it half again as much. */
+  unholy?: boolean;
   /** Experience for slaying it (at level 1), shared by the party. */
   xp: number;
   /** `move` is heard when it takes a step (nothing for creatures that glide silently). */
@@ -41,11 +43,11 @@ export const MONSTERS: Readonly<Record<MonsterKind, MonsterDef>> = {
     voice: { aggro: 'cultist_aggro', attack: 'cultist_attack', hurt: 'cultist_hurt', die: 'cultist_die', move: 'cultist_move' },
   }),
   zombie: def({
-    kind: 'zombie', name: 'Потрошитель', hp: 24, xp: 18, damage: [3, 6], armor: 0, accuracy: 0.75, moveTime: 1.4, attackTime: 2.0, sight: 5,
+    kind: 'zombie', unholy: true, name: 'Потрошитель', hp: 24, xp: 18, damage: [3, 6], armor: 0, accuracy: 0.75, moveTime: 1.4, attackTime: 2.0, sight: 5,
     voice: { aggro: 'zombie_aggro', attack: 'zombie_attack', hurt: 'zombie_hurt', die: 'zombie_die', move: 'zombie_move' },
   }),
   skeleton: def({
-    kind: 'skeleton', name: 'Скелет-воин', hp: 28, xp: 24, damage: [3, 7], armor: 2, accuracy: 0.8, moveTime: 1.1, attackTime: 1.7, sight: 6,
+    kind: 'skeleton', unholy: true, name: 'Скелет-воин', hp: 28, xp: 24, damage: [3, 7], armor: 2, accuracy: 0.8, moveTime: 1.1, attackTime: 1.7, sight: 6,
     voice: { aggro: 'skeleton_aggro', attack: 'skeleton_attack', hurt: 'skeleton_hurt', die: 'skeleton_die', move: 'skeleton_move' },
   }),
   troll: def({
@@ -57,7 +59,7 @@ export const MONSTERS: Readonly<Record<MonsterKind, MonsterDef>> = {
     voice: { aggro: 'spider_aggro', attack: 'spider_attack', hurt: 'spider_hurt', die: 'spider_die', move: 'spider_move' },
   }),
   succubus: def({
-    kind: 'succubus', female: true, name: 'Владычица шёпота', hp: 80, xp: 120, damage: [5, 10], armor: 2, accuracy: 0.85, moveTime: 1.0, attackTime: 1.8, sight: 4,
+    kind: 'succubus', female: true, unholy: true, name: 'Владычица шёпота', hp: 80, xp: 120, damage: [5, 10], armor: 2, accuracy: 0.85, moveTime: 1.0, attackTime: 1.8, sight: 4,
     voice: { aggro: 'succubus_aggro', attack: 'succubus_attack', hurt: 'succubus_hurt', die: 'succubus_die' },
   }),
 };

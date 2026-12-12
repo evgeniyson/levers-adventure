@@ -16,7 +16,7 @@ import {
   Vector3,
 } from 'three';
 import { dirDx, dirDy } from '../core/grid';
-import { item } from '../game/items';
+import { type Family, item } from '../game/items';
 import type { PartyState } from '../game/party';
 import { CELL, type PartyPose } from '../game/PartyMover';
 import { extrudeSprite } from './extrude';
@@ -60,6 +60,7 @@ interface Grip {
   to: [number, number];
 }
 
+/** Grips of the drawn icons (by icon name). */
 const GRIPS: Readonly<Record<string, Grip>> = {
   sword: { hold: 'blade', size: 0.9, grip: [10, 44], from: [3, 48], to: [61, 15] },
   cursed_sword: { hold: 'blade', size: 0.92, grip: [10, 16], from: [3, 10], to: [58, 57] },
@@ -69,6 +70,55 @@ const GRIPS: Readonly<Record<string, Grip>> = {
   shield: { hold: 'shield', size: 0.6, grip: [32, 32], from: [32, 60], to: [32, 2] },
   scroll: { hold: 'scroll', size: 0.34, grip: [31, 32], from: [5, 11], to: [59, 48] },
 };
+
+/**
+ * Grips by item family, for every other icon. They follow the icon convention: long things lie
+ * on the diagonal, handle bottom-left (7, 57) and tip top-right (57, 7); short ones (daggers,
+ * wands) sit in the middle third of it; shields, orbs and books stand upright.
+ */
+const DIAG = { from: [7, 57], to: [57, 7] } as const satisfies Pick<Grip, 'from' | 'to'>;
+const SHORT = { from: [15, 49], to: [49, 15] } as const satisfies Pick<Grip, 'from' | 'to'>;
+const UPRIGHT = { from: [32, 60], to: [32, 4] } as const satisfies Pick<Grip, 'from' | 'to'>;
+const g = (hold: Hold, size: number, grip: [number, number], axis: Pick<Grip, 'from' | 'to'>): Grip => ({
+  hold,
+  size,
+  grip,
+  from: [...axis.from],
+  to: [...axis.to],
+});
+const FAMILY_GRIPS: Partial<Record<Family, Grip>> = {
+  sword: g('blade', 0.9, [13, 51], DIAG),
+  greatsword: g('blade', 1.2, [13, 51], DIAG),
+  axe: g('blade', 0.85, [16, 48], DIAG),
+  greataxe: g('blade', 1.1, [19, 45], DIAG),
+  hammer: g('blade', 0.85, [16, 48], DIAG),
+  maul: g('blade', 1.1, [19, 45], DIAG),
+  mace: g('blade', 0.8, [17, 47], DIAG),
+  spear: g('blade', 1.45, [24, 40], DIAG),
+  pickaxe: g('blade', 0.85, [16, 48], DIAG),
+  staff: g('blade', 1.4, [24, 40], DIAG),
+  crossbow: g('blade', 0.8, [22, 42], DIAG),
+  dagger: g('blade', 0.6, [20, 44], SHORT),
+  parry: g('blade', 0.6, [20, 44], SHORT),
+  knives: g('blade', 0.55, [20, 44], SHORT),
+  throwing_axe: g('blade', 0.6, [20, 44], { from: [13, 51], to: [51, 13] }),
+  wand: g('blade', 0.6, [24, 40], SHORT),
+  bow: g('bow', 1.0, [41, 41], { from: [9, 55], to: [55, 9] }),
+  longbow: g('bow', 1.25, [42, 42], { from: [5, 59], to: [59, 5] }),
+  shield: g('shield', 0.62, [32, 32], UPRIGHT),
+  buckler: g('shield', 0.45, [32, 32], UPRIGHT),
+  orb: g('scroll', 0.32, [32, 52], UPRIGHT),
+  tome: g('scroll', 0.36, [32, 32], UPRIGHT),
+  scroll: g('scroll', 0.34, [32, 33], { from: [13, 47], to: [51, 19] }),
+  bomb: g('scroll', 0.3, [30, 40], UPRIGHT),
+};
+/** Anything else put in a hand (a potion, a loaf): held small in the fist. */
+const DEFAULT_GRIP = g('scroll', 0.28, [32, 36], UPRIGHT);
+
+function gripFor(id: string): Grip {
+  const d = item(id);
+  return GRIPS[d.icon] ?? (d.family && FAMILY_GRIPS[d.family]) ?? DEFAULT_GRIP;
+}
 
 /**
  * The pose of a held item in the hero's own frame (x to the hero's left, y up, z forward), for
@@ -268,6 +318,19 @@ export class PartyView {
 
   // ---------------------------------------------------------------- reactions
 
+  /** Where hero `i` stands, at chest height (world space). */
+  heroPoint(i: number, out = new Vector3()): Vector3 {
+    const v = this.views.find((x) => x.index === i);
+    return v ? out.copy(v.root.position).setY(1.05) : out.set(0, 1, 0);
+  }
+
+  /** World position of hero `i`'s hand (0 right, 1 left): where shots leave from. */
+  handPoint(i: number, hand: 0 | 1, out = new Vector3()): Vector3 {
+    const v = this.views.find((x) => x.index === i);
+    if (!v) return out.set(0, 1, 0);
+    return (hand === 0 ? v.model.sockets.handR : v.model.sockets.handL).getWorldPosition(out);
+  }
+
   /** Hero `i` was hit: red flash and a flinch. */
   hurt(i: number): void {
     const v = this.views.find((x) => x.index === i);
@@ -422,9 +485,9 @@ export class PartyView {
       }
       if (!id) continue;
       const icon = item(id).icon;
-      const grip = GRIPS[icon];
+      const grip = gripFor(id);
       const tex = this.icons.get(icon);
-      if (!grip || !tex) continue;
+      if (!tex) continue;
       // Hand 0 is the right hand, hand 1 the left.
       const side = h === 0 ? -1 : 1;
       const sprite = extrudeSprite(tex, grip.size, grip.hold === 'shield' ? 0.06 : 0.045, 0.2);

@@ -1,5 +1,5 @@
-import { item } from './items';
-import { EQUIP_LABEL, type EquipKey, type PartyState } from './party';
+import { baseOf, isDrinkable, item, leavesFlask } from './items';
+import { EQUIP_LABEL, type EquipKey, type HeroState, type PartyState } from './party';
 import { clampVitals, heroStats } from './stats';
 
 /** Address of an inventory slot: a bag cell, one of a hero's hands, or a worn-gear slot. */
@@ -28,7 +28,7 @@ export function getSlot(p: PartyState, ref: SlotRef): string | null {
   return p.heroes[ref.hero].equip[ref.slot];
 }
 
-function setSlot(p: PartyState, ref: SlotRef, id: string | null): void {
+export function setSlot(p: PartyState, ref: SlotRef, id: string | null): void {
   if (ref.kind === 'bag') p.bag[ref.index] = id;
   else if (ref.kind === 'hand') p.heroes[ref.hero].hands[ref.hand] = id;
   else p.heroes[ref.hero].equip[ref.slot] = id;
@@ -44,6 +44,30 @@ export function addToBag(p: PartyState, id: string): boolean {
   if (i < 0) return false;
   p.bag[i] = id;
   return true;
+}
+
+/** How many of a material the pouch holds. */
+export function materialCount(p: PartyState, id: string): number {
+  return p.materials[id] ?? 0;
+}
+
+/** Add (or, with a negative n, take) materials. */
+export function addMaterial(p: PartyState, id: string, n = 1): void {
+  const left = (p.materials[id] ?? 0) + n;
+  if (left > 0) p.materials[id] = left;
+  else delete p.materials[id];
+}
+
+/**
+ * Take an item into the party's keeping: materials go to the pouch (always room), everything
+ * else to the bag. Returns false when the bag is full.
+ */
+export function gainItem(p: PartyState, id: string): boolean {
+  if (item(id).material) {
+    addMaterial(p, id);
+    return true;
+  }
+  return addToBag(p, id);
 }
 
 /** Find an item in the bag or in any hero's hands. */
@@ -83,7 +107,21 @@ function wrongSlotMessage(id: string, ref: SlotRef): string {
   return ref.kind === 'equip' ? `${d.name} не надеть: это слот «${EQUIP_LABEL[ref.slot]}».` : '';
 }
 
-/** Move (or swap) the item in `from` to `to`. Cursed items refuse to come off. */
+/** A two-handed weapon in one hand and something in the other: the item that has to go. */
+function twoHandClash(h: HeroState): { twoHanded: 0 | 1; other: 0 | 1 } | null {
+  for (const k of [0, 1] as const) {
+    const id = h.hands[k];
+    const other = (1 - k) as 0 | 1;
+    if (id && item(id).twoHanded && h.hands[other]) return { twoHanded: k, other };
+  }
+  return null;
+}
+
+/**
+ * Move (or swap) the item in `from` to `to`. Cursed items refuse to come off. A two-handed
+ * weapon put into a hand sends whatever the other hand held to the bag; nothing goes into the
+ * free hand of a hero who already holds a two-handed weapon.
+ */
 export function moveItem(p: PartyState, from: SlotRef, to: SlotRef): OpResult {
   if (sameSlot(from, to)) return { ok: true };
   const a = getSlot(p, from);
@@ -103,6 +141,28 @@ export function moveItem(p: PartyState, from: SlotRef, to: SlotRef): OpResult {
   }
   setSlot(p, to, a);
   setSlot(p, from, b);
+  const undo = (message: string, cursed = false): OpResult => {
+    setSlot(p, from, a);
+    setSlot(p, to, b);
+    return { ok: false, message, cursed: cursed || undefined };
+  };
+  // Two-handed weapons need both hands.
+  for (const ref of [to, from]) {
+    if (ref.kind !== 'hand') continue;
+    const h = p.heroes[ref.hero];
+    const clash = twoHandClash(h);
+    if (!clash) continue;
+    const big = item(h.hands[clash.twoHanded]!);
+    // Something was put next to a two-handed weapon already held: refuse.
+    if (clash.twoHanded !== ref.hand) return undo(`${h.def.name}: обе руки заняты — ${big.name} двуручн${big.gender === 'f' ? 'ая' : big.gender === 'n' ? 'ое' : big.gender === 'p' ? 'ые' : 'ый'}.`);
+    // A two-handed weapon was just taken up: the other hand's item goes to the bag.
+    const otherId = h.hands[clash.other]!;
+    if (item(otherId).cursed) return undo(`${item(otherId).name}: проклятие не даёт освободить руку для двуручного оружия.`, true);
+    const free = p.bag.indexOf(null);
+    if (free < 0) return undo(`Нужна свободная рука, а в сумке нет места для «${item(otherId).name}».`);
+    p.bag[free] = otherId;
+    h.hands[clash.other] = null;
+  }
   for (const ref of [from, to]) if (ref.kind !== 'bag') clampVitals(p.heroes[ref.hero]);
   const d = item(a);
   if (to.kind !== 'bag' && d.cursed && (to.kind === 'equip' || d.slot === 'hand')) {
@@ -113,25 +173,47 @@ export function moveItem(p: PartyState, from: SlotRef, to: SlotRef): OpResult {
   return { ok: true };
 }
 
-/** Use the item in `from` on a hero (drink a potion). */
+/** Use the item in `from` on a hero: drink a potion or an elixir, eat. */
 export function useOnHero(p: PartyState, from: SlotRef, heroIndex: number): OpResult {
   const id = getSlot(p, from);
   if (!id) return { ok: false };
   const def = item(id);
   const hero = p.heroes[heroIndex];
-  if (!def.heal && !def.mana) return { ok: false, message: `${def.name} — это нельзя выпить.` };
+  if (!isDrinkable(def)) return { ok: false, message: `${def.name} — это нельзя выпить или съесть.` };
   if (hero.hp <= 0) return { ok: false, message: `${hero.def.name} без сознания и не может пить.` };
   if (stuck(p, from)) return { ok: false, message: 'Проклятие не даёт этого сделать.' };
+  const parts: string[] = [];
+  if (def.perm) {
+    for (const [k, v] of Object.entries(def.perm) as [keyof HeroState['perm'], number][]) {
+      hero.perm[k] += v;
+      parts.push(`${{ str: 'сила', dex: 'ловкость', vit: 'выносливость', wil: 'воля' }[k]} +${v} навсегда`);
+    }
+  }
   const s = heroStats(hero);
   const hp0 = hero.hp;
   const mp0 = hero.mp;
   if (def.heal) hero.hp = Math.min(s.maxHp, hero.hp + def.heal);
   if (def.mana) hero.mp = Math.min(s.maxMp, hero.mp + def.mana);
   setSlot(p, from, null);
-  const parts: string[] = [];
+  if (leavesFlask(def)) addMaterial(p, 'flask');
   if (hero.hp > hp0) parts.push(`+${hero.hp - hp0} здоровья`);
   if (hero.mp > mp0) parts.push(`+${hero.mp - mp0} маны`);
   return { ok: true, message: `${hero.def.name}: ${parts.join(', ') || 'ничего не изменилось'}` };
+}
+
+/**
+ * A thrown item left the hero's hand: the next one of the same kind comes up from the bag.
+ * Returns true when the hand was refilled.
+ */
+export function refillHand(p: PartyState, heroIndex: number, hand: 0 | 1, thrownId: string): boolean {
+  const h = p.heroes[heroIndex];
+  if (h.hands[hand]) return false;
+  const base = baseOf(thrownId);
+  const i = p.bag.findIndex((id) => id !== null && baseOf(id) === base);
+  if (i < 0) return false;
+  h.hands[hand] = p.bag[i];
+  p.bag[i] = null;
+  return true;
 }
 
 /** Apply damage to a hero; returns the damage actually dealt. */

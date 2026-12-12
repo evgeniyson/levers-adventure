@@ -1,9 +1,11 @@
+import { CATALOG } from './itemData';
 import type { ItemSound } from './sounds';
 
-export type EquipSlot = 'hand' | 'head' | 'body' | 'feet' | 'finger' | 'neck';
+/** Where an item goes: a hand, or one of the worn-gear slots. */
+export type EquipSlot = 'hand' | 'head' | 'body' | 'feet' | 'finger' | 'neck' | 'hands' | 'back';
 
 /** Stats an item can raise or lower while worn. */
-export type StatKey = 'str' | 'dex' | 'vit' | 'wil' | 'hp' | 'mp' | 'armor' | 'evasion' | 'accuracy' | 'damage' | 'speed';
+export type StatKey = 'str' | 'dex' | 'vit' | 'wil' | 'hp' | 'mp' | 'armor' | 'evasion' | 'accuracy' | 'damage' | 'speed' | 'thorns';
 
 export const STAT_LABEL: Readonly<Record<StatKey, string>> = {
   str: 'Сила',
@@ -17,6 +19,7 @@ export const STAT_LABEL: Readonly<Record<StatKey, string>> = {
   accuracy: 'Меткость',
   damage: 'Урон',
   speed: 'Скорость атаки',
+  thorns: 'Шипы',
 };
 
 /** Stats shown with a % sign. */
@@ -30,6 +33,48 @@ export const RARITY_LABEL: Readonly<Record<Rarity, string>> = {
   rare: 'редкий',
   cursed: 'проклятый',
 };
+
+/** The four heroes' callings: each has its own line of gear. */
+export type HeroClass = 'warrior' | 'knight' | 'ranger' | 'mage';
+export const HERO_CLASSES: readonly HeroClass[] = ['warrior', 'knight', 'ranger', 'mage'];
+
+export const CLASS_LABEL: Readonly<Record<HeroClass, string>> = {
+  warrior: 'Воин',
+  knight: 'Рыцарь',
+  ranger: 'Следопыт',
+  mage: 'Маг',
+};
+
+/** What a blow or a bomb does besides its damage. */
+export type Element = 'fire' | 'frost' | 'shock' | 'poison' | 'holy' | 'arcane';
+
+export const ELEMENT_INFO: Readonly<Record<Element, { name: string; effect: string }>> = {
+  fire: { name: 'Огонь', effect: 'поджигает: враг горит ещё 3 своих хода' },
+  frost: { name: 'Холод', effect: 'замораживает: враг теряет темп' },
+  shock: { name: 'Молния', effect: 'пробивает 3 брони' },
+  poison: { name: 'Яд', effect: 'отравляет: враг теряет здоровье 4 своих хода' },
+  holy: { name: 'Свет', effect: 'урон ×1.5 по нежити и демонам' },
+  arcane: { name: 'Чары', effect: 'меткость +10%' },
+};
+
+/**
+ * What an item is: sets how a hero holds it, how it is drawn and what it is made of.
+ * Weapons, off-hand things, worn gear, consumables, tools and crafting materials.
+ */
+export type Family =
+  | 'axe' | 'greataxe' | 'hammer' | 'maul' | 'throwing_axe'
+  | 'sword' | 'greatsword' | 'mace' | 'spear'
+  | 'dagger' | 'knives' | 'bow' | 'longbow' | 'crossbow'
+  | 'scroll' | 'wand' | 'staff'
+  | 'shield' | 'buckler' | 'parry' | 'orb' | 'tome'
+  | 'helm' | 'hood' | 'hat' | 'mask' | 'circlet' | 'plate' | 'jerkin' | 'robe'
+  | 'gauntlets' | 'gloves' | 'boots' | 'cloak' | 'quiver'
+  | 'ring' | 'amulet'
+  | 'potion' | 'elixir' | 'food' | 'bomb' | 'pickaxe' | 'key'
+  | 'ore' | 'ingot' | 'hide' | 'fiber' | 'bone' | 'wood' | 'herb' | 'gel' | 'flask' | 'crystal' | 'gem' | 'dust';
+
+/** How heavy a piece of armour is: decides what it is made of. */
+export type Weight = 'heavy' | 'light' | 'cloth';
 
 /** How an item attacks when its hand is tapped. Cooldown is in game ticks (a step = 1). */
 export interface AttackDef {
@@ -66,38 +111,31 @@ export interface ItemDef {
   gender?: 'm' | 'f' | 'n' | 'p';
   /** Base item a generated variant was made from. */
   base?: string;
+  /** Whose gear it is: that hero masters it (+1 to the hero's main attribute while used). */
+  cls?: HeroClass;
+  /** Quality step 1–5: deeper floors drop higher steps, and they need better materials. */
+  tier?: number;
+  family?: Family;
+  /** Armour weight (made of metal, leather or cloth). */
+  weight?: Weight;
+  /** A crafting material: kept in the materials pouch, not in the bag. */
+  material?: boolean;
+  element?: Element;
+  /** Ignores this much of the target's armour. */
+  pierce?: number;
+  /** A polearm: strikes from the back row too. */
+  reach?: boolean;
+  /** Used up when thrown (bombs): the next one of its kind comes from the bag. */
+  thrown?: boolean;
+  /** Bursts on impact: monsters next to the target take half the damage. */
+  splash?: boolean;
+  /** Drinking it raises attributes for good (elixirs). */
+  perm?: Partial<Record<'str' | 'dex' | 'vit' | 'wil', number>>;
+  /** One of a kind: never rolled as random loot. */
+  unique?: boolean;
+  /** Materials it is crafted from, when the usual recipe for its family does not fit. */
+  recipe?: Readonly<Record<string, number>>;
 }
-
-const defs: ItemDef[] = [
-  { id: 'sword', name: 'Меч', icon: 'sword', slot: 'hand', sound: 'item_metal', description: 'Простой стальной меч.', damage: [3, 7], attack: { kind: 'melee', cooldown: 2.4 } },
-  { id: 'axe', name: 'Топор', icon: 'axe', slot: 'hand', sound: 'item_metal', description: 'Тяжёлый топор с зазубренным лезвием.', damage: [4, 9], attack: { kind: 'melee', cooldown: 3 } },
-  { id: 'dagger', name: 'Кинжал', icon: 'dagger', slot: 'hand', sound: 'item_metal', description: 'Короткий, но быстрый клинок.', damage: [2, 5], attack: { kind: 'melee', cooldown: 1.6 } },
-  { id: 'bow', name: 'Лук', icon: 'bow', slot: 'hand', sound: 'item_wood', description: 'Бьёт издалека, даже из заднего ряда.', damage: [3, 6], twoHanded: true, attack: { kind: 'ranged', cooldown: 2.8, range: 6 } },
-  { id: 'shield', name: 'Щит', icon: 'shield', slot: 'hand', sound: 'item_wood', description: 'Окованный деревянный щит.', armor: 3, bonus: { evasion: 2 } },
-  { id: 'helmet', name: 'Шлем', icon: 'helmet', slot: 'head', sound: 'item_metal', description: 'Закрытый стальной шлем.', armor: 2 },
-  { id: 'chainmail', name: 'Кольчуга', icon: 'chainmail', slot: 'body', sound: 'item_chain', description: 'Звенит при каждом шаге.', armor: 4, bonus: { evasion: -2 }, gender: 'f' },
-  { id: 'boots', name: 'Сапоги', icon: 'boots', slot: 'feet', sound: 'item_leather', description: 'Крепкие походные сапоги.', armor: 1, bonus: { evasion: 3 }, gender: 'p' },
-  { id: 'ring', name: 'Кольцо с рубином', icon: 'ring', slot: 'finger', sound: 'item_gem', description: 'Тёплое на ощупь.', bonus: { vit: 1, hp: 4 }, gender: 'n' },
-  { id: 'amulet', name: 'Амулет', icon: 'amulet', slot: 'neck', sound: 'item_gem', description: 'В камне мерцает холодный свет.', bonus: { wil: 2, mp: 4 } },
-  { id: 'potion_health', name: 'Зелье здоровья', icon: 'potion_health', slot: null, sound: 'item_glass', description: 'Восстанавливает здоровье.', heal: 20, gender: 'n' },
-  { id: 'potion_mana', name: 'Зелье маны', icon: 'potion_mana', slot: null, sound: 'item_glass', description: 'Восстанавливает ману.', mana: 15, gender: 'n' },
-  { id: 'key', name: 'Железный ключ', icon: 'key', slot: null, sound: 'item_metal', description: 'Подходит к какому-то замку.' },
-  { id: 'scroll', name: 'Свиток', icon: 'scroll', slot: 'hand', sound: 'item_paper', description: 'Огненная искра: бьёт издалека, тратит ману.', damage: [4, 8], attack: { kind: 'spell', cooldown: 3.2, mana: 4, range: 6 } },
-  {
-    id: 'cursed_sword',
-    sound: 'item_metal',
-    name: 'Шёпчущий клинок',
-    icon: 'cursed_sword',
-    slot: 'hand',
-    description: 'Огромная сила. Но он не хочет, чтобы его отпускали.',
-    damage: [7, 14],
-    cursed: true,
-    bloodthirsty: true,
-    attack: { kind: 'melee', cooldown: 2.6 },
-    bonus: { str: 2, hp: -8 },
-    rarity: 'cursed',
-  },
-];
 
 /** Bare hands: a weak punch for an empty hand. */
 export const FISTS: Readonly<{ name: string; damage: [number, number]; attack: AttackDef }> = {
@@ -106,13 +144,14 @@ export const FISTS: Readonly<{ name: string; damage: [number, number]; attack: A
   attack: { kind: 'melee', cooldown: 1.6 },
 };
 
-const registry = new Map<string, ItemDef>(defs.map((d) => [d.id, d]));
+const registry = new Map<string, ItemDef>(CATALOG.map((d) => [d.id, d]));
+if (registry.size !== CATALOG.length) throw new Error('Duplicate item id in the catalogue');
 export const ITEMS: ReadonlyMap<string, ItemDef> = registry;
 
-/** The hand-made base items (for loot generation). */
-export const BASE_ITEMS: readonly ItemDef[] = defs;
+/** The hand-made items (for loot, crafting and the art list). */
+export const BASE_ITEMS: readonly ItemDef[] = CATALOG;
 
-/** Add a generated item (random loot) so it can be referenced by id like any other. */
+/** Add a generated item (random loot, an enchanted piece) so it can be referenced by id like any other. */
 export function registerItem(def: ItemDef): void {
   registry.set(def.id, def);
 }
@@ -121,4 +160,19 @@ export function item(id: string): ItemDef {
   const d = ITEMS.get(id);
   if (!d) throw new Error(`Unknown item ${id}`);
   return d;
+}
+
+/** The hand-made item a (possibly generated) item comes from. */
+export function baseOf(id: string): string {
+  return item(id).base ?? id;
+}
+
+/** Can a hero drink it (potions, elixirs, food)? */
+export function isDrinkable(d: ItemDef): boolean {
+  return !!(d.heal || d.mana || d.perm);
+}
+
+/** Does drinking it leave an empty flask? */
+export function leavesFlask(d: ItemDef): boolean {
+  return d.family === 'potion' || d.family === 'elixir';
 }

@@ -1,4 +1,4 @@
-import { FISTS, item, type ItemDef, type StatKey } from './items';
+import { type Element, FISTS, item, type ItemDef, type StatKey } from './items';
 import { type AttrKey, EQUIP_KEYS, type HeroState, type PartyState } from './party';
 
 export interface DerivedStats {
@@ -19,6 +19,10 @@ export interface DerivedStats {
   spellBonus: number;
   /** % shorter cooldowns. */
   speed: number;
+  /** Damage a monster takes when it strikes this hero. */
+  thorns: number;
+  /** Pieces of the hero's own class gear in use (each adds 1 to the main attribute). */
+  mastery: number;
 }
 
 /** Items whose bonuses count for this hero: worn gear plus hand items held in hand. */
@@ -38,14 +42,20 @@ function sumBonus(items: ItemDef[], key: StatKey): number {
   return items.reduce((s, d) => s + (d.bonus?.[key] ?? 0), 0);
 }
 
+/** Does this hero master the item (it is of the hero's class)? */
+export function masters(h: HeroState, d: ItemDef): boolean {
+  return !!d.cls && d.cls === h.def.cls;
+}
+
 export function heroStats(h: HeroState): DerivedStats {
   const items = activeItems(h);
-  const attr = (k: AttrKey) => h.def.attrs[k] + (h.def.primary === k ? h.level - 1 : 0) + sumBonus(items, k);
+  const mastery = items.filter((d) => masters(h, d)).length;
+  const d = h.def;
+  const attr = (k: AttrKey) => d.attrs[k] + (d.primary === k ? h.level - 1 + mastery : 0) + (h.perm?.[k] ?? 0) + sumBonus(items, k);
   const str = attr('str');
   const dex = attr('dex');
   const vit = attr('vit');
   const wil = attr('wil');
-  const d = h.def;
   return {
     str,
     dex,
@@ -60,6 +70,8 @@ export function heroStats(h: HeroState): DerivedStats {
     rangedBonus: Math.floor((dex - 10) / 2),
     spellBonus: Math.floor((wil - 10) / 2),
     speed: Math.min(50, sumBonus(items, 'speed')),
+    thorns: Math.max(0, sumBonus(items, 'thorns')),
+    mastery,
   };
 }
 
@@ -71,6 +83,11 @@ export interface WeaponStats {
   cooldown: number;
   mana: number;
   range: number;
+  /** Armour of the target it ignores. */
+  pierce: number;
+  element: Element | null;
+  /** Strikes in melee from the back row. */
+  reach: boolean;
 }
 
 /** What striking with a hand would do (weapon, its bonuses and the hero's attributes). */
@@ -80,7 +97,9 @@ export function weaponStats(h: HeroState, hand: 0 | 1, s: DerivedStats = heroSta
   if (w && !w.attack) return null;
   const attack = w?.attack ?? FISTS.attack;
   const [lo, hi] = w?.damage ?? FISTS.damage;
-  const extra = (w?.bonus?.damage ?? 0) + (attack.kind === 'melee' ? s.meleeBonus : attack.kind === 'ranged' ? s.rangedBonus : s.spellBonus);
+  // Thrown bombs burst on their own: attributes do not add to them.
+  const attrBonus = w?.thrown ? 0 : attack.kind === 'melee' ? s.meleeBonus : attack.kind === 'ranged' ? s.rangedBonus : s.spellBonus;
+  const extra = (w?.bonus?.damage ?? 0) + attrBonus;
   return {
     name: w?.name ?? FISTS.name,
     kind: attack.kind,
@@ -89,6 +108,9 @@ export function weaponStats(h: HeroState, hand: 0 | 1, s: DerivedStats = heroSta
     cooldown: +(attack.cooldown * (1 - s.speed / 100)).toFixed(2),
     mana: attack.mana ?? 0,
     range: attack.kind === 'melee' ? 1 : attack.range ?? 6,
+    pierce: (w?.pierce ?? 0) + (w?.element === 'shock' ? 3 : 0),
+    element: w?.element ?? null,
+    reach: !!w?.reach,
   };
 }
 
@@ -123,4 +145,9 @@ export function grantXp(p: PartyState, amount: number): string[] {
     }
   }
   return up;
+}
+
+/** Game ticks for a hero to regain one point of mana: quicker for strong-willed heroes. */
+export function manaRegenTicks(s: DerivedStats): number {
+  return Math.max(2, 6 - Math.floor(Math.max(0, s.wil - 10) / 3));
 }

@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   BoxGeometry,
   type BufferGeometry,
   CanvasTexture,
@@ -14,6 +15,8 @@ import {
   type Object3D,
   Plane,
   type Raycaster,
+  Sprite,
+  SpriteMaterial,
   SRGBColorSpace,
   type Texture,
   Vector3,
@@ -22,6 +25,8 @@ import { DIRS, type Dir, dirDx, dirDy, hash2, opposite } from '../core/grid';
 import { CELL } from '../game/PartyMover';
 import type { World } from '../game/World';
 import { item } from '../game/items';
+import { WALL_NODES } from '../game/loot';
+import type { StationKind } from '../game/recipes';
 import type { TextureSet } from './assets';
 import { capLook, capMatrix, columnTint, instancedGeometry, tintColor, WALL_HEIGHT, wallAoMask, wallLook, wallMatrix } from './DungeonMesh';
 import { cutScale, cutShrink } from './cutaway';
@@ -30,6 +35,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
 import { C, type Part, partsMesh } from './models';
 import { type PropSet, PropPose, propMaterial } from './propModels';
+import { containerGeometry, NODE_GLOW, nodeGeometry, STATION_GLOW, stationGeometry, TALL_CONTAINERS, voxelMat } from './decorModels';
+import { glow } from './Torches';
+
+/** Where items lie in a cell: the first in the middle, the rest around it. */
+const ITEM_SPOTS: readonly [number, number][] = [[0, 0], [0.42, 0.3], [-0.42, 0.3], [0.38, -0.36], [-0.38, -0.36], [0, 0.5], [0, -0.5], [0.55, 0], [-0.55, 0]];
 
 /** The Ash Vault chest is 1.14 m wide; a touch smaller sits better in a 2 m cell. */
 const CHEST_SCALE = 0.9;
@@ -169,8 +179,25 @@ export class EntityViews {
     for (const [id] of world.traps) this.add(this.trap(id));
     for (const [id] of world.chests) this.add(this.chest(id));
     for (const [id] of world.secrets) this.add(this.secret(id));
+    for (const [id] of world.containers) this.add(this.containerView(id));
+    for (const [id] of world.nodes) this.add(this.nodeView(id));
+    for (const [id] of world.stations) this.add(this.stationView(id));
     if (world.stairs) this.add(this.stairsView(textures));
     this.syncItems();
+  }
+
+  /** Glowing workstations: where their light sits and its colour (for the light pool). */
+  readonly stationLights: { pos: Vector3; color: number; kind: StationKind }[] = [];
+
+  private readonly ownSprites: SpriteMaterial[] = [];
+
+  /** An additive glow sprite of this floor. */
+  private glowSprite(color: number, opacity: number, size: number): Sprite {
+    const mat = new SpriteMaterial({ map: glow(), color, blending: AdditiveBlending, depthWrite: false, transparent: true, opacity });
+    this.ownSprites.push(mat);
+    const s = new Sprite(mat);
+    s.scale.setScalar(size);
+    return s;
   }
 
   /** Free this floor's own geometry and materials (prop models are shared and stay loaded). */
@@ -182,6 +209,7 @@ export class EntityViews {
       if ((m as InstancedMesh).isInstancedMesh) (m as InstancedMesh).dispose();
     });
     for (const m of this.ownMaterials) m.dispose();
+    for (const m of this.ownSprites) m.dispose();
   }
 
   // ---------------------------------------------------------------- stairs
@@ -593,6 +621,115 @@ export class EntityViews {
     };
   }
 
+  // ------------------------------------------------- containers & resources
+
+  private containerView(id: string): EntityView {
+    const st = this.world.containers.get(id)!;
+    const { x, y, kind, facing } = st.def;
+    const root = cellRoot(x, y, facing);
+    let open = st.searched;
+    const mesh = new Mesh(containerGeometry(kind, open), voxelMat);
+    mesh.userData.shared = true;
+    root.add(mesh);
+    const box = hitbox([1.4, 1.1, 1.4], [0, 0.55, 0]);
+    box.userData.entityId = id;
+    root.add(box);
+    const [cx, cz] = cellCentre(x, y);
+    const tall = TALL_CONTAINERS.has(kind);
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: () => {
+        if (st.searched !== open) {
+          open = st.searched;
+          mesh.geometry = containerGeometry(kind, open);
+        }
+        if (tall) mesh.scale.y = cutScale(cx, cz);
+      },
+    };
+  }
+
+  private nodeView(id: string): EntityView {
+    const st = this.world.nodes.get(id)!;
+    const { x, y, kind, side } = st.def;
+    const root = wallRoot(x, y, side);
+    const inWall = WALL_NODES.has(kind);
+    const mesh = new Mesh(nodeGeometry(kind), voxelMat);
+    mesh.userData.shared = true;
+    // Growths on the floor shift a little along the wall, cell to cell.
+    if (!inWall) mesh.position.x = (hash2(x, y, 81) - 0.5) * 0.5;
+    root.add(mesh);
+    const box = inWall ? hitbox([1.3, 1.3, 0.7], [0, 1.0, 0.35]) : hitbox([1.3, 0.7, 1.0], [0, 0.3, 0.5]);
+    box.userData.entityId = id;
+    root.add(box);
+    const tint = NODE_GLOW[kind];
+    const shine = tint ? this.glowSprite(tint, 0.35, inWall ? 1.3 : 0.9) : null;
+    if (shine) {
+      shine.position.set(mesh.position.x, inWall ? 1.0 : 0.25, inWall ? 0.25 : 0.35);
+      root.add(shine);
+    }
+    // Veins sink with their wall; growths with their cell.
+    const [ax, az] = inWall ? cellCentre(x + dirDx(side), y + dirDy(side)) : cellCentre(x, y);
+    const phase = hash2(x, y, 82) * 6;
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (time) => {
+        if (st.gathered) {
+          root.userData.picked = true;
+          root.visible = false;
+          return;
+        }
+        const k = cutScale(ax, az);
+        mesh.scale.y = k;
+        if (shine) {
+          shine.visible = k > 0.5;
+          shine.material.opacity = 0.3 + Math.sin(time * 1.7 + phase) * 0.08;
+        }
+      },
+    };
+  }
+
+  private stationView(id: string): EntityView {
+    const st = this.world.stations.get(id)!;
+    const { x, y, kind, facing } = st.def;
+    const root = cellRoot(x, y, facing);
+    const mesh = new Mesh(stationGeometry(kind), voxelMat);
+    mesh.userData.shared = true;
+    root.add(mesh);
+    const g = STATION_GLOW[kind];
+    const shine = this.glowSprite(g.color, 0.5, g.size);
+    shine.position.set(...g.at);
+    root.add(shine);
+    const box = hitbox([1.8, 1.6, 1.8], [0, 0.8, 0]);
+    box.userData.entityId = id;
+    root.add(box);
+    root.updateMatrixWorld(true);
+    this.stationLights.push({ pos: root.localToWorld(new Vector3(g.at[0], g.at[1] + 0.3, g.at[2] + 0.4)), color: g.color, kind });
+    const [cx, cz] = cellCentre(x, y);
+    let seen = st.uses;
+    let flash = 0;
+    return {
+      id,
+      root,
+      hitbox: box,
+      update: (time, dt) => {
+        if (st.uses !== seen) {
+          seen = st.uses;
+          flash = 1;
+        }
+        flash = Math.max(0, flash - dt * 1.2);
+        const k = cutScale(cx, cz);
+        mesh.scale.y = k;
+        shine.position.y = g.at[1] * k;
+        shine.material.opacity = 0.42 + Math.sin(time * 3.1 + x) * 0.06 + Math.sin(time * 7.3 + y) * 0.04 + flash * 0.8;
+        shine.scale.setScalar(g.size * (1 + flash * 0.7));
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- items
 
   private readonly itemViews = new Map<string, EntityView>();
@@ -617,9 +754,11 @@ export class EntityViews {
     const tex = this.icons.get(item(itemId).icon)!;
     const root = new Group();
     const [cx, cz] = cellCentre(x, y);
-    const n = [...this.itemViews.values()].filter((v) => v.root.userData.cell === `${x},${y}`).length;
+    // Several things in one cell spread out around its middle.
+    const n = [...this.itemViews.values()].filter((v) => v.root.userData.cell === `${x},${y}` && !v.root.userData.picked).length;
     root.userData.cell = `${x},${y}`;
-    root.position.set(cx + (n % 2 ? 0.35 : 0) - (n > 1 ? 0.35 : 0), 0, cz + (n > 0 ? 0.3 : 0));
+    const [ox, oz] = ITEM_SPOTS[n % ITEM_SPOTS.length];
+    root.position.set(cx + ox, 0, cz + oz);
     const sprite = extrudeSprite(tex, 0.52, 0.06);
     root.add(sprite);
     const shadow = new Mesh(new CircleGeometry(0.2, 12), shadowMaterial);

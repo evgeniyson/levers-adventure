@@ -1,0 +1,1365 @@
+{
+ "about": "ChatGPT icon sheets: each sheet_NN image is a 3x3 grid of these icons, row by row. scripts/process_assets.py slices them.",
+ "sheets": [
+  {
+   "sheet": "sheet_01",
+   "icons": [
+    {
+     "id": "longsword",
+     "name": "Длинный меч",
+     "family": "sword",
+     "cls": "knight",
+     "prompt": "long straight steel sword with a wide cross-guard, a fuller groove down the blade, leather-wrapped grip and round pommel — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "knight_sword",
+     "name": "Рыцарский меч",
+     "family": "sword",
+     "cls": "knight",
+     "prompt": "knight's arming sword with a polished steel blade, gilded cross-guard and a blue gem in the pommel — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "blessed_blade",
+     "name": "Освящённый клинок",
+     "family": "sword",
+     "cls": "knight",
+     "prompt": "holy sword with a silver blade engraved with small sun runes, white-gold guard, faint golden glow along the edge — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "dawn_blade",
+     "name": "Клинок рассвета",
+     "family": "sword",
+     "cls": "knight",
+     "prompt": "legendary sword with a pale-gold glowing blade like the sky before sunrise, sun-shaped guard, warm golden light — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "greatsword",
+     "name": "Двуручный меч",
+     "family": "greatsword",
+     "cls": "knight",
+     "prompt": "huge two-handed greatsword: very long broad steel blade, long two-hand grip, heavy straight guard; fills the whole diagonal — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "flamberge",
+     "name": "Фламберг",
+     "family": "greatsword",
+     "cls": "knight",
+     "prompt": "two-handed flamberge with a wavy flame-shaped blade whose edges glow orange with small flames and embers — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "bearded_axe",
+     "name": "Бородовидный топор",
+     "family": "axe",
+     "cls": "warrior",
+     "prompt": "one-handed bearded axe: wooden haft, steel head whose lower edge hangs down in a long hooked 'beard' — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "dwarf_axe",
+     "name": "Дварфийский топор",
+     "family": "axe",
+     "cls": "warrior",
+     "prompt": "dwarven battle axe: thick curved steel blade stamped with a bronze mountain emblem, short haft with leather wrap and brass rings — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "rune_axe",
+     "name": "Рунный топор",
+     "family": "axe",
+     "cls": "warrior",
+     "prompt": "rune axe: dark steel blade carved with glowing light-blue runes, small blue lightning sparks around the edge — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_02",
+   "icons": [
+    {
+     "id": "king_axe",
+     "name": "Топор Горного короля",
+     "family": "axe",
+     "cls": "warrior",
+     "prompt": "the Mountain King's axe: ornate double-bladed axe of dark steel with gold inlay and a ruby in the centre, haft bound in gold bands — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "greataxe",
+     "name": "Секира",
+     "family": "greataxe",
+     "cls": "warrior",
+     "prompt": "two-handed greataxe with a long wooden haft and a huge crescent steel blade; fills the whole diagonal — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "executioner_axe",
+     "name": "Палаческая секира",
+     "family": "greataxe",
+     "cls": "warrior",
+     "prompt": "executioner's greataxe: very wide square dark-steel blade with old rust-red stains, long black haft — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "throwing_axe",
+     "name": "Метательный топор",
+     "family": "throwing_axe",
+     "cls": "warrior",
+     "prompt": "small throwing axe (tomahawk): short wooden handle, compact sharp steel head, leather grip; smaller than other axes — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "hammer",
+     "name": "Молот",
+     "family": "hammer",
+     "cls": "warrior",
+     "prompt": "one-handed war hammer with a heavy square iron head on a wooden handle — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "war_hammer",
+     "name": "Боевой молот",
+     "family": "hammer",
+     "cls": "warrior",
+     "prompt": "knight's war hammer: steel head with a flat striking face on one side and a long sharp beak-spike on the other, steel-banded handle — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "sledge",
+     "name": "Кувалда",
+     "family": "maul",
+     "cls": "warrior",
+     "prompt": "two-handed miner's sledgehammer: big rough iron block head, long worn wooden handle — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "thunder_maul",
+     "name": "Громовой молот",
+     "family": "maul",
+     "cls": "warrior",
+     "prompt": "thunder maul: massive two-handed hammer with a stone-and-bronze head crackling with blue-white lightning — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "mace",
+     "name": "Булава",
+     "family": "mace",
+     "cls": "knight",
+     "prompt": "flanged iron mace: round ribbed spiky head on an iron handle with a leather grip — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_03",
+   "icons": [
+    {
+     "id": "morning_star",
+     "name": "Моргенштерн",
+     "family": "mace",
+     "cls": "knight",
+     "prompt": "morning star: steel ball covered in sharp spikes on a short iron handle — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "spear",
+     "name": "Копьё",
+     "family": "spear",
+     "cls": "knight",
+     "prompt": "long spear: plain wooden shaft with a leaf-shaped steel spearhead; long and thin, corner to corner — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "halberd",
+     "name": "Алебарда",
+     "family": "spear",
+     "cls": "knight",
+     "prompt": "halberd: long wooden pole topped with an axe blade, a back hook and a spike tip; corner to corner — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "glaive",
+     "name": "Глефа",
+     "family": "spear",
+     "cls": "knight",
+     "prompt": "holy glaive: long pole with a curved single-edged blade, white-gold fittings and a soft golden glow; corner to corner — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "pickaxe",
+     "name": "Кирка",
+     "family": "pickaxe",
+     "cls": null,
+     "prompt": "miner's pickaxe: wooden handle with a curved two-pointed iron head — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "stiletto",
+     "name": "Стилет",
+     "family": "dagger",
+     "cls": "ranger",
+     "prompt": "stiletto: very narrow needle-like dagger, small cross-guard, black grip; small — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "venom_dagger",
+     "name": "Отравленный кинжал",
+     "family": "dagger",
+     "cls": "ranger",
+     "prompt": "poisoned dagger: slightly curved blade with a groove dripping bright green venom; small — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "shadow_blade",
+     "name": "Клинок тени",
+     "family": "dagger",
+     "cls": "ranger",
+     "prompt": "shadow dagger: black-violet blade wrapped in dark smoke, edges lit by a faint purple rim light; small — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "parrying_dagger",
+     "name": "Дага",
+     "family": "parry",
+     "cls": "ranger",
+     "prompt": "parrying dagger (main-gauche): straight dagger with a wide curved knuckle guard and long side quillons; small — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_04",
+   "icons": [
+    {
+     "id": "throwing_knives",
+     "name": "Метательные ножи",
+     "family": "knives",
+     "cls": "ranger",
+     "prompt": "a bundle of three small throwing knives fanned out and tied with a leather strap — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "hunting_bow",
+     "name": "Охотничий лук",
+     "family": "bow",
+     "cls": "ranger",
+     "prompt": "short hunting bow of horn and ash wood with a leather-wrapped grip — lying diagonally from bottom-left to top-right: the string is a straight line through the centre, the limbs bow out toward the bottom-right"
+    },
+    {
+     "id": "longbow",
+     "name": "Длинный лук",
+     "family": "longbow",
+     "cls": "ranger",
+     "prompt": "tall simple yew longbow with a leather grip in the middle; corner to corner — lying diagonally from bottom-left to top-right: the string is a straight line through the centre, the limbs bow out toward the bottom-right"
+    },
+    {
+     "id": "elven_bow",
+     "name": "Эльфийский лук",
+     "family": "longbow",
+     "cls": "ranger",
+     "prompt": "elegant elven recurve bow of pale silvery wood with leaf carvings and a thin silver string — lying diagonally from bottom-left to top-right: the string is a straight line through the centre, the limbs bow out toward the bottom-right"
+    },
+    {
+     "id": "moon_bow",
+     "name": "Лук лунного света",
+     "family": "longbow",
+     "cls": "ranger",
+     "prompt": "moonlight bow: pale blue-white bow with frost patterns, a cold blue glow and tiny snowflakes — lying diagonally from bottom-left to top-right: the string is a straight line through the centre, the limbs bow out toward the bottom-right"
+    },
+    {
+     "id": "crossbow",
+     "name": "Арбалет",
+     "family": "crossbow",
+     "cls": "ranger",
+     "prompt": "wooden crossbow with a steel bow arm, a string and a loaded bolt — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "heavy_crossbow",
+     "name": "Тяжёлый арбалет",
+     "family": "crossbow",
+     "cls": "ranger",
+     "prompt": "heavy crossbow: big dark-wood stock, thick steel bow arms, a winding crank and a loaded heavy bolt — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "quiver",
+     "name": "Колчан",
+     "family": "quiver",
+     "cls": "ranger",
+     "prompt": "brown leather quiver full of arrows with white feather fletching, with a shoulder strap — centred"
+    },
+    {
+     "id": "enchanted_quiver",
+     "name": "Зачарованный колчан",
+     "family": "quiver",
+     "cls": "ranger",
+     "prompt": "enchanted quiver: dark green leather with silver embroidery, arrows with glowing blue fletching, faint magic sparkles — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_05",
+   "icons": [
+    {
+     "id": "staff",
+     "name": "Посох",
+     "family": "staff",
+     "cls": "mage",
+     "prompt": "wizard's staff of knotted dark wood with a violet crystal held in twisted roots at the top — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "fire_staff",
+     "name": "Огненный посох",
+     "family": "staff",
+     "cls": "mage",
+     "prompt": "fire staff: charred black wood with a red-hot coal in an iron claw at the top, small flames and embers — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "frost_staff",
+     "name": "Ледяной посох",
+     "family": "staff",
+     "cls": "mage",
+     "prompt": "frost staff: pale blue frosted wood with an ice crystal at the top, cold mist and snowflakes — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "storm_staff",
+     "name": "Посох бури",
+     "family": "staff",
+     "cls": "mage",
+     "prompt": "storm staff: metal-banded dark staff with a glass sphere at the top holding a tiny thunderstorm, blue lightning arcs — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "archmage_staff",
+     "name": "Посох архимага",
+     "family": "staff",
+     "cls": "mage",
+     "prompt": "archmage's staff: ornate white-and-gold staff topped with a floating star-shaped crystal and small orbiting lights — lying diagonally: handle at the bottom-left, head/tip at the top-right, corner to corner"
+    },
+    {
+     "id": "wand",
+     "name": "Волшебная палочка",
+     "family": "wand",
+     "cls": "mage",
+     "prompt": "simple magic wand of polished wood with a small violet spark at the tip — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "fire_wand",
+     "name": "Жезл огня",
+     "family": "wand",
+     "cls": "mage",
+     "prompt": "fire wand: dark iron rod whose tip glows white-hot orange with a small flame — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "frost_wand",
+     "name": "Жезл холода",
+     "family": "wand",
+     "cls": "mage",
+     "prompt": "frost wand: silvery rod covered in rime with an icicle tip and tiny snowflakes — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    },
+    {
+     "id": "storm_wand",
+     "name": "Жезл бури",
+     "family": "wand",
+     "cls": "mage",
+     "prompt": "storm wand: copper rod with a forked crown-like tip and small blue sparks jumping between the prongs — lying diagonally: handle at the bottom-left, tip at the top-right, about half the cell long"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_06",
+   "icons": [
+    {
+     "id": "orb",
+     "name": "Хрустальная сфера",
+     "family": "orb",
+     "cls": "mage",
+     "prompt": "crystal orb: clear glass sphere with small floating lights inside, on a little bronze claw stand — upright, front view, centred"
+    },
+    {
+     "id": "tome",
+     "name": "Фолиант",
+     "family": "tome",
+     "cls": "mage",
+     "prompt": "spellbook: thick blue leather book with brass corners and a rune on the cover, bookmarks sticking out — upright, front view, centred"
+    },
+    {
+     "id": "grimoire",
+     "name": "Гримуар",
+     "family": "tome",
+     "cls": "mage",
+     "prompt": "grimoire: black leather book with a bone clasp and a violet eye sigil on the cover, faint purple glow from the pages — upright, front view, centred"
+    },
+    {
+     "id": "frost_scroll",
+     "name": "Свиток льда",
+     "family": "scroll",
+     "cls": "mage",
+     "prompt": "rolled parchment scroll tied with a pale blue ribbon, frost crystals and a blue ice seal — lying diagonally from bottom-left to top-right"
+    },
+    {
+     "id": "storm_scroll",
+     "name": "Свиток молний",
+     "family": "scroll",
+     "cls": "mage",
+     "prompt": "rolled parchment scroll with a yellow ribbon and a blue lightning seal, tiny sparks — lying diagonally from bottom-left to top-right"
+    },
+    {
+     "id": "fire_bomb",
+     "name": "Огненная бомба",
+     "family": "bomb",
+     "cls": null,
+     "prompt": "round black iron bomb with a lit sparking fuse and an orange glow — upright, front view, centred"
+    },
+    {
+     "id": "frost_bomb",
+     "name": "Ледяная бомба",
+     "family": "bomb",
+     "cls": null,
+     "prompt": "round glass-and-iron bomb filled with pale blue ice crystals, frost on its surface — upright, front view, centred"
+    },
+    {
+     "id": "poison_flask",
+     "name": "Ядовитая склянка",
+     "family": "bomb",
+     "cls": null,
+     "prompt": "small round glass flask of bubbling green poison with a cork and a skull mark — upright, front view, centred"
+    },
+    {
+     "id": "holy_water",
+     "name": "Святая вода",
+     "family": "bomb",
+     "cls": null,
+     "prompt": "glass vial of holy water with a silver cap and a small sun symbol, soft golden-white glow — upright, front view, centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_07",
+   "icons": [
+    {
+     "id": "kite_shield",
+     "name": "Каплевидный щит",
+     "family": "shield",
+     "cls": "knight",
+     "prompt": "tall teardrop-shaped kite shield painted blue with a white lion emblem and a steel rim — upright, front view, centred"
+    },
+    {
+     "id": "tower_shield",
+     "name": "Башенный щит",
+     "family": "shield",
+     "cls": "knight",
+     "prompt": "huge rectangular tower shield of steel-banded wood, filling almost the whole cell — upright, front view, centred"
+    },
+    {
+     "id": "dawn_shield",
+     "name": "Щит рассвета",
+     "family": "shield",
+     "cls": "knight",
+     "prompt": "radiant knight's shield of white steel with a golden sun disc in the centre glowing warmly — upright, front view, centred"
+    },
+    {
+     "id": "round_shield",
+     "name": "Круглый щит",
+     "family": "shield",
+     "cls": "warrior",
+     "prompt": "round shield of linden boards with an iron boss in the centre and an iron rim — upright, front view, centred"
+    },
+    {
+     "id": "spiked_shield",
+     "name": "Шипастый щит",
+     "family": "shield",
+     "cls": "warrior",
+     "prompt": "round dark-iron shield covered with short sharp spikes and a big central spike — upright, front view, centred"
+    },
+    {
+     "id": "dwarf_shield",
+     "name": "Дварфийский щит",
+     "family": "shield",
+     "cls": "warrior",
+     "prompt": "heavy hexagonal dwarven shield of dark blue-grey steel with gold rune engravings and rivets — upright, front view, centred"
+    },
+    {
+     "id": "buckler",
+     "name": "Баклер",
+     "family": "buckler",
+     "cls": "ranger",
+     "prompt": "small round steel buckler with a central boss; noticeably smaller than other shields — upright, front view, centred"
+    },
+    {
+     "id": "elven_buckler",
+     "name": "Эльфийский баклер",
+     "family": "buckler",
+     "cls": "ranger",
+     "prompt": "small round elven buckler of pale moon-oak wood with silver leaf inlays — upright, front view, centred"
+    },
+    {
+     "id": "mail_coif",
+     "name": "Кольчужный капюшон",
+     "family": "helm",
+     "cls": "knight",
+     "prompt": "chainmail coif: a hood of fine steel rings covering head and neck — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_08",
+   "icons": [
+    {
+     "id": "bascinet",
+     "name": "Бацинет",
+     "family": "helm",
+     "cls": "knight",
+     "prompt": "bascinet: pointed steel helmet with a raised hinged pointed visor, 3/4 view — centred"
+    },
+    {
+     "id": "great_helm",
+     "name": "Большой шлем",
+     "family": "helm",
+     "cls": "knight",
+     "prompt": "great helm: flat-topped cylindrical steel helmet with a narrow eye slit and breathing holes — centred"
+    },
+    {
+     "id": "paladin_helm",
+     "name": "Шлем паладина",
+     "family": "helm",
+     "cls": "knight",
+     "prompt": "paladin helmet: polished silver closed helm with silver wings on the sides and an engraved gold band — centred"
+    },
+    {
+     "id": "horned_helm",
+     "name": "Рогатый шлем",
+     "family": "helm",
+     "cls": "warrior",
+     "prompt": "horned helmet: iron cap with a riveted band and two big curved aurochs horns — centred"
+    },
+    {
+     "id": "dwarf_helm",
+     "name": "Дварфийский шлем",
+     "family": "helm",
+     "cls": "warrior",
+     "prompt": "dwarven helmet: heavy round steel helm with a nose guard and a chainmail curtain over the neck — centred"
+    },
+    {
+     "id": "berserker_helm",
+     "name": "Шлем берсерка",
+     "family": "helm",
+     "cls": "warrior",
+     "prompt": "berserker helmet: dark iron helmet with fur trim and a beast-skull face guard — centred"
+    },
+    {
+     "id": "king_helm",
+     "name": "Шлем Горного короля",
+     "family": "helm",
+     "cls": "warrior",
+     "prompt": "the Mountain King's helmet: dark steel helm crowned with gold spikes and a ruby on the brow — centred"
+    },
+    {
+     "id": "sorcerer_hood",
+     "name": "Капюшон чародея",
+     "family": "hood",
+     "cls": "mage",
+     "prompt": "sorcerer's hood: deep dark-blue cloth hood with silver rune embroidery on the edges, shadowed inside — centred"
+    },
+    {
+     "id": "hood",
+     "name": "Капюшон",
+     "family": "hood",
+     "cls": "ranger",
+     "prompt": "simple dark-green woollen hood with a short shoulder cape, empty and shadowed inside — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_09",
+   "icons": [
+    {
+     "id": "shadow_hood",
+     "name": "Капюшон теней",
+     "family": "hood",
+     "cls": "ranger",
+     "prompt": "shadow hood: black hood wrapped in dark smoke, pure darkness inside with a faint violet rim light — centred"
+    },
+    {
+     "id": "cursed_crown",
+     "name": "Корона безумия",
+     "family": "hat",
+     "cls": null,
+     "prompt": "cursed crown: twisted black-iron crown with jagged spikes and a sickly purple gem, faint violet smoke — centred"
+    },
+    {
+     "id": "wizard_hat",
+     "name": "Остроконечная шляпа",
+     "family": "hat",
+     "cls": "mage",
+     "prompt": "pointed wizard hat: wide brim, tall bent cone of deep-blue felt dotted with small gold stars — centred"
+    },
+    {
+     "id": "sage_circlet",
+     "name": "Венец мудреца",
+     "family": "circlet",
+     "cls": "mage",
+     "prompt": "sage's circlet: thin silver headband with a blue sapphire set in the centre — centred"
+    },
+    {
+     "id": "astral_crown",
+     "name": "Корона звездочёта",
+     "family": "circlet",
+     "cls": "mage",
+     "prompt": "astrologer's crown: thin gold crown with tall points and tiny glowing star-lights floating above them — centred"
+    },
+    {
+     "id": "elven_circlet",
+     "name": "Эльфийский венец",
+     "family": "circlet",
+     "cls": "ranger",
+     "prompt": "elven circlet: silver leaves woven into a delicate ring — centred"
+    },
+    {
+     "id": "ranger_mask",
+     "name": "Маска следопыта",
+     "family": "mask",
+     "cls": "ranger",
+     "prompt": "ranger's half mask: dark brown leather mask for the lower face with stitched seams and ties — centred"
+    },
+    {
+     "id": "brigandine",
+     "name": "Бригантина",
+     "family": "plate",
+     "cls": "knight",
+     "prompt": "brigandine: sleeveless vest of red-brown cloth with rows of steel rivets holding plates inside — centred"
+    },
+    {
+     "id": "plate_armor",
+     "name": "Латы",
+     "family": "plate",
+     "cls": "knight",
+     "prompt": "full plate armour: polished steel breastplate with shoulder plates — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_10",
+   "icons": [
+    {
+     "id": "paladin_plate",
+     "name": "Латы паладина",
+     "family": "plate",
+     "cls": "knight",
+     "prompt": "paladin plate armour: white steel breastplate and shoulder plates with gold engravings and a small sun emblem — centred"
+    },
+    {
+     "id": "elven_mail",
+     "name": "Эльфийская кольчуга",
+     "family": "plate",
+     "cls": "ranger",
+     "prompt": "elven chainmail shirt of fine silver rings shining pale blue, very light — centred"
+    },
+    {
+     "id": "scale_mail",
+     "name": "Чешуйчатый доспех",
+     "family": "plate",
+     "cls": "warrior",
+     "prompt": "scale mail coat: hundreds of overlapping steel scales like a lizard's skin, leather edges — centred"
+    },
+    {
+     "id": "dwarf_plate",
+     "name": "Дварфийская броня",
+     "family": "plate",
+     "cls": "warrior",
+     "prompt": "dwarven armour: thick dark-steel breastplate with bronze trim and massive shoulder plates — centred"
+    },
+    {
+     "id": "rune_plate",
+     "name": "Рунные латы",
+     "family": "plate",
+     "cls": "warrior",
+     "prompt": "rune plate armour: dark steel breastplate with glowing orange runes carved across the chest — centred"
+    },
+    {
+     "id": "gambeson",
+     "name": "Стёганка",
+     "family": "jerkin",
+     "cls": "knight",
+     "prompt": "gambeson: thick quilted padded jacket of off-white linen with vertical stitched quilting — centred"
+    },
+    {
+     "id": "leather_jacket",
+     "name": "Кожаная куртка",
+     "family": "jerkin",
+     "cls": "ranger",
+     "prompt": "soft brown leather jacket with a high collar and laces — centred"
+    },
+    {
+     "id": "studded_leather",
+     "name": "Проклёпанная кожа",
+     "family": "jerkin",
+     "cls": "ranger",
+     "prompt": "studded leather armour: dark leather vest covered with rows of steel studs — centred"
+    },
+    {
+     "id": "shadow_armor",
+     "name": "Доспех теней",
+     "family": "jerkin",
+     "cls": "ranger",
+     "prompt": "shadow armour: black leather armour that seems to swallow light, faint violet edges and a smoky aura — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_11",
+   "icons": [
+    {
+     "id": "hide_armor",
+     "name": "Доспех из шкур",
+     "family": "jerkin",
+     "cls": "warrior",
+     "prompt": "hide armour: rough patchwork of furry animal hides sewn onto a leather base — centred"
+    },
+    {
+     "id": "robe",
+     "name": "Мантия",
+     "family": "robe",
+     "cls": "mage",
+     "prompt": "simple brown woollen apprentice robe with a rope belt — centred"
+    },
+    {
+     "id": "sorcerer_robe",
+     "name": "Мантия чародея",
+     "family": "robe",
+     "cls": "mage",
+     "prompt": "sorcerer's robe: long deep-blue silk robe embroidered with silver runes — centred"
+    },
+    {
+     "id": "elemental_robe",
+     "name": "Мантия стихий",
+     "family": "robe",
+     "cls": "mage",
+     "prompt": "elemental robe: long robe whose cloth shifts from fiery red-orange on one side to icy blue on the other — centred"
+    },
+    {
+     "id": "starry_robe",
+     "name": "Звёздная мантия",
+     "family": "robe",
+     "cls": "mage",
+     "prompt": "starry robe: long robe of night-sky fabric, dark blue-black with tiny glowing stars — centred"
+    },
+    {
+     "id": "heraldic_cloak",
+     "name": "Плащ с гербом",
+     "family": "cloak",
+     "cls": "knight",
+     "prompt": "heraldic cloak: blue cloth cloak with a white lion on the back, hanging, seen from behind — centred"
+    },
+    {
+     "id": "royal_mantle",
+     "name": "Королевская мантия",
+     "family": "cloak",
+     "cls": "knight",
+     "prompt": "royal mantle: red velvet cloak trimmed with white ermine fur with black spots and a gold clasp — centred"
+    },
+    {
+     "id": "sorcerer_cloak",
+     "name": "Плащ чародея",
+     "family": "cloak",
+     "cls": "mage",
+     "prompt": "sorcerer's cloak: dark-blue hooded cloak with a crescent-moon clasp — centred"
+    },
+    {
+     "id": "star_cloak",
+     "name": "Плащ звёзд",
+     "family": "cloak",
+     "cls": "mage",
+     "prompt": "star cloak: dark cloak, slightly open, its lining full of glowing stars — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_12",
+   "icons": [
+    {
+     "id": "ranger_cloak",
+     "name": "Плащ следопыта",
+     "family": "cloak",
+     "cls": "ranger",
+     "prompt": "ranger's cloak: hooded cloak mottled green and brown like the forest floor — centred"
+    },
+    {
+     "id": "fur_cloak",
+     "name": "Меховой плащ",
+     "family": "cloak",
+     "cls": "warrior",
+     "prompt": "fur cloak: heavy brown fur cloak with a thick collar and leather straps — centred"
+    },
+    {
+     "id": "troll_cloak",
+     "name": "Плащ из шкуры тролля",
+     "family": "cloak",
+     "cls": "warrior",
+     "prompt": "troll-hide cloak: thick grey-green leathery hide with a rough bumpy texture and stitched patches — centred"
+    },
+    {
+     "id": "mail_gloves",
+     "name": "Кольчужные перчатки",
+     "family": "gauntlets",
+     "cls": "knight",
+     "prompt": "pair of chainmail gloves over leather lining — centred"
+    },
+    {
+     "id": "plate_gauntlets",
+     "name": "Латные перчатки",
+     "family": "gauntlets",
+     "cls": "knight",
+     "prompt": "pair of steel plate gauntlets with articulated finger plates — centred"
+    },
+    {
+     "id": "berserker_gauntlets",
+     "name": "Рукавицы берсерка",
+     "family": "gauntlets",
+     "cls": "warrior",
+     "prompt": "pair of dark iron gauntlets with spiked knuckles and fur cuffs — centred"
+    },
+    {
+     "id": "silk_gloves",
+     "name": "Шёлковые перчатки",
+     "family": "gloves",
+     "cls": "mage",
+     "prompt": "pair of thin pale-violet silk gloves — centred"
+    },
+    {
+     "id": "sorcerer_gloves",
+     "name": "Перчатки чародея",
+     "family": "gloves",
+     "cls": "mage",
+     "prompt": "pair of dark-blue gloves with glowing embroidered runes on the palms — centred"
+    },
+    {
+     "id": "archer_bracers",
+     "name": "Наручи лучника",
+     "family": "gloves",
+     "cls": "ranger",
+     "prompt": "pair of brown leather archer's bracers with lacing — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_13",
+   "icons": [
+    {
+     "id": "hunter_gloves",
+     "name": "Перчатки охотника",
+     "family": "gloves",
+     "cls": "ranger",
+     "prompt": "pair of fingerless brown leather hunter's gloves with rough palms — centred"
+    },
+    {
+     "id": "leather_gauntlets",
+     "name": "Кожаные рукавицы",
+     "family": "gloves",
+     "cls": "warrior",
+     "prompt": "pair of thick leather gauntlets with sewn-on iron plates — centred"
+    },
+    {
+     "id": "plate_boots",
+     "name": "Латные сапоги",
+     "family": "boots",
+     "cls": "knight",
+     "prompt": "pair of steel plate boots, side view — centred"
+    },
+    {
+     "id": "paladin_sabatons",
+     "name": "Сабатоны паладина",
+     "family": "boots",
+     "cls": "knight",
+     "prompt": "pair of white-steel armoured shoes with silver spurs, side view — centred"
+    },
+    {
+     "id": "sandals",
+     "name": "Сандалии",
+     "family": "boots",
+     "cls": "mage",
+     "prompt": "pair of simple leather sandals with straps, seen from above — centred"
+    },
+    {
+     "id": "wanderer_boots",
+     "name": "Сапоги странника",
+     "family": "boots",
+     "cls": "mage",
+     "prompt": "pair of worn, tall, dusty brown traveller's boots with buckles, side view — centred"
+    },
+    {
+     "id": "soft_boots",
+     "name": "Мягкие сапоги",
+     "family": "boots",
+     "cls": "ranger",
+     "prompt": "pair of soft dark-green suede boots, side view — centred"
+    },
+    {
+     "id": "elven_boots",
+     "name": "Эльфийские сапоги",
+     "family": "boots",
+     "cls": "ranger",
+     "prompt": "pair of elegant pale grey-green elven boots with silver leaf trim, side view — centred"
+    },
+    {
+     "id": "iron_boots",
+     "name": "Окованные сапоги",
+     "family": "boots",
+     "cls": "warrior",
+     "prompt": "pair of heavy leather boots with iron-capped toes, side view — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_14",
+   "icons": [
+    {
+     "id": "king_boots",
+     "name": "Сапоги Горного короля",
+     "family": "boots",
+     "cls": "warrior",
+     "prompt": "the Mountain King's boots: pair of heavy dark-steel boots with gold trim and fur tops, side view — centred"
+    },
+    {
+     "id": "sapphire_ring",
+     "name": "Кольцо с сапфиром",
+     "family": "ring",
+     "cls": null,
+     "prompt": "gold ring with a large deep-blue sapphire, 3/4 view — centred"
+    },
+    {
+     "id": "emerald_ring",
+     "name": "Кольцо с изумрудом",
+     "family": "ring",
+     "cls": null,
+     "prompt": "gold ring with a green emerald, 3/4 view — centred"
+    },
+    {
+     "id": "amethyst_ring",
+     "name": "Кольцо с аметистом",
+     "family": "ring",
+     "cls": null,
+     "prompt": "silver ring with a violet amethyst, 3/4 view — centred"
+    },
+    {
+     "id": "hunger_ring",
+     "name": "Кольцо голода",
+     "family": "ring",
+     "cls": null,
+     "prompt": "ring of hunger: black iron ring shaped like a biting mouth with tiny teeth and a dark red stone — centred"
+    },
+    {
+     "id": "oath_ring",
+     "name": "Перстень клятвы",
+     "family": "ring",
+     "cls": "knight",
+     "prompt": "heavy silver signet ring with an engraved seal on top, 3/4 view — centred"
+    },
+    {
+     "id": "warden_ring",
+     "name": "Перстень стража",
+     "family": "ring",
+     "cls": "knight",
+     "prompt": "thick steel ring shaped like a tiny castle gate with a small blue stone — centred"
+    },
+    {
+     "id": "spell_ring",
+     "name": "Кольцо чар",
+     "family": "ring",
+     "cls": "mage",
+     "prompt": "thin silver ring with a small light-blue stone, 3/4 view — centred"
+    },
+    {
+     "id": "archmage_ring",
+     "name": "Кольцо архимага",
+     "family": "ring",
+     "cls": "mage",
+     "prompt": "platinum ring with a star-shaped violet crystal and tiny sparkles around it — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_15",
+   "icons": [
+    {
+     "id": "wind_ring",
+     "name": "Кольцо ветра",
+     "family": "ring",
+     "cls": "ranger",
+     "prompt": "silver ring with a clear stone holding a tiny swirling whirlwind — centred"
+    },
+    {
+     "id": "eagle_ring",
+     "name": "Кольцо орла",
+     "family": "ring",
+     "cls": "ranger",
+     "prompt": "gold ring shaped like an eagle head with amber eyes — centred"
+    },
+    {
+     "id": "rage_ring",
+     "name": "Кольцо ярости",
+     "family": "ring",
+     "cls": "warrior",
+     "prompt": "heavy iron ring with a dark stone and a glowing red spark inside it — centred"
+    },
+    {
+     "id": "blood_ring",
+     "name": "Кольцо крови",
+     "family": "ring",
+     "cls": "warrior",
+     "prompt": "dark red metal ring that looks alive, with a pulsing ruby — centred"
+    },
+    {
+     "id": "holy_medallion",
+     "name": "Священный медальон",
+     "family": "amulet",
+     "cls": "knight",
+     "prompt": "silver sun medallion on a fine chain — centred"
+    },
+    {
+     "id": "reliquary",
+     "name": "Реликварий",
+     "family": "amulet",
+     "cls": "knight",
+     "prompt": "reliquary pendant: small gold case with a glass window showing an old metal shard, on a chain — centred"
+    },
+    {
+     "id": "talisman",
+     "name": "Талисман",
+     "family": "amulet",
+     "cls": "mage",
+     "prompt": "talisman: carved bone plate with a protective rune, on a leather cord — centred"
+    },
+    {
+     "id": "storm_eye",
+     "name": "Око бури",
+     "family": "amulet",
+     "cls": "mage",
+     "prompt": "round dark stone pendant with a blue eye-like core full of tiny lightning sparks, on a chain — centred"
+    },
+    {
+     "id": "feather_pendant",
+     "name": "Подвеска из пера",
+     "family": "amulet",
+     "cls": "ranger",
+     "prompt": "owl feather (brown and white) hanging on a leather cord with a bead — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_16",
+   "icons": [
+    {
+     "id": "forest_amulet",
+     "name": "Амулет леса",
+     "family": "amulet",
+     "cls": "ranger",
+     "prompt": "green emerald in a frame of twisted living vine with small leaves, on a cord — centred"
+    },
+    {
+     "id": "fang_necklace",
+     "name": "Клык на шнурке",
+     "family": "amulet",
+     "cls": "warrior",
+     "prompt": "a big beast fang hanging on a leather cord — centred"
+    },
+    {
+     "id": "chieftain_amulet",
+     "name": "Амулет вождя",
+     "family": "amulet",
+     "cls": "warrior",
+     "prompt": "chieftain's amulet: heavy gold disc with a ruby in the centre on a thick chain — centred"
+    },
+    {
+     "id": "potion_health_big",
+     "name": "Большое зелье здоровья",
+     "family": "potion",
+     "cls": null,
+     "prompt": "large round glass bottle of thick bright red potion with a cork, bigger than a normal potion — centred"
+    },
+    {
+     "id": "potion_mana_big",
+     "name": "Большое зелье маны",
+     "family": "potion",
+     "cls": null,
+     "prompt": "large round glass bottle of glowing blue mana potion with a cork — centred"
+    },
+    {
+     "id": "potion_rejuv",
+     "name": "Зелье восстановления",
+     "family": "potion",
+     "cls": null,
+     "prompt": "potion bottle with red and blue liquid swirling together into violet, cork with a ribbon — centred"
+    },
+    {
+     "id": "elixir_str",
+     "name": "Эликсир силы",
+     "family": "elixir",
+     "cls": null,
+     "prompt": "tall slim vial of glowing orange-red elixir with a golden cap and a small fist symbol — centred"
+    },
+    {
+     "id": "elixir_dex",
+     "name": "Эликсир ловкости",
+     "family": "elixir",
+     "cls": null,
+     "prompt": "tall slim vial of glowing green elixir with a golden cap and a small feather symbol — centred"
+    },
+    {
+     "id": "elixir_vit",
+     "name": "Эликсир стойкости",
+     "family": "elixir",
+     "cls": null,
+     "prompt": "tall slim vial of glowing golden-amber elixir with a golden cap and a small heart symbol — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_17",
+   "icons": [
+    {
+     "id": "elixir_wil",
+     "name": "Эликсир воли",
+     "family": "elixir",
+     "cls": null,
+     "prompt": "tall slim vial of glowing violet elixir with a golden cap and a small eye symbol — centred"
+    },
+    {
+     "id": "bread",
+     "name": "Хлеб",
+     "family": "food",
+     "cls": null,
+     "prompt": "round loaf of dark rye bread with a cracked crust — centred"
+    },
+    {
+     "id": "cheese",
+     "name": "Сыр",
+     "family": "food",
+     "cls": null,
+     "prompt": "wheel of hard yellow cheese with one wedge cut out — centred"
+    },
+    {
+     "id": "dried_meat",
+     "name": "Вяленое мясо",
+     "family": "food",
+     "cls": null,
+     "prompt": "strips of dark-red dried meat tied with string — centred"
+    },
+    {
+     "id": "mushroom_stew",
+     "name": "Грибная похлёбка",
+     "family": "food",
+     "cls": null,
+     "prompt": "wooden bowl of hot mushroom stew with steam and a wooden spoon — centred"
+    },
+    {
+     "id": "iron_ore",
+     "name": "Железная руда",
+     "family": "ore",
+     "cls": null,
+     "prompt": "chunk of rough reddish-brown rock with rusty metallic flecks — centred"
+    },
+    {
+     "id": "silver_ore",
+     "name": "Серебряная руда",
+     "family": "ore",
+     "cls": null,
+     "prompt": "dark grey rock chunk with bright silvery veins — centred"
+    },
+    {
+     "id": "deep_ore",
+     "name": "Глубинная руда",
+     "family": "ore",
+     "cls": null,
+     "prompt": "heavy dark-blue ore chunk with a faint warm glow in its cracks — centred"
+    },
+    {
+     "id": "coal",
+     "name": "Уголь",
+     "family": "ore",
+     "cls": null,
+     "prompt": "small pile of black lumps of coal with a slight sheen — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_18",
+   "icons": [
+    {
+     "id": "sulfur",
+     "name": "Сера",
+     "family": "ore",
+     "cls": null,
+     "prompt": "cluster of yellow sulfur crystals on a small rock — centred"
+    },
+    {
+     "id": "iron_ingot",
+     "name": "Железный слиток",
+     "family": "ingot",
+     "cls": null,
+     "prompt": "dull grey iron ingot (a trapezoid bar), 3/4 view — centred"
+    },
+    {
+     "id": "steel_ingot",
+     "name": "Стальной слиток",
+     "family": "ingot",
+     "cls": null,
+     "prompt": "shiny blue-grey steel ingot with a hammered surface, 3/4 view — centred"
+    },
+    {
+     "id": "silver_ingot",
+     "name": "Серебряный слиток",
+     "family": "ingot",
+     "cls": null,
+     "prompt": "bright polished silver ingot, 3/4 view — centred"
+    },
+    {
+     "id": "deep_ingot",
+     "name": "Глубинный слиток",
+     "family": "ingot",
+     "cls": null,
+     "prompt": "dark-blue metal ingot with a faint glowing blue edge, 3/4 view — centred"
+    },
+    {
+     "id": "ruby",
+     "name": "Рубин",
+     "family": "gem",
+     "cls": null,
+     "prompt": "cut red ruby, faceted and sparkling — centred"
+    },
+    {
+     "id": "sapphire",
+     "name": "Сапфир",
+     "family": "gem",
+     "cls": null,
+     "prompt": "cut blue sapphire, faceted and sparkling — centred"
+    },
+    {
+     "id": "emerald",
+     "name": "Изумруд",
+     "family": "gem",
+     "cls": null,
+     "prompt": "cut green emerald (rectangular step cut), sparkling — centred"
+    },
+    {
+     "id": "amethyst",
+     "name": "Аметист",
+     "family": "gem",
+     "cls": null,
+     "prompt": "cut violet amethyst, faceted and sparkling — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_19",
+   "icons": [
+    {
+     "id": "mana_crystal",
+     "name": "Мана-кристалл",
+     "family": "crystal",
+     "cls": null,
+     "prompt": "cluster of glowing light-blue crystals growing from a small stone — centred"
+    },
+    {
+     "id": "arcane_dust",
+     "name": "Магическая пыль",
+     "family": "dust",
+     "cls": null,
+     "prompt": "small pile of glittering violet magic dust with sparkles — centred"
+    },
+    {
+     "id": "dark_essence",
+     "name": "Тёмная эссенция",
+     "family": "dust",
+     "cls": null,
+     "prompt": "floating blob of black-purple smoky essence with a dark core and wisps — centred"
+    },
+    {
+     "id": "slime_gel",
+     "name": "Слизь",
+     "family": "gel",
+     "cls": null,
+     "prompt": "blob of translucent green slime jelly with bubbles inside — centred"
+    },
+    {
+     "id": "venom",
+     "name": "Паучий яд",
+     "family": "gel",
+     "cls": null,
+     "prompt": "a single big drop of glowing green venom — centred"
+    },
+    {
+     "id": "bone",
+     "name": "Кость",
+     "family": "bone",
+     "cls": null,
+     "prompt": "old yellowed long bone — centred"
+    },
+    {
+     "id": "fang",
+     "name": "Клык",
+     "family": "bone",
+     "cls": null,
+     "prompt": "large curved white beast fang — centred"
+    },
+    {
+     "id": "hide",
+     "name": "Шкурка",
+     "family": "hide",
+     "cls": null,
+     "prompt": "raw animal pelt with brown fur, irregular shape — centred"
+    },
+    {
+     "id": "leather",
+     "name": "Кожа",
+     "family": "hide",
+     "cls": null,
+     "prompt": "folded piece of tanned brown leather with a stitched edge — centred"
+    }
+   ]
+  },
+  {
+   "sheet": "sheet_20",
+   "icons": [
+    {
+     "id": "troll_hide",
+     "name": "Шкура тролля",
+     "family": "hide",
+     "cls": null,
+     "prompt": "thick grey-green troll hide, leathery and bumpy, irregular shape — centred"
+    },
+    {
+     "id": "web",
+     "name": "Паутина",
+     "family": "fiber",
+     "cls": null,
+     "prompt": "a tangled ball of white spider-web threads — centred"
+    },
+    {
+     "id": "silk",
+     "name": "Шёлк",
+     "family": "fiber",
+     "cls": null,
+     "prompt": "neat roll of shiny white-silver silk fabric tied with thread — centred"
+    },
+    {
+     "id": "cloth",
+     "name": "Ткань",
+     "family": "fiber",
+     "cls": null,
+     "prompt": "folded scraps of rough beige linen cloth — centred"
+    },
+    {
+     "id": "herb",
+     "name": "Целебная трава",
+     "family": "herb",
+     "cls": null,
+     "prompt": "bundle of green healing herbs with small leaves tied with twine — centred"
+    },
+    {
+     "id": "mushroom",
+     "name": "Пещерный гриб",
+     "family": "herb",
+     "cls": null,
+     "prompt": "two cave mushrooms with brown caps and pale stems — centred"
+    },
+    {
+     "id": "glowcap",
+     "name": "Светящийся гриб",
+     "family": "herb",
+     "cls": null,
+     "prompt": "cluster of small mushrooms with glowing cyan caps — centred"
+    },
+    {
+     "id": "wood",
+     "name": "Древесина",
+     "family": "wood",
+     "cls": null,
+     "prompt": "two short wooden planks and a small log tied together — centred"
+    },
+    {
+     "id": "flask",
+     "name": "Склянка",
+     "family": "flask",
+     "cls": null,
+     "prompt": "small empty clear glass flask with a cork — centred"
+    }
+   ]
+  }
+ ]
+}

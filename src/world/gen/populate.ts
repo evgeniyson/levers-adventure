@@ -5,6 +5,7 @@ import type { MonsterKind } from '../../game/monsters';
 import type { LevelDef, ObjectDef, TorchDef } from '../level';
 import { doorAxis } from '../level';
 import { Dungeon } from '../Dungeon';
+import { dressLevel } from './dress';
 import { GEN_NAMES, genCatacombs, genCaves, type GenKind, genMine, genMixed, genRooms } from './generators';
 import { Layout, roomContains, type Theme } from './layout';
 
@@ -67,7 +68,8 @@ export function generateLevel(opts: GenOptions): LevelDef {
       break;
   }
   L.connectAll(rng);
-  return populate(L, rng, opts);
+  // Then fill it with life: scenery, containers, resources and workstations.
+  return dressLevel(populate(L, rng, opts), { seed: (opts.seed ^ 0x5bd1e995) >>> 0, depth: opts.depth });
 }
 
 function populate(L: Layout, rng: Rng, opts: GenOptions): LevelDef {
@@ -337,6 +339,7 @@ function populate(L: Layout, rng: Rng, opts: GenOptions): LevelDef {
   return {
     id: `gen-${opts.kind}-${opts.depth}-${opts.seed}`,
     name: `Этаж ${depth} · ${GEN_NAMES[opts.kind]}`,
+    depth,
     map: L.toRows(),
     start: { x: sx, y: sy, dir: startDir },
     torches,

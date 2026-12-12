@@ -1,6 +1,8 @@
-import { type Dir, dirDx, dirDy, parseDir } from '../core/grid';
+import { type Dir, dirDx, dirDy, parseDir, turn } from '../core/grid';
 import { ITEMS } from '../game/items';
+import { type ContainerKind, type NodeKind, WALL_NODES } from '../game/loot';
 import { MONSTERS, type MonsterKind } from '../game/monsters';
+import type { StationKind } from '../game/recipes';
 import { Dungeon } from './Dungeon';
 
 export type FlameKind = 'fire' | 'cursed';
@@ -107,11 +109,72 @@ export interface StairsDef {
   y: number;
 }
 
-export type ObjectDef = DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef | StairsDef;
+/** Scenery. Big pieces fill their cell; small ones lie against the wall on `side`. */
+export type DecorKind =
+  | 'table' | 'statue' | 'stalagmite' | 'cart' | 'boulder' | 'rack' | 'pillar' | 'cage'
+  | 'bones' | 'skulls' | 'candles' | 'rubble' | 'pots' | 'planks' | 'cobweb' | 'chains' | 'banner';
+
+/** Decor that fills its cell (nobody walks through it). */
+export const BLOCKING_DECOR: ReadonlySet<DecorKind> = new Set(['table', 'statue', 'stalagmite', 'cart', 'boulder', 'rack', 'pillar', 'cage']);
+
+export interface DecorDef {
+  type: 'decor';
+  id: string;
+  x: number;
+  y: number;
+  kind: DecorKind;
+  /** Big pieces: the way they face. Small ones: the wall they lean on (cobwebs: the corner of this wall and the next one clockwise). */
+  side: Dir;
+}
+
+/** Something to search: a barrel, a crate, a sack, an urn, a coffin, a bookshelf. Fills its cell. */
+export interface ContainerDef {
+  type: 'container';
+  id: string;
+  x: number;
+  y: number;
+  kind: ContainerKind;
+  /** The side it is searched from. */
+  facing: Dir;
+  loot: string[];
+}
+
+/** A resource to gather: an ore vein or a crystal on a wall (`side`), mushrooms, herbs, bones or webs on the floor. */
+export interface NodeDef {
+  type: 'node';
+  id: string;
+  x: number;
+  y: number;
+  kind: NodeKind;
+  /** Wall it is in (veins, crystals) or the wall it grows by (floor nodes). */
+  side: Dir;
+}
+
+/** A workstation for crafting: forge, alchemy table or enchanting altar. Fills its cell. */
+export interface StationDef {
+  type: 'station';
+  id: string;
+  x: number;
+  y: number;
+  kind: StationKind;
+  /** The side it is used from. */
+  facing: Dir;
+}
+
+export type ObjectDef =
+  | DoorDef | SwitchDef | PlateDef | TrapDef | ChestDef | FloorItemDef | SecretDef | MonsterSpawnDef | StairsDef
+  | DecorDef | ContainerDef | NodeDef | StationDef;
+
+/** Does the object fill its cell, so that nobody can stand there? */
+export function blocksCell(o: ObjectDef): boolean {
+  return o.type === 'chest' || o.type === 'container' || o.type === 'station' || (o.type === 'decor' && BLOCKING_DECOR.has(o.kind));
+}
 
 export interface LevelDef {
   id: string;
   name: string;
+  /** Floor number (1 when left out): what gathering and kills yield. */
+  depth?: number;
   map: readonly string[];
   start: { x: number; y: number; dir: Dir };
   torches: readonly TorchDef[];
@@ -196,6 +259,21 @@ export function validateLevel(level: LevelDef): string[] {
       case 'item':
         if (!ITEMS.has(o.item)) errors.push(`${where}: unknown item '${o.item}'`);
         break;
+      case 'container':
+        for (const it of o.loot) if (!ITEMS.has(it)) errors.push(`${where}: unknown loot '${it}'`);
+        if (!dungeon.isWalkable(o.x + dirDx(o.facing), o.y + dirDy(o.facing))) errors.push(`${where}: faces a wall`);
+        break;
+      case 'station':
+        if (!dungeon.isWalkable(o.x + dirDx(o.facing), o.y + dirDy(o.facing))) errors.push(`${where}: faces a wall`);
+        break;
+      case 'node':
+        // Veins and crystals sit in the wall; floor growths huddle against one.
+        if (!wallOk(o.x, o.y, o.side)) errors.push(`${where}: no wall on side ${o.side}${WALL_NODES.has(o.kind) ? ' for the vein' : ''}`);
+        break;
+      case 'decor':
+        if (!BLOCKING_DECOR.has(o.kind) && !wallOk(o.x, o.y, o.side)) errors.push(`${where}: no wall on side ${o.side}`);
+        if (o.kind === 'cobweb' && !wallOk(o.x, o.y, turn(o.side, 1))) errors.push(`${where}: a cobweb needs a corner`);
+        break;
       case 'monster':
         if (!MONSTERS[o.kind]) errors.push(`${where}: unknown monster kind '${o.kind}'`);
         for (const it of o.drops ?? []) if (!ITEMS.has(it)) errors.push(`${where}: unknown drop '${it}'`);
@@ -204,9 +282,9 @@ export function validateLevel(level: LevelDef): string[] {
       default:
         break;
     }
-    if (o.type === 'door' || o.type === 'chest' || o.type === 'stairs') {
+    if (o.type === 'door' || o.type === 'stairs' || blocksCell(o)) {
       const k = `${o.x},${o.y}`;
-      if (blockers.has(k)) errors.push(`${where}: cell already has a door or chest`);
+      if (blockers.has(k)) errors.push(`${where}: cell already has a door, chest or other big object`);
       blockers.add(k);
     }
     if (o.type === 'monster') {
@@ -230,6 +308,13 @@ export function validateLevel(level: LevelDef): string[] {
     }
   }
   if (blockers.has(`${start.x},${start.y}`)) errors.push('Start is on a door or chest');
+  // Nothing that must be picked up, fought or pressed may sit in a filled cell.
+  const filled = new Set(level.objects.filter(blocksCell).map((o) => `${o.x},${o.y}`));
+  for (const o of level.objects) {
+    if ((o.type === 'item' || o.type === 'monster' || o.type === 'plate' || o.type === 'trap' || o.type === 'lever' || o.type === 'button' || o.type === 'stairs' || o.type === 'door') && filled.has(`${o.x},${o.y}`)) {
+      errors.push(`${o.type} '${o.id}' at ${o.x},${o.y}: the cell is filled by a big object`);
+    }
+  }
 
   // Every open cell must be reachable from the start (with all doors and secrets open).
   const seen = new Set<number>();
@@ -237,15 +322,13 @@ export function validateLevel(level: LevelDef): string[] {
   while (stack.length) {
     const [x, y] = stack.pop()!;
     const k = y * dungeon.width + x;
-    const chest = level.objects.some((o) => o.type === 'chest' && o.x === x && o.y === y);
-    if (seen.has(k) || !dungeon.isWalkable(x, y) || chest) continue;
+    if (seen.has(k) || !dungeon.isWalkable(x, y) || filled.has(`${x},${y}`)) continue;
     seen.add(k);
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   for (let y = 0; y < dungeon.height; y++) {
     for (let x = 0; x < dungeon.width; x++) {
-      const isChest = level.objects.some((o) => o.type === 'chest' && o.x === x && o.y === y);
-      if (dungeon.isWalkable(x, y) && !seen.has(y * dungeon.width + x) && !isChest) {
+      if (dungeon.isWalkable(x, y) && !seen.has(y * dungeon.width + x) && !filled.has(`${x},${y}`)) {
         errors.push(`Cell ${x},${y} is unreachable`);
       }
     }
