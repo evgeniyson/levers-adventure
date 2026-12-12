@@ -93,7 +93,8 @@ function holdPose(hold: Hold, side: number): { dir: Vector3; face: Vector3; offs
         offset: new Vector3(side * 0.07, 0.06, 0),
       };
     case 'scroll':
-      return { dir: new Vector3(-side * 0.7, 0.25, 0.65), face: new Vector3(0, 0.8, -0.6), offset: new Vector3() };
+      // Held out beside the body, unrolled side up, so it reads from behind.
+      return { dir: new Vector3(side * 0.55, 0.3, 0.75), face: new Vector3(0, 0.85, -0.5), offset: new Vector3(side * 0.04, 0, 0) };
   }
 }
 
