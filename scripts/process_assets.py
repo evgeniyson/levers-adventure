@@ -87,11 +87,19 @@ def process_portraits() -> None:
 # -------------------------------------------------------------------- items
 
 def key_magenta(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return (rgb, alpha) with the magenta backdrop removed and despilled."""
+    """Return (rgb, alpha) with the magenta backdrop removed and despilled.
+
+    A lossless picture with a solid #FF00FF backdrop (the sheets) is keyed by where the backdrop
+    is: only pixels next to it can be blends with it, and anything deeper inside is the item's own
+    colour, however purple (magic dust, amethysts, arcane glows), so it stays opaque. A JPEG's
+    backdrop is noisy, so there every pixel is judged by its distance from magenta alone."""
     key = np.array([255.0, 0.0, 255.0])
     dist = np.sqrt(((rgb - key) ** 2).sum(-1))
     lo, hi = 70.0, 170.0
     alpha = np.clip((dist - lo) / (hi - lo), 0.0, 1.0)
+    backdrop = dist < 1.0
+    if backdrop.mean() > 0.2 and not ((dist >= 1.0) & (dist < 24.0)).any():
+        alpha = np.where(grow(backdrop, BLEND_PX), alpha, 1.0)
     # Despill: remove the backdrop's contribution from partially covered pixels.
     a = np.maximum(alpha, 1e-3)[..., None]
     fg = (rgb - (1.0 - a) * key) / a
@@ -102,6 +110,21 @@ def key_magenta(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     fg[tinted, 0] -= spill[tinted] * 0.5
     fg[tinted, 2] -= spill[tinted] * 0.5
     return np.clip(fg, 0, 255), alpha
+
+
+# How far from a solid backdrop a pixel can still be a blend with it (source pixels).
+BLEND_PX = 3
+
+
+def grow(mask: np.ndarray, r: int) -> np.ndarray:
+    """The mask widened by r pixels (a square brush)."""
+    h, w = mask.shape
+    pad = np.pad(mask, r)
+    out = np.zeros_like(mask)
+    for dy in range(2 * r + 1):
+        for dx in range(2 * r + 1):
+            out |= pad[dy:dy + h, dx:dx + w]
+    return out
 
 
 # Share of the icon a family's picture spans. The game holds short blades and wands by the middle

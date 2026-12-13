@@ -46,8 +46,14 @@ const UNSIGNED_SHORT = 5123;
 describe('item models', () => {
   const ids = Object.keys(ITEM_MODELS);
 
+  it('every item on the icon sheets has its model', () => {
+    const sheets = JSON.parse(readFileSync('art/icon_sheets.json', 'utf8')) as { sheets: { icons: { id: string }[] }[] };
+    const onSheets = sheets.sheets.flatMap((s) => s.icons.map((i) => i.id));
+    expect(onSheets.length).toBe(180);
+    for (const id of onSheets) expect(ITEM_MODELS[id], id).toBeDefined();
+  });
+
   it('every model is an item of the catalogue, with its icon', () => {
-    expect(ids.length).toBeGreaterThanOrEqual(144);
     const icons = new Set(BASE_ITEMS.map((d) => d.icon));
     for (const id of ids) {
       expect(icons.has(id), id).toBe(true);

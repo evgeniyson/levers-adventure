@@ -35,12 +35,15 @@ const POSES = {
   cloak: { turn: -18, tilt: 6, roll: 0 },
   plate: { turn: -20, tilt: 6, roll: 0 },
   shield: { turn: -20, tilt: 6, roll: 0 },
+  // Low slabs (ingots): from higher up, so the top face shows.
+  slab: { turn: -28, tilt: 34, roll: 0 },
 };
 const FAMILY_POSE = {
   sword: 'long', greatsword: 'long', axe: 'long', greataxe: 'long', hammer: 'long', maul: 'long', mace: 'long',
   spear: 'long', pickaxe: 'long', staff: 'long', dagger: 'long', parry: 'long', knives: 'long', throwing_axe: 'long',
   wand: 'long', crossbow: 'long', bow: 'bow', longbow: 'bow', scroll: 'scroll', boots: 'boots', ring: 'ring',
   amulet: 'amulet', cloak: 'cloak', robe: 'cloak', plate: 'plate', jerkin: 'plate', shield: 'shield', buckler: 'shield',
+  ingot: 'slab',
 };
 
 /** Single items that need a pose of their own. */

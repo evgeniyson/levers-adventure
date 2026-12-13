@@ -1,8 +1,18 @@
 {
+ "amethyst": {
+  "sheet": "18",
+  "file": "09_Cut_Amethyst.glb",
+  "label": "Огранённый аметист"
+ },
  "amethyst_ring": {
   "sheet": "14",
   "file": "04_Amethyst_Ring.glb",
   "label": "Аметистовое кольцо"
+ },
+ "arcane_dust": {
+  "sheet": "19",
+  "file": "02_Violet_Dust.glb",
+  "label": "Фиолетовая пыль"
  },
  "archer_bracers": {
   "sheet": "12",
@@ -54,6 +64,16 @@
   "file": "04_Pulsing_Ruby_Ring.glb",
   "label": "Кольцо живого рубина"
  },
+ "bone": {
+  "sheet": "19",
+  "file": "06_Bone.glb",
+  "label": "Кость"
+ },
+ "bread": {
+  "sheet": "17",
+  "file": "02_Rye_Loaf.glb",
+  "label": "Ржаной хлеб"
+ },
  "brigandine": {
   "sheet": "09",
   "file": "08_Brigandine.glb",
@@ -64,10 +84,25 @@
   "file": "07_Steel_Buckler.glb",
   "label": "Стальной баклер"
  },
+ "cheese": {
+  "sheet": "17",
+  "file": "03_Cheese_Wheel.glb",
+  "label": "Сырная головка"
+ },
  "chieftain_amulet": {
   "sheet": "16",
   "file": "03_Chieftain_Amulet.glb",
   "label": "Амулет вождя"
+ },
+ "cloth": {
+  "sheet": "20",
+  "file": "04_Folded_Linen.glb",
+  "label": "Сложенный лоскут льна"
+ },
+ "coal": {
+  "sheet": "17",
+  "file": "09_Coal_Lumps.glb",
+  "label": "Куски угля"
  },
  "crossbow": {
   "sheet": "04",
@@ -79,6 +114,11 @@
   "file": "02_Cursed_Crown.glb",
   "label": "Проклятая корона"
  },
+ "dark_essence": {
+  "sheet": "19",
+  "file": "03_Smoky_Essence.glb",
+  "label": "Дымная эссенция"
+ },
  "dawn_blade": {
   "sheet": "01",
   "file": "04_Sunrise_Sword.glb",
@@ -88,6 +128,21 @@
   "sheet": "07",
   "file": "03_Radiant_Shield.glb",
   "label": "Сияющий щит"
+ },
+ "deep_ingot": {
+  "sheet": "18",
+  "file": "05_Glowing_Blue_Ingot.glb",
+  "label": "Слиток синего металла"
+ },
+ "deep_ore": {
+  "sheet": "17",
+  "file": "08_Ember_Ore.glb",
+  "label": "Руда с тлеющими трещинами"
+ },
+ "dried_meat": {
+  "sheet": "17",
+  "file": "04_Dried_Meat.glb",
+  "label": "Вяленое мясо"
  },
  "dwarf_axe": {
   "sheet": "01",
@@ -134,6 +189,11 @@
   "file": "09_Heart_Elixir.glb",
   "label": "Эликсир сердца"
  },
+ "elixir_wil": {
+  "sheet": "17",
+  "file": "01_Elixir_of_Sight.glb",
+  "label": "Эликсир зрения"
+ },
  "elven_boots": {
   "sheet": "13",
   "file": "08_Elven_Leaf_Boots.glb",
@@ -159,6 +219,11 @@
   "file": "02_Elven_Chainmail.glb",
   "label": "Эльфийская кольчуга"
  },
+ "emerald": {
+  "sheet": "18",
+  "file": "08_Step_Cut_Emerald.glb",
+  "label": "Изумруд ступенчатой огранки"
+ },
  "emerald_ring": {
   "sheet": "14",
   "file": "03_Emerald_Ring.glb",
@@ -173,6 +238,11 @@
   "sheet": "02",
   "file": "03_Executioner_Axe.glb",
   "label": "Топор палача"
+ },
+ "fang": {
+  "sheet": "19",
+  "file": "07_Fang.glb",
+  "label": "Клык"
  },
  "fang_necklace": {
   "sheet": "16",
@@ -203,6 +273,11 @@
   "sheet": "01",
   "file": "06_Flamberge.glb",
   "label": "Огненный фламберг"
+ },
+ "flask": {
+  "sheet": "20",
+  "file": "09_Corked_Glass_Flask.glb",
+  "label": "Стеклянная колба с пробкой"
  },
  "forest_amulet": {
   "sheet": "16",
@@ -244,6 +319,11 @@
   "file": "04_Holy_Glaive.glb",
   "label": "Святая глефа"
  },
+ "glowcap": {
+  "sheet": "20",
+  "file": "07_Cyan_Mushrooms.glb",
+  "label": "Голубые грибы"
+ },
  "great_helm": {
   "sheet": "08",
   "file": "02_Great_Helm.glb",
@@ -283,6 +363,16 @@
   "sheet": "11",
   "file": "06_Heraldic_Cloak.glb",
   "label": "Гербовый плащ"
+ },
+ "herb": {
+  "sheet": "20",
+  "file": "05_Herb_Bundle.glb",
+  "label": "Пучок трав"
+ },
+ "hide": {
+  "sheet": "19",
+  "file": "08_Pelt.glb",
+  "label": "Шкура"
  },
  "hide_armor": {
   "sheet": "11",
@@ -329,6 +419,16 @@
   "file": "09_Iron_Toe_Boots.glb",
   "label": "Сапоги с железным носком"
  },
+ "iron_ingot": {
+  "sheet": "18",
+  "file": "02_Iron_Ingot.glb",
+  "label": "Железный слиток"
+ },
+ "iron_ore": {
+  "sheet": "17",
+  "file": "06_Rusty_Ore.glb",
+  "label": "Ржавая руда"
+ },
  "king_axe": {
   "sheet": "02",
   "file": "01_Mountain_King_Axe.glb",
@@ -353,6 +453,11 @@
   "sheet": "01",
   "file": "02_Knight_Sword.glb",
   "label": "Рыцарский меч"
+ },
+ "leather": {
+  "sheet": "19",
+  "file": "09_Leather_Roll.glb",
+  "label": "Рулон кожи"
  },
  "leather_gauntlets": {
   "sheet": "13",
@@ -389,6 +494,11 @@
   "file": "04_Chainmail_Gloves.glb",
   "label": "Кольчужные перчатки"
  },
+ "mana_crystal": {
+  "sheet": "19",
+  "file": "01_Blue_Crystal_Cluster.glb",
+  "label": "Синие кристаллы"
+ },
  "moon_bow": {
   "sheet": "04",
   "file": "05_Moonlight_Bow.glb",
@@ -398,6 +508,16 @@
   "sheet": "03",
   "file": "01_Morning_Star.glb",
   "label": "Моргенштерн"
+ },
+ "mushroom": {
+  "sheet": "20",
+  "file": "06_Brown_Mushrooms.glb",
+  "label": "Коричневые грибы"
+ },
+ "mushroom_stew": {
+  "sheet": "17",
+  "file": "05_Mushroom_Stew.glb",
+  "label": "Грибная похлёбка"
  },
  "oath_ring": {
   "sheet": "14",
@@ -509,6 +629,11 @@
   "file": "07_Royal_Mantle.glb",
   "label": "Королевская мантия"
  },
+ "ruby": {
+  "sheet": "18",
+  "file": "06_Cut_Ruby.glb",
+  "label": "Огранённый рубин"
+ },
  "rune_axe": {
   "sheet": "01",
   "file": "09_Rune_Axe.glb",
@@ -528,6 +653,11 @@
   "sheet": "13",
   "file": "05_Leather_Sandals.glb",
   "label": "Кожаные сандалии"
+ },
+ "sapphire": {
+  "sheet": "18",
+  "file": "07_Cut_Sapphire.glb",
+  "label": "Огранённый сапфир"
  },
  "sapphire_ring": {
   "sheet": "14",
@@ -554,15 +684,35 @@
   "file": "01_Shadow_Hood.glb",
   "label": "Теневой капюшон"
  },
+ "silk": {
+  "sheet": "20",
+  "file": "03_Rolled_Silk.glb",
+  "label": "Рулон шёлка"
+ },
  "silk_gloves": {
   "sheet": "12",
   "file": "07_Silk_Gloves.glb",
   "label": "Шёлковые перчатки"
  },
+ "silver_ingot": {
+  "sheet": "18",
+  "file": "04_Silver_Ingot.glb",
+  "label": "Серебряный слиток"
+ },
+ "silver_ore": {
+  "sheet": "17",
+  "file": "07_Silver_Vein_Ore.glb",
+  "label": "Руда с серебряными жилами"
+ },
  "sledge": {
   "sheet": "02",
   "file": "07_Miner_Sledgehammer.glb",
   "label": "Шахтёрская кувалда"
+ },
+ "slime_gel": {
+  "sheet": "19",
+  "file": "04_Slime.glb",
+  "label": "Слизь"
  },
  "soft_boots": {
   "sheet": "13",
@@ -619,6 +769,11 @@
   "file": "05_Starry_Robe.glb",
   "label": "Звёздная роба"
  },
+ "steel_ingot": {
+  "sheet": "18",
+  "file": "03_Steel_Ingot.glb",
+  "label": "Стальной слиток"
+ },
  "stiletto": {
   "sheet": "03",
   "file": "06_Stiletto.glb",
@@ -648,6 +803,11 @@
   "sheet": "10",
   "file": "08_Studded_Leather_Armour.glb",
   "label": "Клёпаный кожаный жилет"
+ },
+ "sulfur": {
+  "sheet": "18",
+  "file": "01_Sulfur_Crystal_Cluster.glb",
+  "label": "Кристаллы серы"
  },
  "talisman": {
   "sheet": "15",
@@ -684,6 +844,16 @@
   "file": "03_Troll_Hide_Cloak.glb",
   "label": "Плащ из шкуры тролля"
  },
+ "troll_hide": {
+  "sheet": "20",
+  "file": "01_Troll_Hide.glb",
+  "label": "Шкура тролля"
+ },
+ "venom": {
+  "sheet": "19",
+  "file": "05_Venom_Drop.glb",
+  "label": "Капля яда"
+ },
  "venom_dagger": {
   "sheet": "03",
   "file": "07_Venom_Dagger.glb",
@@ -709,6 +879,11 @@
   "file": "07_Castle_Gate_Ring.glb",
   "label": "Кольцо крепостных ворот"
  },
+ "web": {
+  "sheet": "20",
+  "file": "02_Tangled_Web.glb",
+  "label": "Моток паутины"
+ },
  "wind_ring": {
   "sheet": "15",
   "file": "01_Whirlwind_Ring.glb",
@@ -718,5 +893,10 @@
   "sheet": "09",
   "file": "03_Wizard_Hat.glb",
   "label": "Шляпа волшебника"
+ },
+ "wood": {
+  "sheet": "20",
+  "file": "08_Wood_Planks.glb",
+  "label": "Две деревянные доски"
  }
 }
