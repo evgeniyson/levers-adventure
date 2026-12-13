@@ -1,0 +1,722 @@
+{
+ "amethyst_ring": {
+  "sheet": "14",
+  "file": "04_Amethyst_Ring.glb",
+  "label": "Аметистовое кольцо"
+ },
+ "archer_bracers": {
+  "sheet": "12",
+  "file": "09_Archer_Bracers.glb",
+  "label": "Наручи лучника"
+ },
+ "archmage_ring": {
+  "sheet": "14",
+  "file": "09_Violet_Star_Ring.glb",
+  "label": "Кольцо фиолетовой звезды"
+ },
+ "archmage_staff": {
+  "sheet": "05",
+  "file": "05_Archmage_Staff.glb",
+  "label": "Посох архимага"
+ },
+ "astral_crown": {
+  "sheet": "09",
+  "file": "05_Astrologer_Crown.glb",
+  "label": "Корона звездочёта"
+ },
+ "bascinet": {
+  "sheet": "08",
+  "file": "01_Bascinet.glb",
+  "label": "Бацинет"
+ },
+ "bearded_axe": {
+  "sheet": "01",
+  "file": "07_Bearded_Axe.glb",
+  "label": "Бородатый топор"
+ },
+ "berserker_gauntlets": {
+  "sheet": "12",
+  "file": "06_Spiked_Iron_Gauntlets.glb",
+  "label": "Шипастые рукавицы"
+ },
+ "berserker_helm": {
+  "sheet": "08",
+  "file": "06_Berserker_Helm.glb",
+  "label": "Шлем берсерка"
+ },
+ "blessed_blade": {
+  "sheet": "01",
+  "file": "03_Holy_Sword.glb",
+  "label": "Святой меч"
+ },
+ "blood_ring": {
+  "sheet": "15",
+  "file": "04_Pulsing_Ruby_Ring.glb",
+  "label": "Кольцо живого рубина"
+ },
+ "brigandine": {
+  "sheet": "09",
+  "file": "08_Brigandine.glb",
+  "label": "Бригантина"
+ },
+ "buckler": {
+  "sheet": "07",
+  "file": "07_Steel_Buckler.glb",
+  "label": "Стальной баклер"
+ },
+ "chieftain_amulet": {
+  "sheet": "16",
+  "file": "03_Chieftain_Amulet.glb",
+  "label": "Амулет вождя"
+ },
+ "crossbow": {
+  "sheet": "04",
+  "file": "06_Wooden_Crossbow.glb",
+  "label": "Деревянный арбалет"
+ },
+ "cursed_crown": {
+  "sheet": "09",
+  "file": "02_Cursed_Crown.glb",
+  "label": "Проклятая корона"
+ },
+ "dawn_blade": {
+  "sheet": "01",
+  "file": "04_Sunrise_Sword.glb",
+  "label": "Меч рассвета"
+ },
+ "dawn_shield": {
+  "sheet": "07",
+  "file": "03_Radiant_Shield.glb",
+  "label": "Сияющий щит"
+ },
+ "dwarf_axe": {
+  "sheet": "01",
+  "file": "08_Dwarven_Axe.glb",
+  "label": "Дварфийский топор"
+ },
+ "dwarf_helm": {
+  "sheet": "08",
+  "file": "05_Dwarven_Helm.glb",
+  "label": "Дворфийский шлем"
+ },
+ "dwarf_plate": {
+  "sheet": "10",
+  "file": "04_Dwarven_Armour.glb",
+  "label": "Дворфийские латы"
+ },
+ "dwarf_shield": {
+  "sheet": "07",
+  "file": "06_Dwarven_Hex_Shield.glb",
+  "label": "Дворфийский щит"
+ },
+ "eagle_ring": {
+  "sheet": "15",
+  "file": "02_Eagle_Ring.glb",
+  "label": "Кольцо орла"
+ },
+ "elemental_robe": {
+  "sheet": "11",
+  "file": "04_Elemental_Robe.glb",
+  "label": "Роба стихий"
+ },
+ "elixir_dex": {
+  "sheet": "16",
+  "file": "08_Feather_Elixir.glb",
+  "label": "Эликсир пера"
+ },
+ "elixir_str": {
+  "sheet": "16",
+  "file": "07_Fist_Elixir.glb",
+  "label": "Эликсир силы"
+ },
+ "elixir_vit": {
+  "sheet": "16",
+  "file": "09_Heart_Elixir.glb",
+  "label": "Эликсир сердца"
+ },
+ "elven_boots": {
+  "sheet": "13",
+  "file": "08_Elven_Leaf_Boots.glb",
+  "label": "Эльфийские сапоги"
+ },
+ "elven_bow": {
+  "sheet": "04",
+  "file": "04_Elven_Recurve_Bow.glb",
+  "label": "Эльфийский лук"
+ },
+ "elven_buckler": {
+  "sheet": "07",
+  "file": "08_Elven_Buckler.glb",
+  "label": "Эльфийский баклер"
+ },
+ "elven_circlet": {
+  "sheet": "09",
+  "file": "06_Elven_Circlet.glb",
+  "label": "Эльфийский обруч"
+ },
+ "elven_mail": {
+  "sheet": "10",
+  "file": "02_Elven_Chainmail.glb",
+  "label": "Эльфийская кольчуга"
+ },
+ "emerald_ring": {
+  "sheet": "14",
+  "file": "03_Emerald_Ring.glb",
+  "label": "Изумрудное кольцо"
+ },
+ "enchanted_quiver": {
+  "sheet": "04",
+  "file": "09_Enchanted_Quiver.glb",
+  "label": "Зачарованный колчан"
+ },
+ "executioner_axe": {
+  "sheet": "02",
+  "file": "03_Executioner_Axe.glb",
+  "label": "Топор палача"
+ },
+ "fang_necklace": {
+  "sheet": "16",
+  "file": "02_Beast_Fang.glb",
+  "label": "Клык зверя"
+ },
+ "feather_pendant": {
+  "sheet": "15",
+  "file": "09_Owl_Feather_Cord.glb",
+  "label": "Совиное перо"
+ },
+ "fire_bomb": {
+  "sheet": "06",
+  "file": "06_Ember_Bomb.glb",
+  "label": "Огненная бомба"
+ },
+ "fire_staff": {
+  "sheet": "05",
+  "file": "02_Fire_Staff.glb",
+  "label": "Посох огня"
+ },
+ "fire_wand": {
+  "sheet": "05",
+  "file": "07_Fire_Wand.glb",
+  "label": "Огненная палочка"
+ },
+ "flamberge": {
+  "sheet": "01",
+  "file": "06_Flamberge.glb",
+  "label": "Огненный фламберг"
+ },
+ "forest_amulet": {
+  "sheet": "16",
+  "file": "01_Vine_Emerald.glb",
+  "label": "Изумруд в лозе"
+ },
+ "frost_bomb": {
+  "sheet": "06",
+  "file": "07_Frost_Bomb.glb",
+  "label": "Ледяная бомба"
+ },
+ "frost_scroll": {
+  "sheet": "06",
+  "file": "04_Frost_Scroll.glb",
+  "label": "Свиток мороза"
+ },
+ "frost_staff": {
+  "sheet": "05",
+  "file": "03_Frost_Staff.glb",
+  "label": "Посох мороза"
+ },
+ "frost_wand": {
+  "sheet": "05",
+  "file": "08_Frost_Wand.glb",
+  "label": "Ледяная палочка"
+ },
+ "fur_cloak": {
+  "sheet": "12",
+  "file": "02_Fur_Cloak.glb",
+  "label": "Меховой плащ"
+ },
+ "gambeson": {
+  "sheet": "10",
+  "file": "06_Linen_Gambeson.glb",
+  "label": "Льняной гамбезон"
+ },
+ "glaive": {
+  "sheet": "03",
+  "file": "04_Holy_Glaive.glb",
+  "label": "Святая глефа"
+ },
+ "great_helm": {
+  "sheet": "08",
+  "file": "02_Great_Helm.glb",
+  "label": "Большой шлем"
+ },
+ "greataxe": {
+  "sheet": "02",
+  "file": "02_Crescent_Greataxe.glb",
+  "label": "Двуручный топор"
+ },
+ "greatsword": {
+  "sheet": "01",
+  "file": "05_Greatsword.glb",
+  "label": "Двуручный меч"
+ },
+ "grimoire": {
+  "sheet": "06",
+  "file": "03_Grimoire.glb",
+  "label": "Гримуар"
+ },
+ "halberd": {
+  "sheet": "03",
+  "file": "03_Halberd.glb",
+  "label": "Алебарда"
+ },
+ "hammer": {
+  "sheet": "02",
+  "file": "05_Iron_War_Hammer.glb",
+  "label": "Боевой молот"
+ },
+ "heavy_crossbow": {
+  "sheet": "04",
+  "file": "07_Heavy_Crossbow.glb",
+  "label": "Тяжёлый арбалет"
+ },
+ "heraldic_cloak": {
+  "sheet": "11",
+  "file": "06_Heraldic_Cloak.glb",
+  "label": "Гербовый плащ"
+ },
+ "hide_armor": {
+  "sheet": "11",
+  "file": "01_Patchwork_Hide_Armour.glb",
+  "label": "Доспех из шкур"
+ },
+ "holy_medallion": {
+  "sheet": "15",
+  "file": "05_Silver_Sun_Medallion.glb",
+  "label": "Серебряное солнце"
+ },
+ "holy_water": {
+  "sheet": "06",
+  "file": "09_Holy_Water.glb",
+  "label": "Флакон святой воды"
+ },
+ "hood": {
+  "sheet": "08",
+  "file": "09_Wool_Hood.glb",
+  "label": "Шерстяной капюшон"
+ },
+ "horned_helm": {
+  "sheet": "08",
+  "file": "04_Horned_Helm.glb",
+  "label": "Рогатый шлем"
+ },
+ "hunger_ring": {
+  "sheet": "14",
+  "file": "05_Hunger_Ring.glb",
+  "label": "Кольцо голода"
+ },
+ "hunter_gloves": {
+  "sheet": "13",
+  "file": "01_Hunter_Fingerless_Gloves.glb",
+  "label": "Перчатки охотника"
+ },
+ "hunting_bow": {
+  "sheet": "04",
+  "file": "02_Ash_Hunting_Bow.glb",
+  "label": "Охотничий лук"
+ },
+ "iron_boots": {
+  "sheet": "13",
+  "file": "09_Iron_Toe_Boots.glb",
+  "label": "Сапоги с железным носком"
+ },
+ "king_axe": {
+  "sheet": "02",
+  "file": "01_Mountain_King_Axe.glb",
+  "label": "Топор Горного короля"
+ },
+ "king_boots": {
+  "sheet": "14",
+  "file": "01_Mountain_King_Boots.glb",
+  "label": "Сапоги Горного короля"
+ },
+ "king_helm": {
+  "sheet": "08",
+  "file": "07_Mountain_King_Helm.glb",
+  "label": "Шлем Горного короля"
+ },
+ "kite_shield": {
+  "sheet": "07",
+  "file": "01_Lion_Kite_Shield.glb",
+  "label": "Щит с белым львом"
+ },
+ "knight_sword": {
+  "sheet": "01",
+  "file": "02_Knight_Sword.glb",
+  "label": "Рыцарский меч"
+ },
+ "leather_gauntlets": {
+  "sheet": "13",
+  "file": "02_Iron_Plated_Gauntlets.glb",
+  "label": "Кожаные рукавицы"
+ },
+ "leather_jacket": {
+  "sheet": "10",
+  "file": "07_Laced_Leather_Jacket.glb",
+  "label": "Кожаная куртка"
+ },
+ "longbow": {
+  "sheet": "04",
+  "file": "03_Yew_Longbow.glb",
+  "label": "Тисовый длинный лук"
+ },
+ "longsword": {
+  "sheet": "01",
+  "file": "01_Steel_Longsword.glb",
+  "label": "Стальной меч"
+ },
+ "mace": {
+  "sheet": "02",
+  "file": "09_Flanged_Iron_Mace.glb",
+  "label": "Пернач"
+ },
+ "mail_coif": {
+  "sheet": "07",
+  "file": "09_Chainmail_Coif.glb",
+  "label": "Кольчужный капюшон"
+ },
+ "mail_gloves": {
+  "sheet": "12",
+  "file": "04_Chainmail_Gloves.glb",
+  "label": "Кольчужные перчатки"
+ },
+ "moon_bow": {
+  "sheet": "04",
+  "file": "05_Moonlight_Bow.glb",
+  "label": "Лук лунного света"
+ },
+ "morning_star": {
+  "sheet": "03",
+  "file": "01_Morning_Star.glb",
+  "label": "Моргенштерн"
+ },
+ "oath_ring": {
+  "sheet": "14",
+  "file": "06_Signet_Ring.glb",
+  "label": "Серебряная печатка"
+ },
+ "orb": {
+  "sheet": "06",
+  "file": "01_Crystal_Orb.glb",
+  "label": "Хрустальная сфера"
+ },
+ "paladin_helm": {
+  "sheet": "08",
+  "file": "03_Paladin_Helm.glb",
+  "label": "Шлем паладина"
+ },
+ "paladin_plate": {
+  "sheet": "10",
+  "file": "01_Paladin_Plate.glb",
+  "label": "Латы паладина"
+ },
+ "paladin_sabatons": {
+  "sheet": "13",
+  "file": "04_Spurred_Armoured_Shoes.glb",
+  "label": "Латные башмаки со шпорами"
+ },
+ "parrying_dagger": {
+  "sheet": "03",
+  "file": "09_Parrying_Dagger.glb",
+  "label": "Парирующий кинжал"
+ },
+ "pickaxe": {
+  "sheet": "03",
+  "file": "05_Miner_Pickaxe.glb",
+  "label": "Шахтёрская кирка"
+ },
+ "plate_armor": {
+  "sheet": "09",
+  "file": "09_Plate_Armour.glb",
+  "label": "Латный нагрудник"
+ },
+ "plate_boots": {
+  "sheet": "13",
+  "file": "03_Steel_Plate_Boots.glb",
+  "label": "Стальные латные сапоги"
+ },
+ "plate_gauntlets": {
+  "sheet": "12",
+  "file": "05_Plate_Gauntlets.glb",
+  "label": "Латные рукавицы"
+ },
+ "poison_flask": {
+  "sheet": "06",
+  "file": "08_Poison_Flask.glb",
+  "label": "Флакон яда"
+ },
+ "potion_health_big": {
+  "sheet": "16",
+  "file": "04_Red_Potion.glb",
+  "label": "Большое красное зелье"
+ },
+ "potion_mana_big": {
+  "sheet": "16",
+  "file": "05_Mana_Potion.glb",
+  "label": "Большое зелье маны"
+ },
+ "potion_rejuv": {
+  "sheet": "16",
+  "file": "06_Violet_Swirl_Potion.glb",
+  "label": "Вихревое зелье"
+ },
+ "quiver": {
+  "sheet": "04",
+  "file": "08_Leather_Quiver.glb",
+  "label": "Кожаный колчан"
+ },
+ "rage_ring": {
+  "sheet": "15",
+  "file": "03_Ember_Ring.glb",
+  "label": "Кольцо уголька"
+ },
+ "ranger_cloak": {
+  "sheet": "12",
+  "file": "01_Ranger_Cloak.glb",
+  "label": "Плащ следопыта"
+ },
+ "ranger_mask": {
+  "sheet": "09",
+  "file": "07_Ranger_Half_Mask.glb",
+  "label": "Полумаска следопыта"
+ },
+ "reliquary": {
+  "sheet": "15",
+  "file": "06_Reliquary_Pendant.glb",
+  "label": "Кулон-реликварий"
+ },
+ "robe": {
+  "sheet": "11",
+  "file": "02_Apprentice_Robe.glb",
+  "label": "Роба ученика"
+ },
+ "round_shield": {
+  "sheet": "07",
+  "file": "04_Linden_Round_Shield.glb",
+  "label": "Круглый липовый щит"
+ },
+ "royal_mantle": {
+  "sheet": "11",
+  "file": "07_Royal_Mantle.glb",
+  "label": "Королевская мантия"
+ },
+ "rune_axe": {
+  "sheet": "01",
+  "file": "09_Rune_Axe.glb",
+  "label": "Рунный топор"
+ },
+ "rune_plate": {
+  "sheet": "10",
+  "file": "05_Rune_Plate.glb",
+  "label": "Рунные латы"
+ },
+ "sage_circlet": {
+  "sheet": "09",
+  "file": "04_Sage_Circlet.glb",
+  "label": "Обруч мудреца"
+ },
+ "sandals": {
+  "sheet": "13",
+  "file": "05_Leather_Sandals.glb",
+  "label": "Кожаные сандалии"
+ },
+ "sapphire_ring": {
+  "sheet": "14",
+  "file": "02_Sapphire_Ring.glb",
+  "label": "Сапфировое кольцо"
+ },
+ "scale_mail": {
+  "sheet": "10",
+  "file": "03_Scale_Mail_Coat.glb",
+  "label": "Чешуйчатый доспех"
+ },
+ "shadow_armor": {
+  "sheet": "10",
+  "file": "09_Shadow_Armour.glb",
+  "label": "Теневой доспех"
+ },
+ "shadow_blade": {
+  "sheet": "03",
+  "file": "08_Shadow_Dagger.glb",
+  "label": "Теневой кинжал"
+ },
+ "shadow_hood": {
+  "sheet": "09",
+  "file": "01_Shadow_Hood.glb",
+  "label": "Теневой капюшон"
+ },
+ "silk_gloves": {
+  "sheet": "12",
+  "file": "07_Silk_Gloves.glb",
+  "label": "Шёлковые перчатки"
+ },
+ "sledge": {
+  "sheet": "02",
+  "file": "07_Miner_Sledgehammer.glb",
+  "label": "Шахтёрская кувалда"
+ },
+ "soft_boots": {
+  "sheet": "13",
+  "file": "07_Green_Suede_Boots.glb",
+  "label": "Зелёные замшевые сапоги"
+ },
+ "sorcerer_cloak": {
+  "sheet": "11",
+  "file": "08_Sorcerer_Cloak.glb",
+  "label": "Плащ чародея"
+ },
+ "sorcerer_gloves": {
+  "sheet": "12",
+  "file": "08_Rune_Gloves.glb",
+  "label": "Рунные перчатки"
+ },
+ "sorcerer_hood": {
+  "sheet": "08",
+  "file": "08_Sorcerer_Hood.glb",
+  "label": "Капюшон чародея"
+ },
+ "sorcerer_robe": {
+  "sheet": "11",
+  "file": "03_Sorcerer_Robe.glb",
+  "label": "Роба чародея"
+ },
+ "spear": {
+  "sheet": "03",
+  "file": "02_Leaf_Spear.glb",
+  "label": "Листовидное копьё"
+ },
+ "spell_ring": {
+  "sheet": "14",
+  "file": "08_Light_Blue_Stone_Ring.glb",
+  "label": "Кольцо с голубым камнем"
+ },
+ "spiked_shield": {
+  "sheet": "07",
+  "file": "05_Spiked_Iron_Shield.glb",
+  "label": "Шипастый щит"
+ },
+ "staff": {
+  "sheet": "05",
+  "file": "01_Wizard_Staff.glb",
+  "label": "Посох чародея"
+ },
+ "star_cloak": {
+  "sheet": "11",
+  "file": "09_Star_Cloak.glb",
+  "label": "Звёздный плащ"
+ },
+ "starry_robe": {
+  "sheet": "11",
+  "file": "05_Starry_Robe.glb",
+  "label": "Звёздная роба"
+ },
+ "stiletto": {
+  "sheet": "03",
+  "file": "06_Stiletto.glb",
+  "label": "Стилет"
+ },
+ "storm_eye": {
+  "sheet": "15",
+  "file": "08_Storm_Eye_Pendant.glb",
+  "label": "Кулон «Глаз бури»"
+ },
+ "storm_scroll": {
+  "sheet": "06",
+  "file": "05_Lightning_Scroll.glb",
+  "label": "Свиток молнии"
+ },
+ "storm_staff": {
+  "sheet": "05",
+  "file": "04_Storm_Staff.glb",
+  "label": "Посох бури"
+ },
+ "storm_wand": {
+  "sheet": "05",
+  "file": "09_Storm_Wand.glb",
+  "label": "Грозовая палочка"
+ },
+ "studded_leather": {
+  "sheet": "10",
+  "file": "08_Studded_Leather_Armour.glb",
+  "label": "Клёпаный кожаный жилет"
+ },
+ "talisman": {
+  "sheet": "15",
+  "file": "07_Bone_Talisman.glb",
+  "label": "Костяной талисман"
+ },
+ "throwing_axe": {
+  "sheet": "02",
+  "file": "04_Throwing_Axe.glb",
+  "label": "Метательный топорик"
+ },
+ "throwing_knives": {
+  "sheet": "04",
+  "file": "01_Throwing_Knife_Bundle.glb",
+  "label": "Связка метательных ножей"
+ },
+ "thunder_maul": {
+  "sheet": "02",
+  "file": "08_Thunder_Maul.glb",
+  "label": "Громовой молот"
+ },
+ "tome": {
+  "sheet": "06",
+  "file": "02_Spellbook.glb",
+  "label": "Книга заклинаний"
+ },
+ "tower_shield": {
+  "sheet": "07",
+  "file": "02_Tower_Shield.glb",
+  "label": "Башенный щит"
+ },
+ "troll_cloak": {
+  "sheet": "12",
+  "file": "03_Troll_Hide_Cloak.glb",
+  "label": "Плащ из шкуры тролля"
+ },
+ "venom_dagger": {
+  "sheet": "03",
+  "file": "07_Venom_Dagger.glb",
+  "label": "Ядовитый кинжал"
+ },
+ "wand": {
+  "sheet": "05",
+  "file": "06_Wooden_Wand.glb",
+  "label": "Деревянная палочка"
+ },
+ "wanderer_boots": {
+  "sheet": "13",
+  "file": "06_Traveller_Boots.glb",
+  "label": "Сапоги путешественника"
+ },
+ "war_hammer": {
+  "sheet": "02",
+  "file": "06_Knight_War_Hammer.glb",
+  "label": "Рыцарский молот"
+ },
+ "warden_ring": {
+  "sheet": "14",
+  "file": "07_Castle_Gate_Ring.glb",
+  "label": "Кольцо крепостных ворот"
+ },
+ "wind_ring": {
+  "sheet": "15",
+  "file": "01_Whirlwind_Ring.glb",
+  "label": "Кольцо вихря"
+ },
+ "wizard_hat": {
+  "sheet": "09",
+  "file": "03_Wizard_Hat.glb",
+  "label": "Шляпа волшебника"
+ }
+}

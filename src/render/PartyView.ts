@@ -5,7 +5,6 @@ import {
   Color,
   Group,
   LoopOnce,
-  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -21,6 +20,7 @@ import type { PartyState } from '../game/party';
 import { CELL, type PartyPose } from '../game/PartyMover';
 import { extrudeSprite } from './extrude';
 import type { HeroModel } from './heroModels';
+import { disposeOwned, type ItemModels, modelExtent } from './itemModels';
 
 /** The models are life-size; a little smaller sits better in 2 m corridors and doors. */
 const HERO_SCALE = 0.88;
@@ -45,8 +45,11 @@ const shadowMaterial = new MeshBasicMaterial({ color: 0x000000, transparent: tru
 
 // ------------------------------------------------------------------ held items
 
-/** How an item is held: a weapon raised, a bow upright, a shield on the arm, a scroll in the fist. */
-type Hold = 'blade' | 'bow' | 'shield' | 'scroll';
+/**
+ * How an item is held: a weapon raised, a bow upright, a shield on the arm, a scroll in the fist;
+ * a 3D model of a small thing (an orb, a book, a bomb, a potion) stands on the palm.
+ */
+type Hold = 'blade' | 'bow' | 'shield' | 'scroll' | 'upright';
 
 /**
  * Where to grab each icon (64×64 px, y down): the grip pixel, and the item's long axis (from the
@@ -145,6 +148,9 @@ function holdPose(hold: Hold, side: number): { dir: Vector3; face: Vector3; offs
     case 'scroll':
       // Held out beside the body, unrolled side up, so it reads from behind.
       return { dir: new Vector3(side * 0.55, 0.3, 0.75), face: new Vector3(0, 0.85, -0.5), offset: new Vector3(side * 0.04, 0, 0) };
+    case 'upright':
+      // Standing on the palm, leaning a little out and forward, its front to the camera.
+      return { dir: new Vector3(side * 0.12, 1, 0.25), face: toCamera, offset: new Vector3(side * 0.02, 0, 0.03) };
   }
 }
 
@@ -168,6 +174,33 @@ function holdMatrix(g: Grip, socketQ: Quaternion, side: number): Matrix4 {
   const grip = new Vector3(px(g.grip[0]), py(g.grip[1]), 0).applyMatrix4(m);
   const offset = pose.offset.applyQuaternion(inv);
   return m.setPosition(offset.sub(grip));
+}
+
+/** Worn gear and materials carried in a hand: their longest side squeezed into this range (m). */
+const CARRY_MIN = 0.14;
+const CARRY_MAX = 0.3;
+
+/** How a 3D model is held: hand items life-size in their hold, anything else small on the palm. */
+function modelHold(id: string, items: ItemModels): { hold: Hold; scale: number } {
+  const hold = gripFor(id).hold;
+  if (item(id).slot === 'hand') return { hold: hold === 'scroll' ? 'upright' : hold, scale: 1 };
+  const extent = modelExtent(items.info(id)!);
+  return { hold: 'upright', scale: Math.min(CARRY_MAX, Math.max(CARRY_MIN, extent)) / extent };
+}
+
+/** The model frame: the item along +Y, its picture side +Z, and p = n × d = -X (as the icon's). */
+const MODEL_BASIS = new Matrix4().makeBasis(new Vector3(-1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 1, 0)).transpose();
+
+/** Matrix placing a 3D item model (origin at its grip) in a hand socket's frame. */
+function modelMatrix(hold: Hold, scale: number, socketQ: Quaternion, side: number): Matrix4 {
+  const pose = holdPose(hold, side);
+  const inv = socketQ.clone().invert();
+  const dT = pose.dir.clone().normalize().applyQuaternion(inv);
+  const nT = pose.face.clone().applyQuaternion(inv);
+  nT.addScaledVector(dT, -nT.dot(dT)).normalize();
+  const pT = new Vector3().crossVectors(nT, dT);
+  const m = new Matrix4().makeBasis(pT, nT, dT).multiply(MODEL_BASIS).scale(new Vector3(scale, scale, scale));
+  return m.setPosition(pose.offset.applyQuaternion(inv));
 }
 
 // ---------------------------------------------------------------- hero views
@@ -199,9 +232,9 @@ interface HeroView {
   act: AnimationAction;
   /** Socket orientations in the hero's frame, in the reference (idle) pose. */
   socketQ: { R: Quaternion; L: Quaternion };
-  /** Items currently shown in the right and left hand, and their meshes. */
+  /** What each hand shows (the item id, with `|3d` once its model is in), and the objects. */
   shown: [string | null, string | null];
-  held: [Group | null, Group | null];
+  held: [Object3D | null, Object3D | null];
   /** Smoothed: walk blend, doorway squeeze, strafe turn, unconscious kneel. */
   walkW: number;
   squeeze: number;
@@ -233,6 +266,7 @@ export class PartyView {
     private readonly party: PartyState,
     models: ReadonlyMap<string, HeroModel>,
     private readonly icons: ReadonlyMap<string, Texture>,
+    private readonly items: ItemModels,
   ) {
     this.group.name = 'party';
     party.heroes.forEach((h, i) => {
@@ -471,49 +505,56 @@ export class PartyView {
     }
   }
 
-  /** Show the items in the hero's hands (rebuilt when they change). */
+  /**
+   * Show the items in the hero's hands (rebuilt when they change). An item with a 3D model shows
+   * its icon as a voxel slab until the model has loaded, then the model.
+   */
   private syncHands(v: HeroView, hands: readonly (string | null)[]): void {
     for (const h of [0, 1] as const) {
       const id = hands[h];
-      if (v.shown[h] === id) continue;
-      v.shown[h] = id;
+      const hasModel = !!id && this.items.has(id);
+      const key = id && hasModel && this.items.ready(id) ? `${id}|3d` : id;
+      // Ask for the model until it is in (a failed load is retried after a while).
+      if (hasModel && key === id) void this.items.request(id);
+      if (v.shown[h] === key) continue;
+      v.shown[h] = key;
       const old = v.held[h];
       if (old) {
         old.removeFromParent();
-        disposeSprite(old);
+        disposeOwned(old);
         v.held[h] = null;
       }
       if (!id) continue;
-      const icon = item(id).icon;
-      const grip = gripFor(id);
-      const tex = this.icons.get(icon);
-      if (!tex) continue;
       // Hand 0 is the right hand, hand 1 the left.
       const side = h === 0 ? -1 : 1;
-      const sprite = extrudeSprite(tex, grip.size, grip.hold === 'shield' ? 0.06 : 0.045, 0.2);
-      sprite.matrixAutoUpdate = false;
-      sprite.matrix.copy(holdMatrix(grip, h === 0 ? v.socketQ.R : v.socketQ.L, side));
-      sprite.traverse((o) => (o.frustumCulled = false));
-      (h === 0 ? v.model.sockets.handR : v.model.sockets.handL).add(sprite);
-      v.held[h] = sprite;
+      const socketQ = h === 0 ? v.socketQ.R : v.socketQ.L;
+      let held: Object3D | null = null;
+      if (key !== id) {
+        const { hold, scale } = modelHold(id, this.items);
+        held = this.items.instance(id);
+        held?.matrix.copy(modelMatrix(hold, scale, socketQ, side));
+      } else {
+        const grip = gripFor(id);
+        const tex = this.icons.get(item(id).icon);
+        if (tex) {
+          held = extrudeSprite(tex, grip.size, grip.hold === 'shield' ? 0.06 : 0.045, 0.2);
+          held.matrix.copy(holdMatrix(grip, socketQ, side));
+        }
+      }
+      if (!held) continue;
+      held.matrixAutoUpdate = false;
+      held.traverse((o) => (o.frustumCulled = false));
+      (h === 0 ? v.model.sockets.handR : v.model.sockets.handL).add(held);
+      v.held[h] = held;
     }
   }
 
   dispose(): void {
     for (const v of this.views) {
       v.mixer.stopAllAction();
-      for (const s of v.held) if (s) disposeSprite(s);
+      for (const s of v.held) if (s) disposeOwned(s);
     }
   }
-}
-
-function disposeSprite(g: Group): void {
-  g.traverse((o) => {
-    const m = o as Mesh;
-    if (!m.isMesh) return;
-    m.geometry.dispose();
-    (m.material as Material).dispose();
-  });
 }
 
 function approach(cur: number, target: number, step: number): number {

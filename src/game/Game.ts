@@ -9,6 +9,7 @@ import { buildDungeonMesh, type DungeonMesh } from '../render/DungeonMesh';
 import type { EnvKit } from '../render/envKit';
 import { setCut } from '../render/cutaway';
 import { EntityViews } from '../render/EntityViews';
+import { ItemModels } from '../render/itemModels';
 import type { HeroModel } from '../render/heroModels';
 import type { MonsterModel } from '../render/monsterModels';
 import { MonsterViews } from '../render/MonsterViews';
@@ -98,6 +99,8 @@ export class Game {
   private dungeonMesh!: DungeonMesh;
   private decorMesh!: DungeonMesh;
   private readonly particles = new Particles();
+  /** The 3D item models, loaded as items turn up (shared by every floor of the run). */
+  private readonly itemModels = new ItemModels();
   private readonly craftPanel: CraftPanel;
   private torches!: Torches;
   private entities!: EntityViews;
@@ -123,7 +126,7 @@ export class Game {
     this.party = createParty();
     this.depth = run.depth;
     this.view = new View(els.view);
-    this.partyView = new PartyView(this.party, assets.heroes, assets.icons);
+    this.partyView = new PartyView(this.party, assets.heroes, assets.icons, this.itemModels);
     this.view.scene.add(this.partyView.group);
 
     this.hud = new Hud(els.panel, els.view, this.party);
@@ -188,7 +191,7 @@ export class Game {
     this.decorMesh = buildDecorMesh(this.world);
     scene.add(this.decorMesh.group);
     this.torches = new Torches(level.torches, scene, this.assets.props.get('torch')!);
-    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props, this.assets.env);
+    this.entities = new EntityViews(this.world, this.assets.textures, this.assets.icons, this.assets.props, this.assets.env, this.itemModels);
     scene.add(this.entities.group);
     // Forges, alchemy tables and altars glow: they borrow the torches' lights.
     for (const s of this.entities.stationLights) this.torches.addEmitter(s.pos, s.color, STATION_LIGHT[s.kind]);
@@ -449,8 +452,11 @@ export class Game {
           this.floatAt(hit.id, hit.amount > 0 ? `-${hit.amount}` : 'промах', tone);
         });
       } else if (e.type === 'shot') {
-        const from = this.partyView.handPoint(e.hero, 0);
-        this.particles.shoot(e.kind, from, cellPoint(e.to.x, e.to.y, 0.95), e.flight, e.element);
+        const from = this.partyView.handPoint(e.hero, e.hand);
+        // A bomb or an axe flies as itself.
+        const own = (e.kind === 'bomb' || e.kind === 'axe') && !!e.item && this.itemModels.ready(e.item);
+        const model = own ? this.itemModels.thrownInstance(e.item!) : null;
+        this.particles.shoot(e.kind, from, cellPoint(e.to.x, e.to.y, 0.95), e.flight, e.element, model);
       } else if (e.type === 'fx') {
         const fx = e;
         this.particles.later(fx.delay, () => this.particles.fx(fx.kind, fx.x, fx.y, { element: fx.element, what: fx.what, side: fx.side }));
@@ -526,6 +532,7 @@ export class Game {
     this.entities.update(this.time, dt, this.focus);
     this.monsterViews.update(this.time, dt, this.focus);
     this.partyView.update(pose, dt);
+    this.itemModels.update(this.time);
     this.statusEffects(dt);
     this.particles.update(dt, this.view.camera, this.view.renderer.domElement.height, this.focus);
     this.hud.update(dt);

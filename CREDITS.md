@@ -13,6 +13,11 @@ Walls, floors, ceilings and corner columns: the **Stone and Relief** modular vox
 The four heroes (Torvink, Isolde, Lioren, Aldric): rigged low-poly 3D models with Idle, Walk and
 Interact animations, made for this project (Blender sources, previews and HUD sprites in `art/heroes/`).
 
+Weapons, shields, armour, rings, amulets, potions, bombs, books and other items: 144 voxel 3D models
+(item sheets 01–16), made for this project. Optimised for the web by `scripts/process_items3d.py`
+(`public/assets/items3d/`); their inventory icons are cut from the sheets' pictures or rendered from
+the models (`scripts/render_item_icons.mjs`).
+
 ## Sound and music
 
 The heroes' voices, the dungeon ambiences, the torch, footsteps and many other effects were made for

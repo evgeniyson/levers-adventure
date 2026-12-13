@@ -42,7 +42,7 @@ export interface HeroModel {
 const HIGHLIGHT_KNEE = 0.62;
 
 /** Roll the brightest channel off smoothly towards 1, keeping the hue (no burnt yellow-white). */
-function softHighlights(material: MeshLambertMaterial): void {
+export function softHighlights(material: MeshLambertMaterial): void {
   const k = HIGHLIGHT_KNEE.toFixed(2);
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(

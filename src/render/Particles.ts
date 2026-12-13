@@ -8,6 +8,7 @@ import {
   Group,
   Mesh,
   NormalBlending,
+  type Object3D,
   type PerspectiveCamera,
   Points,
   ShaderMaterial,
@@ -281,7 +282,9 @@ interface Shot {
   t: number;
   flight: number;
   color: Color;
-  mesh: Mesh | null;
+  /** What flies: a pooled voxel shape, or the thrown item's own model (removed on landing). */
+  mesh: Object3D | null;
+  model: boolean;
   arc: number;
 }
 
@@ -559,11 +562,15 @@ export class Particles {
   }
 
   /** A projectile from the party to a target cell. */
-  shoot(kind: ShotKind, from: Vector3, to: Vector3, flight: number, element: Element | null): void {
+  shoot(kind: ShotKind, from: Vector3, to: Vector3, flight: number, element: Element | null, model: Object3D | null = null): void {
     const color = new Color(element ? ELEMENT_COLOR[element] : kind === 'spell' ? 0xb47aff : kind === 'bomb' ? 0xffa040 : 0xfff0c0);
-    const mesh = this.shotMesh(kind);
+    if (model) {
+      model.traverse((o) => (o.frustumCulled = false));
+      this.group.add(model);
+    }
+    const mesh = model ?? this.shotMesh(kind);
     const arc = kind === 'bomb' ? 0.9 : kind === 'axe' || kind === 'knife' ? 0.25 : kind === 'spell' ? 0 : 0.08;
-    this.shots.push({ kind, from: from.clone(), to: to.clone(), t: 0, flight: Math.max(0.05, flight), color, mesh, arc });
+    this.shots.push({ kind, from: from.clone(), to: to.clone(), t: 0, flight: Math.max(0.05, flight), color, mesh, model: !!model, arc });
     if (kind === 'spell') this.sparks(from, color.getHex(), 10, 1.6, { size: 0.1, life: 0.35, grav: 0 });
   }
 
@@ -649,7 +656,8 @@ export class Particles {
         }
       }
       if (k >= 1) {
-        if (s.mesh) s.mesh.visible = false;
+        if (s.model) s.mesh?.removeFromParent();
+        else if (s.mesh) s.mesh.visible = false;
         this.shots.splice(i, 1);
       }
     }

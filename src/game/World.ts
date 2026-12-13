@@ -159,7 +159,7 @@ export type WorldEvent =
   /** The party stepped onto the stairs down. */
   | { type: 'stairs' }
   /** A projectile from the party's cell to a target cell, taking `flight` seconds. */
-  | { type: 'shot'; hero: number; kind: ShotKind; element: Element | null; from: { x: number; y: number }; to: { x: number; y: number }; flight: number }
+  | { type: 'shot'; hero: number; hand: 0 | 1; item: string | null; kind: ShotKind; element: Element | null; from: { x: number; y: number }; to: { x: number; y: number }; flight: number }
   /** A visual effect at a cell; `what` names the container, node or monster for colours, `side` the wall it is on. */
   | { type: 'fx'; kind: FxKind; x: number; y: number; delay?: number; element?: Element | null; what?: string; side?: Dir }
   /** The party used a workstation: open the crafting panel on its page. */
@@ -843,7 +843,7 @@ export class World {
     const flight = ws.kind === 'melee' ? 0 : 0.06 + 0.045 * (Math.abs(target.x - pos.x) + Math.abs(target.y - pos.y));
     if (ws.kind !== 'melee') {
       const kind: ShotKind = ws.kind === 'spell' ? 'spell' : (weapon?.family && SHOT_OF[weapon.family]) || 'arrow';
-      events.push({ type: 'shot', hero: heroIdx, kind, element: ws.element, from: { x: pos.x, y: pos.y }, to: { x: target.x, y: target.y }, flight });
+      events.push({ type: 'shot', hero: heroIdx, hand, item: id, kind, element: ws.element, from: { x: pos.x, y: pos.y }, to: { x: target.x, y: target.y }, flight });
     }
     if (thrown && id) {
       // The bomb is gone; the next one of its kind comes up from the bag.

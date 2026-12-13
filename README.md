@@ -1,6 +1,6 @@
 # Levers Adventure
 
-Мрачный пошаговый данжен-кроулер от первого лица с партией из четырёх героев. Веб-версия для телефонов (горизонтально).
+Мрачный пошаговый данжен-кроулер с видом от третьего лица и партией из четырёх героев. Веб-версия для телефонов (горизонтально).
 
 Дизайн-документ: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -33,6 +33,14 @@ npm run audio      # ffmpeg + numpy + py7zr (или 7z); кэш оригинал
 
 ```bash
 python3 -I scripts/process_assets.py items
+```
+
+3D-модели предметов (архивы с GLB — по папке на лист, папки названы номером листа `01` … `20`) проверяет, ужимает и кладёт в `public/assets/items3d/`, заодно пишет `src/render/itemModelIndex.ts`:
+
+```bash
+python3 -I scripts/process_items3d.py путь/01 путь/02 …   # python3 + numpy + Pillow
+node scripts/render_item_icons.mjs                        # картинки моделей → art/renders/ (нужны, где у листа нет рисунка)
+python3 -I scripts/process_assets.py items                # нарисованные листы + рендеры → иконки 64×64
 ```
 
 Модели монстров (GLB с Sketchfab) лежат в `art/models/`, игровые версии собирает:

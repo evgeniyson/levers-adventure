@@ -16,7 +16,7 @@ import { loadPropModels } from './render/propModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.9 · ремесло и предметы';
+const VERSION = '0.10 · предметы в 3D';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -96,7 +96,7 @@ function showCredits(): void {
   box.className = 'credits';
   box.innerHTML = `<div class="credits-inner">
       <h2>Авторы</h2>
-      <p>Портреты, предметы и текстуры — созданы для этой игры.<br/>Четыре героя в 3D (Торвик, Изольда, Лиорен, Альдрик) — модели с анимациями, сделаны для этой игры.<br/>Двери, решётки, сундуки, рычаги и факелы — воксельный набор «Ash Vault», сделан для этой игры.<br/>Стены, полы, потолки и колонны — модульный воксельный набор «Камень и рельеф», сделан для этой игры.<br/>Голоса героев, фоновые звуки подземелий, факел, шаги и многие эффекты — созданы для этой игры в <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>.</p>
+      <p>Портреты, предметы и текстуры — созданы для этой игры.<br/>Четыре героя в 3D (Торвик, Изольда, Лиорен, Альдрик) — модели с анимациями, сделаны для этой игры.<br/>Двери, решётки, сундуки, рычаги и факелы — воксельный набор «Ash Vault», сделан для этой игры.<br/>Стены, полы, потолки и колонны — модульный воксельный набор «Камень и рельеф», сделан для этой игры.<br/>Оружие, щиты, доспехи, кольца, зелья и другие предметы — 144 воксельные 3D-модели, сделаны для этой игры.<br/>Голоса героев, фоновые звуки подземелий, факел, шаги и многие эффекты — созданы для этой игры в <a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>.</p>
       <h3>3D-модели</h3><ul>${rows(MODEL_CREDITS)}</ul>
       <h3>Звук, музыка, шрифт</h3><ul>${rows(SOUND_PACKS)}</ul>
       <button class="btn" type="button">Закрыть</button>

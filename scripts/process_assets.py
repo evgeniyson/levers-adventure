@@ -110,8 +110,9 @@ FILL = {"dagger": 0.56, "parry": 0.56, "knives": 0.56, "wand": 0.56, "throwing_a
 FULL = 1 / 1.08
 
 
-def make_icon(fg: np.ndarray, alpha: np.ndarray, fill: float = FULL) -> Image.Image | None:
-    """A keyed picture -> a game icon: cropped to its content, squared, ICON_SIZE, crisp edges."""
+def make_icon(fg: np.ndarray, alpha: np.ndarray, fill: float = FULL, outline: bool = False) -> Image.Image | None:
+    """A keyed picture -> a game icon: cropped to its content, squared, ICON_SIZE, crisp edges.
+    `outline` rims the silhouette with a dark pixel line, as the drawn icons have."""
     solid = alpha > 0.5
     # Ignore stray specks: a row or column needs a couple of solid pixels to count.
     rows = np.where(solid.sum(1) >= 2)[0]
@@ -135,8 +136,77 @@ def make_icon(fg: np.ndarray, alpha: np.ndarray, fill: float = FULL) -> Image.Im
     col = np.where(a > 0, small[..., :3] / np.maximum(a, 1e-3), 0)
     # Crisp pixel-art edge: binary alpha, except soft glow kept semi-transparent.
     a2 = np.where(a > 0.55, 1.0, np.where(a > 0.2, a * 0.8, 0.0))
-    out = np.concatenate([np.clip(col, 0, 255), a2 * 255], -1).astype(np.uint8)
+    col = np.clip(col, 0, 255)
+    a2 = drop_specks(a2)
+    if outline:
+        col, a2 = add_outline(col, a2)
+    out = np.concatenate([col, a2 * 255], -1).astype(np.uint8)
     return Image.fromarray(out, "RGBA")
+
+
+def components(mask: np.ndarray) -> list[np.ndarray]:
+    """8-connected groups of set pixels, as arrays of (y, x)."""
+    seen = np.zeros_like(mask, dtype=bool)
+    groups = []
+    h, w = mask.shape
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if seen[y0, x0]:
+            continue
+        seen[y0, x0] = True
+        stack, pixels = [(y0, x0)], []
+        while stack:
+            y, x = stack.pop()
+            pixels.append((y, x))
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        stack.append((ny, nx))
+        groups.append(np.array(pixels))
+    return groups
+
+
+def drop_specks(a: np.ndarray) -> np.ndarray:
+    """Remove the stray bits a generated sheet leaves in a cell: a faint smudge, or a dash drawn
+    under the picture like a ground mark. Only tiny islands well away from the picture go; sparkles,
+    flames and motes around it (solid and beside or above it) stay."""
+    groups = components(a[..., 0] > 0)
+    if len(groups) < 2:
+        return a
+    main = max(groups, key=len)
+    (y0, x0), (y1, x1) = main.min(0), main.max(0)
+    a = a.copy()
+    for g in groups:
+        if g is main or len(g) * 20 > len(main):
+            continue
+        gy = max(0, y0 - g[:, 0].max(), g[:, 0].min() - y1)
+        gx = max(0, x0 - g[:, 1].max(), g[:, 1].min() - x1)
+        below = g[:, 0].min() > y1
+        faint = a[g[:, 0], g[:, 1], 0].max() < 0.5
+        if max(gy, gx) > 6 and (below or faint):
+            a[g[:, 0], g[:, 1]] = 0
+    return a
+
+
+OUTLINE_INK = np.array([20.0, 14.0, 24.0])
+
+
+def add_outline(col: np.ndarray, a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """A one-pixel dark rim around the solid pixels (4-neighbours), tinted by what it borders."""
+    solid = a[..., 0] >= 0.5
+    pad = np.pad(solid, 1)
+    near = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+    rim = near & ~solid
+    # The rim takes a dark shade of the neighbouring colours.
+    cpad = np.pad(col * solid[..., None], ((1, 1), (1, 1), (0, 0)))
+    npad = np.pad(solid.astype(np.float64), 1)
+    total = cpad[:-2, 1:-1] + cpad[2:, 1:-1] + cpad[1:-1, :-2] + cpad[1:-1, 2:]
+    count = npad[:-2, 1:-1] + npad[2:, 1:-1] + npad[1:-1, :-2] + npad[1:-1, 2:]
+    shade = total / np.maximum(count, 1)[..., None] * 0.22 + OUTLINE_INK * 0.6
+    col = np.where(rim[..., None], shade, col)
+    a = np.where(rim[..., None], 1.0, a)
+    return col, a
 
 
 def grid_cuts(solid: np.ndarray, axis: int, n: int) -> list[int]:
@@ -165,9 +235,10 @@ def placeholders() -> tuple[Path, list[str]]:
 
 
 def process_items() -> None:
-    """Icons: the original single pictures (item_<name>), any other item_<icon> picture, and the
-    3x3 sheets listed in art/icon_sheets.json (sheet_NN). A real picture replaces the drawn
-    placeholder for good (it leaves art/placeholders.json)."""
+    """Icons: the original single pictures (item_<name>), any other item_<icon> picture, the
+    3x3 sheets listed in art/icon_sheets.json (sheet_NN), and last the pictures rendered from the
+    3D models (art/renders/<id>.png, scripts/render_item_icons.mjs) for items with no drawing.
+    A real picture replaces the drawn placeholder for good (it leaves art/placeholders.json)."""
     d = OUT / "items"
     d.mkdir(parents=True, exist_ok=True)
     reg_path, generated = placeholders()
@@ -215,6 +286,23 @@ def process_items() -> None:
             icon.save(d / f"{entry['id']}.png", optimize=True)
             made.append(entry["id"])
         print(sheet["sheet"], "->", ", ".join(e["id"] for e in sheet["icons"]))
+    renders = ROOT / "art" / "renders"
+    rendered = []
+    for src in sorted(renders.glob("*.png")) if renders.is_dir() else []:
+        name = src.stem
+        # A drawing (single picture or sheet) always wins over a render.
+        if name in made or name not in family:
+            continue
+        rgba = np.asarray(Image.open(src).convert("RGBA")).astype(np.float64)
+        icon = make_icon(rgba[..., :3], rgba[..., 3] / 255.0, fill(name), outline=True)
+        if icon is None:
+            print("render", name, "— empty, skipped")
+            continue
+        icon.save(d / f"{name}.png", optimize=True)
+        made.append(name)
+        rendered.append(name)
+    if rendered:
+        print(f"renders -> {len(rendered)} icons: {', '.join(rendered)}")
     left = [n for n in generated if n not in made]
     if len(left) != len(generated):
         reg_path.write_text(json.dumps(left, indent=1) + "\n")

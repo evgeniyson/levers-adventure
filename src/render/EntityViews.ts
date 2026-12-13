@@ -33,6 +33,7 @@ import { cutScale, cutShrink } from './cutaway';
 import { capTiles, type EnvKit, envMaterial, wallFamily } from './envKit';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeSprite } from './extrude';
+import { disposeOwned, type ItemModels } from './itemModels';
 import { C, type Part, partsMesh } from './models';
 import { type PropSet, PropPose, propMaterial } from './propModels';
 import { containerGeometry, NODE_GLOW, nodeGeometry, STATION_GLOW, stationGeometry, TALL_CONTAINERS, voxelMat } from './decorModels';
@@ -171,6 +172,7 @@ export class EntityViews {
     private readonly icons: ReadonlyMap<string, Texture>,
     private readonly props: PropSet,
     private readonly kit: EnvKit,
+    private readonly items: ItemModels,
   ) {
     this.group.name = 'entities';
     for (const [id] of world.doors) this.add(this.door(id));
@@ -751,7 +753,6 @@ export class EntityViews {
   }
 
   private itemView(id: string, x: number, y: number, itemId: string): EntityView {
-    const tex = this.icons.get(item(itemId).icon)!;
     const root = new Group();
     const [cx, cz] = cellCentre(x, y);
     // Several things in one cell spread out around its middle.
@@ -759,8 +760,30 @@ export class EntityViews {
     root.userData.cell = `${x},${y}`;
     const [ox, oz] = ITEM_SPOTS[n % ITEM_SPOTS.length];
     root.position.set(cx + ox, 0, cz + oz);
-    const sprite = extrudeSprite(tex, 0.52, 0.06);
-    root.add(sprite);
+    // Bobs and turns; holds the icon as a voxel slab, or the item's 3D model once it has loaded.
+    const spin = new Group();
+    root.add(spin);
+    let lift = 0.36;
+    let shown: Object3D | null = null;
+    let model = false;
+    const showModel = () => {
+      const posed = this.items.floorInstance(itemId);
+      if (!posed) return;
+      if (shown) {
+        spin.remove(shown);
+        disposeOwned(shown);
+      }
+      shown = posed.object;
+      spin.add(shown);
+      lift = Math.max(0.36, posed.halfHeight + 0.12);
+      model = true;
+    };
+    const hasModel = this.items.has(itemId);
+    if (hasModel && this.items.ready(itemId)) showModel();
+    else {
+      shown = extrudeSprite(this.icons.get(item(itemId).icon)!, 0.52, 0.06);
+      spin.add(shown);
+    }
     const shadow = new Mesh(new CircleGeometry(0.2, 12), shadowMaterial);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.012;
@@ -775,8 +798,13 @@ export class EntityViews {
       hitbox: box,
       update: (time) => {
         if (!root.visible) return;
-        sprite.position.y = 0.36 + Math.sin(time * 2 + phase) * 0.04;
-        sprite.rotation.y = time * 1.1 + phase;
+        // Models load when the party first comes near.
+        if (hasModel && !model) {
+          if (this.items.ready(itemId)) showModel();
+          else void this.items.request(itemId);
+        }
+        spin.position.y = lift + Math.sin(time * 2 + phase) * 0.04;
+        spin.rotation.y = time * 1.1 + phase;
         shadow.scale.setScalar(1 - Math.sin(time * 2 + phase) * 0.08);
       },
     };
