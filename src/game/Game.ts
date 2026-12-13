@@ -1,5 +1,5 @@
 import type { PropSet } from '../render/propModels';
-import { Raycaster, type Texture, Vector2, Vector3 } from 'three';
+import { type PerspectiveCamera, Raycaster, type Texture, Vector2, Vector3 } from 'three';
 import type { Sound } from '../audio/Sound';
 import { hashSeed } from '../core/rng';
 import { Input } from '../input/Input';
@@ -15,6 +15,7 @@ import type { MonsterModel } from '../render/monsterModels';
 import { MonsterViews } from '../render/MonsterViews';
 import { cellPoint, Particles } from '../render/Particles';
 import { PartyView } from '../render/PartyView';
+import { type Column, type Opening, SPELL_FX, type SpellProfile } from '../render/spellFx';
 import { Torches } from '../render/Torches';
 import { PARTY_LIGHT, View } from '../render/View';
 import { Automap } from '../ui/Automap';
@@ -32,13 +33,28 @@ import { item } from './items';
 import type { MonsterKind } from './monsters';
 import type { MoveResult } from './movement';
 import { createParty, type PartyState } from './party';
-import { PartyMover, restPose } from './PartyMover';
+import { CELL, PartyMover, restPose } from './PartyMover';
 import type { StationKind } from './recipes';
 import type { AmbienceId, SfxId } from './sounds';
 import { ACTION_TIME, type SoundEvent, World, type WorldEvent } from './World';
 
 /** How brightly each kind of workstation lights its corner. */
 const STATION_LIGHT: Readonly<Record<StationKind, number>> = { forge: 9, alchemy: 5, altar: 6 };
+
+/** Chest height (m): where a spell leaves from when no hero can be found to cast it. */
+const CHEST_Y = 1.05;
+/** Height of a target's middle when its model cannot be found (as the hit sparks use). */
+const BODY_Y = 0.95;
+
+type ShotEvent = Extract<WorldEvent, { type: 'shot' }>;
+type HitEvent = Extract<WorldEvent, { type: 'monsterHit' }>;
+
+/** Weaker devices (or ?low) get one spell light instead of two and smaller spell heads. */
+function spellProfile(): SpellProfile {
+  if (new URLSearchParams(location.search).has('low')) return 'low';
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  return memory !== undefined && memory <= 2 ? 'low' : 'normal';
+}
 
 /** Monster footsteps: heard within this many cells, at most this many per moment. */
 const MONSTER_STEP_RANGE = 10;
@@ -98,7 +114,16 @@ export class Game {
   private readonly raycaster = new Raycaster();
   private dungeonMesh!: DungeonMesh;
   private decorMesh!: DungeonMesh;
-  private readonly particles = new Particles();
+  private readonly particles = new Particles(spellProfile());
+  /**
+   * Spells cast since the last frame, with where they will land (the target's body as it was at
+   * the cast) and whether they miss. They leave the hand in the next frame, once the heroes'
+   * pose is updated (see frame): the hand is where the drawn hand is.
+   */
+  private readonly casts: { e: ShotEvent; at: Vector3; miss: boolean }[] = [];
+  private readonly castFrom = new Vector3();
+  /** Dev (vfx lab): places the camera after the rig does, e.g. orbiting a frozen spell. */
+  devCamera: ((camera: PerspectiveCamera) => void) | null = null;
   /** The 3D item models, loaded as items turn up (shared by every floor of the run). */
   private readonly itemModels = new ItemModels();
   private readonly craftPanel: CraftPanel;
@@ -195,9 +220,11 @@ export class Game {
     scene.add(this.entities.group);
     // Forges, alchemy tables and altars glow: they borrow the torches' lights.
     for (const s of this.entities.stationLights) this.torches.addEmitter(s.pos, s.color, STATION_LIGHT[s.kind]);
+    this.casts.length = 0;
     this.particles.setScene(
       this.entities.stationLights.map((s) => ({ pos: s.pos, kind: s.kind })),
       this.torches.flamePoints,
+      (x, y) => this.world.isOpenForSight(x, y),
     );
     this.craftPanel.close();
     this.monsterViews = new MonsterViews(this.world, this.assets.monsters);
@@ -425,6 +452,15 @@ export class Game {
     let down = false;
     let levelUp = false;
     const steps = this.audibleSteps(events);
+    // A spell lands on its target's body as it is now (the monster may step away in flight);
+    // its own blow (no cause) says whether it hits.
+    const spells = new Map<string, { at: Vector3; miss: boolean }>();
+    for (const e of events) {
+      if (e.type !== 'shot' || e.kind !== 'spell') continue;
+      const blow = events.find((h): h is HitEvent => h.type === 'monsterHit' && h.id === e.target && !h.cause);
+      const at = this.monsterViews.bodyPoint(e.target) ?? cellPoint(e.to.x, e.to.y, BODY_Y);
+      spells.set(e.target, { at, miss: !blow || blow.amount <= 0 });
+    }
     for (const e of events) {
       if (e.type === 'message') messages.push(e.text);
       else if (e.type === 'sound') {
@@ -445,12 +481,17 @@ export class Game {
       } else if (e.type === 'monsterHit') {
         const hit = e;
         const kind = this.world.monsters.get(hit.id)?.def.kind ?? '';
+        const spell = hit.cause ? undefined : spells.get(hit.id);
         this.particles.later(hit.delay, () => {
-          const at = this.monsterViews.bodyPoint(hit.id);
-          if (at) this.particles.hit(at, hit.amount, kind, hit.element, hit.cause);
+          // A spell's blow bursts where its flight ends; a missed spell fizzles out by itself.
+          const at = spell ? spell.at : this.monsterViews.bodyPoint(hit.id);
+          if (at && !(spell && hit.amount <= 0)) this.particles.hit(at, hit.amount, kind, hit.element, hit.cause);
           const tone = hit.amount === 0 ? 'miss' : hit.cause === 'burn' ? 'fire' : hit.cause === 'poison' ? 'poison' : (hit.element ?? '');
           this.floatAt(hit.id, hit.amount > 0 ? `-${hit.amount}` : 'промах', tone);
         });
+      } else if (e.type === 'shot' && e.kind === 'spell') {
+        const spell = spells.get(e.target)!;
+        this.casts.push({ e, at: spell.at, miss: spell.miss });
       } else if (e.type === 'shot') {
         const from = this.partyView.handPoint(e.hero, e.hand);
         // A bomb or an axe flies as itself.
@@ -502,6 +543,48 @@ export class Game {
 
   private readonly statusPoint = new Vector3();
 
+  /**
+   * Send off the spells cast since the last frame, from the staff tip or hand as posed this
+   * frame, through the doorways on the line of fire; back-row casters arc over the front row.
+   */
+  private launchSpells(): void {
+    for (const c of this.casts) {
+      const e = c.e;
+      const from = this.partyView.castPoint(e.hero, e.hand, this.castFrom) ?? cellPoint(e.from.x, e.from.y, CHEST_Y, this.castFrom);
+      const allies: Column[] = [];
+      if (e.hero >= 2) {
+        for (const i of [0, 1]) {
+          const col = this.partyView.column(i);
+          if (col) allies.push(col);
+        }
+      }
+      this.particles.shoot('spell', from, c.at, e.flight, e.element, null, { miss: c.miss, allies, openings: this.openings(from, c.at), home: e.from });
+    }
+    this.casts.length = 0;
+  }
+
+  /**
+   * The doorways a shot from `from` to `to` flies through: doors whose cell lies on the line of
+   * fire. Shots go straight along the party's facing, so each frame stands across that axis.
+   */
+  private openings(from: Vector3, to: Vector3): Opening[] {
+    const out: Opening[] = [];
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    const flat2 = dx * dx + dz * dz;
+    if (flat2 < 1e-8) return out;
+    const alongX = Math.abs(dx) >= Math.abs(dz);
+    for (const d of this.world.doors.values()) {
+      const cx = (d.def.x + 0.5) * CELL;
+      const cz = (d.def.y + 0.5) * CELL;
+      const u = ((cx - from.x) * dx + (cz - from.z) * dz) / flat2;
+      if (u <= 0 || u >= 1 || Math.abs((cx - from.x) * dz - (cz - from.z) * dx) / Math.sqrt(flat2) > CELL / 2) continue;
+      const w = SPELL_FX.doorway[d.def.kind];
+      out.push({ plane: alongX ? 'x' : 'z', at: alongX ? cx : cz, mid: alongX ? cz : cx, half: w.half, top: w.top });
+    }
+    return out;
+  }
+
   private refreshLights(): void {
     const p = restPose(this.mover.pos);
     this.torches.assignLights(new Vector3(p.x, 1.2, p.z));
@@ -510,6 +593,30 @@ export class Game {
   start(): void {
     this.lastTime = performance.now();
     this.view.renderer.setAnimationLoop((now) => this.frame(now));
+  }
+
+  /** Dev: hold the animation loop, to drive frames by hand with devStep (recordings, checks). */
+  devPause(paused: boolean): void {
+    this.view.renderer.setAnimationLoop(paused ? null : (now) => this.frame(now));
+    this.lastTime = performance.now();
+  }
+
+  /** Dev: one frame, `dt` seconds after the last (the same frame as the loop runs). */
+  devStep(dt: number): void {
+    this.frame(this.lastTime + dt * 1000);
+  }
+
+  /** Dev tools (the vfx lab) reach the game's parts through this. */
+  devParts() {
+    return {
+      particles: this.particles,
+      view: this.view,
+      partyView: this.partyView,
+      monsterViews: this.monsterViews,
+      world: this.world,
+      mover: this.mover,
+      handle: (events: WorldEvent[]) => this.handle(events),
+    };
   }
 
   private frame(now: number): void {
@@ -522,6 +629,7 @@ export class Game {
     const pose = this.mover.pose();
     setCut(pose.x, pose.z, pose.yaw);
     this.view.follow(pose, this.shake * 0.06);
+    this.devCamera?.(this.view.camera);
     this.shake = Math.max(0, this.shake - dt * 2.2);
     this.focus.set(pose.x, 1.2, pose.z);
     this.dungeonMesh.cull(this.view.ground.x, this.view.ground.z, pose.yaw);
@@ -532,6 +640,7 @@ export class Game {
     this.entities.update(this.time, dt, this.focus);
     this.monsterViews.update(this.time, dt, this.focus);
     this.partyView.update(pose, dt);
+    this.launchSpells();
     this.itemModels.update(this.time);
     this.statusEffects(dt);
     this.particles.update(dt, this.view.camera, this.view.renderer.domElement.height, this.focus);
@@ -546,7 +655,8 @@ export class Game {
       this.fpsFrames = 0;
       if (this.els.debug) {
         const p = this.mover.pos;
-        this.els.debug.textContent = `${this.fps} fps · ${this.view.rendererInfo} · ${p.x},${p.y} · этаж ${this.depth} · ход ${this.turn}`;
+        const fx = this.particles.stats();
+        this.els.debug.textContent = `${this.fps} fps · ${this.view.rendererInfo} · ${fx.particles + fx.heads} частиц · свет ${fx.lights} · ${p.x},${p.y} · этаж ${this.depth} · ход ${this.turn}`;
       }
     }
   }

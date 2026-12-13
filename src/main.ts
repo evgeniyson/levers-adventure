@@ -16,7 +16,7 @@ import { loadPropModels } from './render/propModels';
 import { parseDir } from './core/grid';
 import { LEVEL_1 } from './world/levels/level1';
 
-const VERSION = '0.10 · предметы в 3D';
+const VERSION = '0.11 · эффекты заклинаний';
 
 /** Strip the origin and hash noise so the location fits on a phone screen. */
 function shortStack(stack: string | undefined): string {
@@ -169,12 +169,15 @@ async function boot(): Promise<void> {
     Promise.all(images.map((src) => preloadImage(src).then(() => (imagesDone++, report())))),
   ]);
 
-  // Debug: ?at=x,y,dir starts the party elsewhere on the first floor (only with ?debug).
-  let level = LEVEL_1;
+  // Debug: ?vfx opens the spell-effect tools (?vfx=lab on their test floor, loaded only then);
+  // ?at=x,y,dir starts the party elsewhere on the first floor (only with ?debug).
+  const vfx = debug ? params.get('vfx') : null;
+  const lab = vfx !== null ? await import('./dev/vfxLab') : null;
+  let level = vfx === 'lab' ? (await import('./world/levels/vfxLab')).VFX_LAB : LEVEL_1;
   const at = params.get('at');
   if (debug && at) {
     const [x, y, d] = at.split(',');
-    level = { ...LEVEL_1, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
+    level = { ...level, start: { x: Number(x), y: Number(y), dir: parseDir(d ?? 'N') } };
   }
   const seedParam = params.get('seed');
   const gen = params.get('gen') as GenKind | null;
@@ -202,6 +205,7 @@ async function boot(): Promise<void> {
     );
     game.start();
     if (debug) Object.assign(window, { __game: game, __sound: sound });
+    if (lab) Object.assign(window, { __vfx: lab.installVfxLab(game, document.getElementById('view')!) });
     document.getElementById('title')!.classList.add('hidden');
   };
 

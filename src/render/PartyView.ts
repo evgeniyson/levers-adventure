@@ -20,10 +20,13 @@ import type { PartyState } from '../game/party';
 import { CELL, type PartyPose } from '../game/PartyMover';
 import { extrudeSprite } from './extrude';
 import type { HeroModel } from './heroModels';
+import type { Column } from './spellFx';
 import { disposeOwned, type ItemModels, modelExtent } from './itemModels';
 
 /** The models are life-size; a little smaller sits better in 2 m corridors and doors. */
 const HERO_SCALE = 0.88;
+/** Half the width of a hero's shoulders (m): what a shot from the back row must pass beside. */
+const HERO_RADIUS = 0.3;
 /**
  * Formation slots in party order (0 front-left, 1 front-right, 2 back-left, 3 back-right):
  * metres to the side of the party's centre (in the open, in a doorway) and along its facing.
@@ -363,6 +366,50 @@ export class PartyView {
     const v = this.views.find((x) => x.index === i);
     if (!v) return out.set(0, 1, 0);
     return (hand === 0 ? v.model.sockets.handR : v.model.sockets.handL).getWorldPosition(out);
+  }
+
+  /**
+   * Where a spell leaves hero `i` (hand 0 right, 1 left), in world space: the tip of a staff or
+   * wand held in that hand, else the hand, else the hero's chest; null if the hero is not shown.
+   * Read it after update(), so it is this frame's pose.
+   */
+  castPoint(i: number, hand: 0 | 1, out = new Vector3()): Vector3 | null {
+    const v = this.views.find((x) => x.index === i);
+    if (!v) return null;
+    const id = this.party.heroes[i].hands[hand];
+    const held = v.held[hand];
+    const family = id ? item(id).family : undefined;
+    if (id && held?.parent && (family === 'staff' || family === 'wand')) {
+      // The held item's matrix is set by hand (no auto update), so three would leave its world
+      // matrix at the last render's pose: take the socket as posed now and compose it here.
+      const socket = held.parent;
+      socket.updateWorldMatrix(true, false);
+      held.matrixWorld.multiplyMatrices(socket.matrixWorld, held.matrix);
+      return this.tipOf(id, v.shown[hand], out).applyMatrix4(held.matrixWorld);
+    }
+    const socket = hand === 0 ? v.model.sockets.handR : v.model.sockets.handL;
+    return socket ? socket.getWorldPosition(out) : out.copy(v.root.position).setY(1.05);
+  }
+
+  /** The working end of a held staff or wand, in the held object's own frame. */
+  private tipOf(id: string, shown: string | null, out: Vector3): Vector3 {
+    const info = shown === `${id}|3d` ? this.items.info(id) : null;
+    // The model: its top, a little down from the very end (where the crystal or knob sits).
+    if (info) return out.set((info.min[0] + info.max[0]) / 2, info.max[1] - 0.06, (info.min[2] + info.max[2]) / 2);
+    // The icon slab: the tip pixel of its long axis.
+    const g = gripFor(id);
+    return out.set((g.to[0] / 64 - 0.5) * g.size, (0.5 - g.to[1] / 64) * g.size, 0);
+  }
+
+  /**
+   * Hero `i` as something a shot from behind must clear: where it stands, how tall it is now
+   * (lower while knocked out) and its half-width, in world space; null if not shown.
+   */
+  column(i: number): Column | null {
+    const v = this.views.find((x) => x.index === i);
+    if (!v) return null;
+    const p = v.root.position;
+    return { x: p.x, z: p.z, top: (v.model.height - v.kneelDrop * v.ko) * HERO_SCALE, r: HERO_RADIUS };
   }
 
   /** Hero `i` was hit: red flash and a flinch. */

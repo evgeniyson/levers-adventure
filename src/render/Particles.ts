@@ -5,11 +5,14 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  DataTexture,
   Group,
   Mesh,
+  NearestFilter,
   NormalBlending,
   type Object3D,
   type PerspectiveCamera,
+  PointLight,
   Points,
   ShaderMaterial,
   type Texture,
@@ -20,13 +23,36 @@ import type { Element } from '../game/items';
 import { CELL } from '../game/PartyMover';
 import type { FxKind, ShotKind } from '../game/World';
 import { voxelGeometry, voxelMat } from './decorModels';
+import {
+  Bend,
+  backRowLift,
+  type Column,
+  HEAD_MAX,
+  HEAD_STRIDE,
+  headLayout,
+  LightReach,
+  type OpenFn,
+  type Opening,
+  SPELL_FX,
+  SPELL_PROFILES,
+  SpellFlight,
+  type SpellProfile,
+  spellColor,
+  type TrailSink,
+  threadOpenings,
+  trailLife,
+  vrand,
+} from './spellFx';
+import { PARTY_LIGHT } from './View';
 
 /**
  * Particle effects: sparks and blood on hits, projectiles with trails, bursts, death smoke,
  * status auras (burning, poisoned, chilled), sparkles for potions, level-ups and chests, chips
  * when searching and gathering, dust when walls move, glowing workstations and drifting motes.
  *
- * Three pooled point clouds (one draw call each): additive light, soft smoke, square chips.
+ * Four pooled point clouds (one draw call each): additive light, soft smoke, square chips and
+ * additive squares (the pixel clumps and trails of spells, see spellFx). Spells also carry one
+ * or two point lights of their own, always in the scene, dark while no spell flies.
  */
 
 const ELEMENT_COLOR: Readonly<Record<Element, number>> = {
@@ -87,6 +113,20 @@ interface PoolSpec {
   sizeMul: number;
   /** Scales opacity (smoke needs more to show against dark stone). */
   alphaMul: number;
+  /** Slots at the start kept apart for particles placed every frame by hand (spell heads, halos). */
+  fixed?: number;
+}
+
+interface SpawnOptions {
+  grav?: number;
+  drag?: number;
+  grow?: number;
+  alpha?: number;
+  fadeIn?: number;
+  /** Seconds of its life already gone (a trail square laid down part-way through the frame). */
+  age?: number;
+  /** 1: part of the dev test effect, which ages on its own clock (and can be frozen). */
+  group?: number;
 }
 
 /** A pooled point cloud with simple physics per particle. */
@@ -102,12 +142,20 @@ class Pool {
   private readonly max: Float32Array;
   /** Per particle: gravity, drag, growth, start alpha, start size, fade-in share. */
   private readonly phys: Float32Array;
-  private next = 0;
-  private live = 0;
+  private readonly group: Uint8Array;
+  /** Reserved slots [0, fixed): never spawned into, set with place(). */
+  readonly fixed: number;
+  private next: number;
+  /** Ring particles alive (after the last update, plus those spawned since). */
+  private count = 0;
+  /** A reserved slot changed since the last upload. */
+  private dirty = false;
   readonly material: ShaderMaterial;
 
   constructor(private readonly spec: PoolSpec) {
     const n = spec.capacity;
+    this.fixed = spec.fixed ?? 0;
+    this.next = this.fixed;
     this.pos = new Float32Array(n * 3);
     this.col = new Float32Array(n * 3);
     this.size = new Float32Array(n);
@@ -116,6 +164,7 @@ class Pool {
     this.life = new Float32Array(n);
     this.max = new Float32Array(n).fill(1);
     this.phys = new Float32Array(n * 6);
+    this.group = new Uint8Array(n);
     this.geo.setAttribute('position', new BufferAttribute(this.pos, 3));
     this.geo.setAttribute('aColor', new BufferAttribute(this.col, 3));
     this.geo.setAttribute('aSize', new BufferAttribute(this.size, 1));
@@ -169,51 +218,104 @@ class Pool {
     this.points.renderOrder = spec.blending === AdditiveBlending ? 3 : 2;
   }
 
-  spawn(
-    x: number,
-    y: number,
-    z: number,
-    vx: number,
-    vy: number,
-    vz: number,
-    color: Color,
-    size: number,
-    life: number,
-    o: { grav?: number; drag?: number; grow?: number; alpha?: number; fadeIn?: number } = {},
-  ): void {
-    const i = this.next;
-    this.next = (this.next + 1) % this.spec.capacity;
-    this.pos.set([x, y, z], i * 3);
-    this.vel.set([vx, vy, vz], i * 3);
-    this.col.set([color.r, color.g, color.b], i * 3);
-    this.life[i] = life;
-    this.max[i] = life;
-    this.phys.set([o.grav ?? 0, o.drag ?? 0, o.grow ?? 0, o.alpha ?? 1, size, o.fadeIn ?? 0.1], i * 6);
-    this.size[i] = size;
-    this.alpha[i] = 0;
-    this.live = this.spec.capacity;
+  /** Share of the ring in use: decorative extras are dropped first as it fills up. */
+  get load(): number {
+    return this.count / (this.spec.capacity - this.fixed);
   }
 
-  update(dt: number): void {
-    if (!this.live) return;
+  /** Particles alive in the ring (for the debug overlay and benchmarks). */
+  get active(): number {
+    return this.count;
+  }
+
+  /**
+   * A new particle. When the ring is full it takes the oldest one's place. A particle `age`
+   * seconds into its life is placed by the caller where it would be by then (minus this frame's
+   * step, which update() still adds) and skipped if that life is already over.
+   */
+  spawn(x: number, y: number, z: number, vx: number, vy: number, vz: number, color: Color, size: number, life: number, o: SpawnOptions = {}): void {
+    const left = life - (o.age ?? 0);
+    if (left <= 0) return;
+    const i = this.next;
+    this.next = i + 1 < this.spec.capacity ? i + 1 : this.fixed;
+    if (this.life[i] <= 0) this.count++;
+    const k = i * 3;
+    this.pos[k] = x;
+    this.pos[k + 1] = y;
+    this.pos[k + 2] = z;
+    this.vel[k] = vx;
+    this.vel[k + 1] = vy;
+    this.vel[k + 2] = vz;
+    this.col[k] = color.r;
+    this.col[k + 1] = color.g;
+    this.col[k + 2] = color.b;
+    this.life[i] = left;
+    this.max[i] = life;
+    this.group[i] = o.group ?? 0;
+    const p = i * 6;
+    this.phys[p] = o.grav ?? 0;
+    this.phys[p + 1] = o.drag ?? 0;
+    this.phys[p + 2] = o.grow ?? 0;
+    this.phys[p + 3] = o.alpha ?? 1;
+    this.phys[p + 4] = size;
+    this.phys[p + 5] = o.fadeIn ?? 0.1;
+    this.size[i] = size;
+    this.alpha[i] = 0;
+  }
+
+  /** Put reserved slot `i` at (x, y, z) for this frame (alpha 0 hides it). */
+  place(i: number, x: number, y: number, z: number, color: Color, size: number, alpha: number): void {
+    const k = i * 3;
+    this.pos[k] = x;
+    this.pos[k + 1] = y;
+    this.pos[k + 2] = z;
+    this.col[k] = color.r;
+    this.col[k + 1] = color.g;
+    this.col[k + 2] = color.b;
+    this.size[i] = size;
+    this.alpha[i] = alpha;
+    this.dirty = true;
+  }
+
+  hide(i: number): void {
+    if (this.alpha[i] === 0) return;
+    this.alpha[i] = 0;
+    this.dirty = true;
+  }
+
+  /** Drop every particle (a new floor) and hide the reserved slots. */
+  clear(): void {
+    this.life.fill(0);
+    this.alpha.fill(0);
+    this.count = 0;
+    this.next = this.fixed;
+    this.dirty = true;
+  }
+
+  /** Age and move the ring's particles; those of the dev test effect move by `testDt` instead. */
+  update(dt: number, testDt = dt): void {
+    if (!this.count && !this.dirty) return;
+    this.dirty = false;
     let alive = 0;
     const n = this.spec.capacity;
-    for (let i = 0; i < n; i++) {
+    for (let i = this.fixed; i < n; i++) {
       if (this.life[i] <= 0) {
         this.alpha[i] = 0;
         continue;
       }
       alive++;
-      this.life[i] -= dt;
+      const step = this.group[i] === 1 ? testDt : dt;
+      if (step <= 0) continue;
+      this.life[i] -= step;
       const k = i * 3;
       const p = i * 6;
-      const drag = Math.max(0, 1 - this.phys[p + 1] * dt);
+      const drag = Math.max(0, 1 - this.phys[p + 1] * step);
       this.vel[k] *= drag;
-      this.vel[k + 1] = this.vel[k + 1] * drag - this.phys[p] * dt;
+      this.vel[k + 1] = this.vel[k + 1] * drag - this.phys[p] * step;
       this.vel[k + 2] *= drag;
-      this.pos[k] += this.vel[k] * dt;
-      this.pos[k + 1] += this.vel[k + 1] * dt;
-      this.pos[k + 2] += this.vel[k + 2] * dt;
+      this.pos[k] += this.vel[k] * step;
+      this.pos[k + 1] += this.vel[k + 1] * step;
+      this.pos[k + 2] += this.vel[k + 2] * step;
       // Settle on the floor rather than sink through it.
       if (this.pos[k + 1] < 0.02) {
         this.pos[k + 1] = 0.02;
@@ -227,7 +329,7 @@ class Pool {
       this.alpha[i] = this.life[i] > 0 ? this.phys[p + 3] * Math.max(0, a) : 0;
       this.size[i] = this.phys[p + 4] * (1 + this.phys[p + 2] * t);
     }
-    this.live = alive;
+    this.count = alive;
     for (const name of ['position', 'aColor', 'aSize', 'aAlpha']) this.geo.getAttribute(name).needsUpdate = true;
   }
 
@@ -235,6 +337,19 @@ class Pool {
     this.geo.dispose();
     this.material.dispose();
   }
+}
+
+/**
+ * The spell squares' texture: solid, sampled without smoothing or mipmaps, so a square two
+ * pixels across keeps its full colour and hard edges (the chips' texture greys out that small).
+ */
+function solidTexture(): DataTexture {
+  const t = new DataTexture(new Uint8Array(16).fill(255), 2, 2);
+  t.magFilter = NearestFilter;
+  t.minFilter = NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
 }
 
 function squareTexture(): CanvasTexture {
@@ -294,8 +409,78 @@ interface Pending {
   run: () => void;
 }
 
+/** How a spell flies (all optional: a plain shot goes straight at `to` and lands). */
+export interface SpellOptions {
+  /** The blow missed: fly past the body and fizzle out, no flash. */
+  miss?: boolean;
+  /** Allies a back-row shot must clear (the front row): the path arcs over them (see backRowLift). */
+  allies?: readonly Column[];
+  /** Doorways on the line of fire: the path bends through them and arcs under their tops. */
+  openings?: readonly Opening[];
+  /** An arc of exactly this much instead (metres at the middle of the path; dev test shots). */
+  lift?: number;
+  /** Cell the caster stands in: the light looks from there while the shot starts inside stone. */
+  home?: { x: number; y: number };
+  /** A colour instead of the element's (the demo's pink). */
+  color?: number;
+  /** Dev test effect: runs on its own clock, which can be stopped (see freezeTest). */
+  test?: boolean;
+  /** Called when the flight ends: dev test shots stand in for the game's hit event with it. */
+  onEnd?: (at: Vector3) => void;
+}
+
+/** A spell in flight. The objects and their slots are kept and reused (SPELL_FX.maxSpells). */
+interface Spell {
+  /** Index of its reserved slots: head squares and halo. */
+  readonly slot: number;
+  live: boolean;
+  readonly flight: SpellFlight;
+  seed: number;
+  readonly color: Color;
+  readonly dark: Color;
+  /** Squares in the head: white ones first, then coloured. */
+  white: number;
+  heads: number;
+  readonly layout: Float32Array;
+  /** Where the head is now and where it is heading. */
+  readonly head: Vector3;
+  readonly dir: Vector3;
+  trailLife: number;
+  /** Next trail sample that drops a dark chip. */
+  nextChip: number;
+  miss: boolean;
+  test: boolean;
+  /** Test clock at launch (dev freeze points are measured from it). */
+  testBorn: number;
+  readonly home: { x: number; y: number };
+  light: SpellLight | null;
+  /** Launch order: when all are flying, a new one takes over the oldest. */
+  born: number;
+  onEnd: ((at: Vector3) => void) | null;
+}
+
+/** One of the spells' own point lights. */
+interface SpellLight {
+  readonly light: PointLight;
+  owner: Spell | null;
+  /** Following its spell, flaring at the impact, or going out (a miss, a cancelled shot). */
+  state: 'idle' | 'follow' | 'flash' | 'fade';
+  t: number;
+  /** Intensity when a fade began, and how long the fade takes. */
+  from: number;
+  span: number;
+  /** Runs on the dev test clock. */
+  test: boolean;
+  /** Allowed range (smoothed: it shrinks at once, grows back gently). */
+  reach: number;
+  readonly home: { x: number; y: number };
+}
+
 const tmp = new Vector3();
 const tmpColor = new Color();
+const tmpA = new Vector3();
+/** Shared empty list (no allies, no doorways). */
+const NONE: readonly never[] = [];
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const spread = (r: number) => (Math.random() - 0.5) * 2 * r;
 
@@ -304,11 +489,24 @@ export function cellPoint(x: number, y: number, h: number, out = new Vector3()):
   return out.set((x + 0.5) * CELL, h, (y + 0.5) * CELL);
 }
 
+/** The light pool's size multiplier (halo sizes are given as seen). */
+const LIGHT_SIZE_MUL = 2;
+/** Additive spell squares: a borderless texture, so a size is the square's side as seen. */
+const GLOW_SIZE_MUL = 1;
+/**
+ * Dark spell chips go to the chip pool, which draws everything 1.8× and whose square texture
+ * fills 6 of its 8 pixels: this turns a side as seen into the size to spawn with.
+ */
+const CHIP_SIZE = 1 / (1.8 * 0.75);
+
 export class Particles {
   readonly group = new Group();
   private readonly light: Pool;
   private readonly smoke: Pool;
   private readonly chips: Pool;
+  /** Additive pixel squares: spell heads (reserved slots) and their trails. */
+  private readonly glow: Pool;
+  private readonly pools: Pool[];
   private readonly shots: Shot[] = [];
   private readonly pending: Pending[] = [];
   private readonly ownTextures: Texture[] = [];
@@ -321,27 +519,114 @@ export class Particles {
   private moteAcc = 0;
   private ambientAcc = 0;
 
-  constructor() {
+  // ------------------------------------------------------------------ spells
+  private readonly spells: Spell[] = [];
+  private readonly spellLights: SpellLight[] = [];
+  private readonly profile: (typeof SPELL_PROFILES)[SpellProfile];
+  /** Which cells light can see (walls, closed doors); set per floor. */
+  private open: OpenFn | null = null;
+  private readonly reach = new LightReach();
+  private readonly white = new Color(SPELL_FX.white);
+  private readonly lightBase = SPELL_FX.light.share * PARTY_LIGHT;
+  private launches = 0;
+  /** Base of the visual seeds (the dev mode can set it for repeatable pictures). */
+  seed = 0x5eed;
+  /** The dev test effect's own clock and where it stops (null: it runs). */
+  private testTime = 0;
+  private testStop: number | null = null;
+  private testStep = 0;
+  /** Trail samples go to the spell being stepped (no closure per frame). */
+  private stepping: Spell | null = null;
+  private stepDt = 0;
+  private readonly sink: TrailSink = { trail: (i, d, age) => this.trailSample(i, d, age) };
+  /** Scratch for planning a path's way through doorways (copied into the flight). */
+  private readonly bend = new Bend();
+
+  constructor(profile: SpellProfile = 'normal') {
     const square = squareTexture();
     const soft = smokeTexture();
     const spark = sparkTexture();
-    this.ownTextures.push(square, soft, spark);
+    const solid = solidTexture();
+    this.ownTextures.push(square, soft, spark, solid);
+    this.profile = SPELL_PROFILES[profile];
+    const maxSpells = SPELL_FX.maxSpells;
     // Sizes below are in metres as a person would judge them; the multipliers make them read
     // on a 360-pixel-high picture, where a 6 cm chip would otherwise be a single pixel.
-    this.light = new Pool({ blending: AdditiveBlending, map: spark, capacity: 1400, cut: 0, sizeMul: 2, alphaMul: 1 });
+    this.light = new Pool({ blending: AdditiveBlending, map: spark, capacity: 1400 + maxSpells, cut: 0, sizeMul: LIGHT_SIZE_MUL, alphaMul: 1, fixed: maxSpells });
     this.smoke = new Pool({ blending: NormalBlending, map: soft, capacity: 500, cut: 0, sizeMul: 1.15, alphaMul: 1.5 });
     this.chips = new Pool({ blending: NormalBlending, map: square, capacity: 700, cut: 0.5, sizeMul: 1.8, alphaMul: 1 });
-    this.group.add(this.smoke.points, this.chips.points, this.light.points);
+    this.glow = new Pool({
+      blending: AdditiveBlending,
+      map: solid,
+      capacity: maxSpells * HEAD_MAX + 640,
+      cut: 0,
+      sizeMul: GLOW_SIZE_MUL,
+      alphaMul: 1,
+      fixed: maxSpells * HEAD_MAX,
+    });
+    this.pools = [this.light, this.smoke, this.chips, this.glow];
+    this.group.add(this.smoke.points, this.chips.points, this.light.points, this.glow.points);
     this.group.name = 'particles';
+    for (let i = 0; i < maxSpells; i++) {
+      this.spells.push({
+        slot: i,
+        live: false,
+        flight: new SpellFlight(),
+        seed: 0,
+        color: new Color(),
+        dark: new Color(),
+        white: 0,
+        heads: 0,
+        layout: new Float32Array(HEAD_MAX * HEAD_STRIDE),
+        head: new Vector3(),
+        dir: new Vector3(),
+        trailLife: 0.1,
+        nextChip: 0,
+        miss: false,
+        test: false,
+        testBorn: 0,
+        home: { x: 0, y: 0 },
+        light: null,
+        born: 0,
+        onEnd: null,
+      });
+    }
+    // Always in the scene (a fixed light count: no shader rebuilds), dark until a spell flies.
+    for (let i = 0; i < this.profile.lights; i++) {
+      const light = new PointLight(0xffffff, 0, SPELL_FX.light.distance, SPELL_FX.light.decay);
+      light.name = `spell-light-${i}`;
+      this.group.add(light);
+      this.spellLights.push({ light, owner: null, state: 'idle', t: 0, from: 0, span: 1, test: false, reach: SPELL_FX.light.distance, home: { x: 0, y: 0 } });
+    }
   }
 
-  /** Per floor: where the workstations and torches are. */
-  setScene(stations: { pos: Vector3; kind: StationFx }[], flames: Vector3[]): void {
+  /**
+   * Per floor: where the workstations and torches are, and which cells light passes (to keep
+   * the spells' lights out of rooms they cannot see). Everything still flying or waiting from
+   * the floor before is dropped: shots, delayed effects, particles, lights.
+   */
+  setScene(stations: { pos: Vector3; kind: StationFx }[], flames: Vector3[], open: OpenFn | null = null): void {
     this.stations = stations;
     this.flames = flames;
+    this.open = open;
+    for (const s of this.shots) if (s.model) s.mesh?.removeFromParent();
     this.shots.length = 0;
     this.pending.length = 0;
     for (const list of this.shotMeshes.values()) for (const m of list) m.visible = false;
+    for (const sp of this.spells) if (sp.live) this.dropSpell(sp);
+    for (const l of this.spellLights) this.releaseLight(l);
+    for (const pool of this.pools) pool.clear();
+    this.testStop = null;
+  }
+
+  /** Particles alive, reserved slots lit, spell lights on: for the debug overlay and benchmarks. */
+  stats(): { particles: number; heads: number; lights: number; spells: number } {
+    return {
+      particles: this.light.active + this.smoke.active + this.chips.active + this.glow.active,
+      heads: this.spells.reduce((n, s) => n + (s.live ? s.heads + 1 : 0), 0),
+      lights: this.spellLights.filter((l) => l.light.intensity > 0).length,
+      spells: this.spells.filter((s) => s.live).length,
+    };
   }
 
   /** Run `fn` after `delay` seconds (0: now). */
@@ -561,17 +846,369 @@ export class Particles {
     }
   }
 
-  /** A projectile from the party to a target cell. */
-  shoot(kind: ShotKind, from: Vector3, to: Vector3, flight: number, element: Element | null, model: Object3D | null = null): void {
-    const color = new Color(element ? ELEMENT_COLOR[element] : kind === 'spell' ? 0xb47aff : kind === 'bomb' ? 0xffa040 : 0xfff0c0);
+  /**
+   * A projectile from the party to its target, landing after `flight` seconds. A spell flies as
+   * a glowing clump (see spellFx; `spell` tunes it); other shots as their voxel shape or the
+   * thrown item's own model.
+   */
+  shoot(kind: ShotKind, from: Vector3, to: Vector3, flight: number, element: Element | null, model: Object3D | null = null, spell: SpellOptions = {}): void {
+    if (kind === 'spell') {
+      this.castSpell(from, to, flight, element, spell);
+      return;
+    }
+    const color = new Color(element ? ELEMENT_COLOR[element] : kind === 'bomb' ? 0xffa040 : 0xfff0c0);
     if (model) {
       model.traverse((o) => (o.frustumCulled = false));
       this.group.add(model);
     }
     const mesh = model ?? this.shotMesh(kind);
-    const arc = kind === 'bomb' ? 0.9 : kind === 'axe' || kind === 'knife' ? 0.25 : kind === 'spell' ? 0 : 0.08;
+    const arc = kind === 'bomb' ? 0.9 : kind === 'axe' || kind === 'knife' ? 0.25 : 0.08;
     this.shots.push({ kind, from: from.clone(), to: to.clone(), t: 0, flight: Math.max(0.05, flight), color, mesh, model: !!model, arc });
-    if (kind === 'spell') this.sparks(from, color.getHex(), 10, 1.6, { size: 0.1, life: 0.35, grav: 0 });
+  }
+
+  // ------------------------------------------------------------------ spells
+
+  private castSpell(from: Vector3, to: Vector3, flight: number, element: Element | null, o: SpellOptions): void {
+    let sp = this.spells.find((s) => !s.live);
+    if (!sp) {
+      // Every slot is flying: the oldest gives way.
+      sp = this.spells.reduce((a, b) => (b.born < a.born ? b : a));
+      this.dropSpell(sp);
+    }
+    this.launches++;
+    sp.live = true;
+    sp.born = this.launches;
+    sp.seed = (this.seed + Math.imul(this.launches, 0x9e3779b9)) >>> 0;
+    sp.color.setHex(o.color ?? spellColor(element));
+    // Darkened as seen (in sRGB): a linear 20% would still read as a mid tone.
+    sp.dark.copy(sp.color).convertLinearToSRGB().multiplyScalar(SPELL_FX.debris.tint).convertSRGBToLinear();
+    sp.white = this.profile.white;
+    sp.heads = this.profile.white + this.profile.colored;
+    headLayout(sp.seed, sp.white, this.profile.colored, sp.layout);
+    sp.miss = !!o.miss;
+    sp.test = !!o.test;
+    sp.testBorn = this.testTime;
+    sp.onEnd = o.onEnd ?? null;
+    sp.home.x = o.home?.x ?? Math.floor(from.x / CELL);
+    sp.home.y = o.home?.y ?? Math.floor(from.z / CELL);
+    // The path is planned for where it really ends (beside the body on a miss): through the
+    // doorways on the way, then over the front row and under the doorways' tops.
+    const end = sp.miss ? this.missPoint(from, to, sp.seed, tmpA) : to;
+    const openings = o.openings ?? NONE;
+    threadOpenings(from, end, openings, this.bend);
+    const lift = o.lift ?? backRowLift(from, end, o.allies ?? NONE, openings, this.bend);
+    sp.flight.start(from, end, Math.max(0.05, flight), lift, this.bend);
+    sp.trailLife = trailLife(sp.flight.speed);
+    sp.nextChip = 1;
+    sp.flight.path.pointAt(0, sp.head);
+    sp.flight.path.directionAt(0, sp.dir);
+    const base = sp.slot * HEAD_MAX;
+    for (let j = sp.heads; j < HEAD_MAX; j++) this.glow.hide(base + j);
+    this.placeHead(sp);
+    sp.light = null;
+    const free = this.spellLights.find((l) => l.state === 'idle');
+    if (free) this.takeLight(free, sp);
+    // A few sparks where it leaves the hand.
+    const group = sp.test ? 1 : 0;
+    for (let i = 0; i < 6; i++) {
+      const a = vrand(sp.seed, i, 70) * Math.PI * 2;
+      const s = 0.4 + 0.5 * vrand(sp.seed, i, 71);
+      this.glow.spawn(from.x, from.y, from.z, Math.cos(a) * s, (vrand(sp.seed, i, 72) - 0.2) * s, Math.sin(a) * s, i % 3 ? sp.color : this.white, 0.03, 0.16, { drag: 4, grow: -0.6, fadeIn: 0.01, group });
+    }
+  }
+
+  /** Beside the body and a little beyond it: where a missed spell goes. */
+  private missPoint(from: Vector3, to: Vector3, seed: number, out: Vector3): Vector3 {
+    let dx = to.x - from.x;
+    let dz = to.z - from.z;
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len;
+    dz /= len;
+    const side = vrand(seed, 0, 90) < 0.5 ? -1 : 1;
+    const M = SPELL_FX.miss;
+    return out.set(to.x - dz * side * M.side + dx * M.beyond, to.y + 0.1, to.z + dx * side * M.side + dz * M.beyond);
+  }
+
+  private updateSpell(sp: Spell, step: number): void {
+    this.stepping = sp;
+    this.stepDt = step;
+    const ended = sp.flight.step(step, this.sink);
+    this.stepping = null;
+    const d = sp.flight.travelled;
+    sp.flight.path.pointAt(d, sp.head);
+    sp.flight.path.directionAt(d, sp.dir);
+    if (ended) this.endSpell(sp);
+    else this.placeHead(sp);
+  }
+
+  /** The clump: a fixed set of squares around the head, each drifting slowly about its place. */
+  private placeHead(sp: Spell): void {
+    const H = SPELL_FX.head;
+    const t = sp.flight.elapsed;
+    const grow = Math.min(1, t / H.grow);
+    const R = H.radius * (0.45 + 0.55 * grow);
+    const L = sp.layout;
+    const dir = sp.dir;
+    const base = sp.slot * HEAD_MAX;
+    for (let j = 0; j < sp.heads; j++) {
+      const o = j * HEAD_STRIDE;
+      const w = L[o + 7] * t;
+      let x = L[o] + H.wobble * Math.sin(w + L[o + 4]);
+      let y = L[o + 1] + H.wobble * Math.sin(w * 0.83 + L[o + 5]);
+      let z = L[o + 2] + H.wobble * Math.sin(w * 1.17 + L[o + 6]);
+      const hot = j < sp.white;
+      // Drawn out along the flight; the coloured shell trails a little.
+      const k = (x * dir.x + y * dir.y + z * dir.z) * H.stretch - (hot ? 0 : H.lag);
+      x += dir.x * k;
+      y += dir.y * k;
+      z += dir.z * k;
+      this.glow.place(base + j, sp.head.x + x * R, sp.head.y + y * R, sp.head.z + z * R, hot ? this.white : sp.color, L[o + 3] * (0.5 + 0.5 * grow), hot ? 1 : 0.85);
+    }
+    const halo = SPELL_FX.halo;
+    this.light.place(sp.slot, sp.head.x, sp.head.y, sp.head.z, sp.color, (halo.diameter * 1.5) / LIGHT_SIZE_MUL, halo.opacity * grow);
+  }
+
+  /** One trail sample: a coloured square, every second one a spark, now and then a dark chip. */
+  private trailSample(i: number, d: number, age: number): void {
+    const sp = this.stepping!;
+    const T = SPELL_FX.trail;
+    const D = SPELL_FX.debris;
+    const seed = sp.seed;
+    const group = sp.test ? 1 : 0;
+    // update() still adds this frame's step to a new particle: lay it down that much younger.
+    const pre = age - this.stepDt;
+    const p = sp.flight.path.pointAt(d, tmpA);
+    const life = sp.trailLife;
+    if (age < life && this.glow.load < 0.98) {
+      const vx = (vrand(seed, i, 21) - 0.5) * 2 * T.drift;
+      const vy = (vrand(seed, i, 22) - 0.5) * 2 * T.drift;
+      const vz = (vrand(seed, i, 23) - 0.5) * 2 * T.drift;
+      const x = p.x + (vrand(seed, i, 24) - 0.5) * 2 * T.jitter + vx * pre;
+      const y = p.y + (vrand(seed, i, 25) - 0.5) * 2 * T.jitter + vy * pre;
+      const z = p.z + (vrand(seed, i, 26) - 0.5) * 2 * T.jitter + vz * pre;
+      const c = vrand(seed, i, 27) < 0.3 ? tmpColor.copy(sp.color).lerp(this.white, 0.45) : sp.color;
+      const size = T.size[0] + (T.size[1] - T.size[0]) * vrand(seed, i, 28);
+      this.glow.spawn(x, y, z, vx, vy, vz, c, size, life, { age: pre, grow: -0.55, fadeIn: 0.01, group });
+    }
+    // The sparse tail: now and then a square that stays on after the bright part has gone.
+    if (i % T.tailEvery === 0 && this.glow.load < 0.85) {
+      const tl = T.tail[0] + (T.tail[1] - T.tail[0]) * vrand(seed, i, 30);
+      if (age < tl) {
+        const vx = (vrand(seed, i, 31) - 0.5) * 2 * T.drift;
+        const vz = (vrand(seed, i, 33) - 0.5) * 2 * T.drift;
+        const vy = -T.tailFall * vrand(seed, i, 32);
+        const size = (T.size[0] + (T.size[1] - T.size[0]) * vrand(seed, i, 34)) * T.tailSize;
+        this.glow.spawn(
+          p.x + (vrand(seed, i, 35) - 0.5) * 2 * T.jitter + vx * pre,
+          p.y + (vrand(seed, i, 36) - 0.5) * 2 * T.jitter + vy * pre,
+          p.z + (vrand(seed, i, 37) - 0.5) * 2 * T.jitter + vz * pre,
+          vx,
+          vy,
+          vz,
+          sp.color,
+          size,
+          tl,
+          { age: pre, alpha: T.tailAlpha, grow: -0.3, fadeIn: 0.04, group },
+        );
+      }
+    }
+    if (i % T.sparkEvery === T.sparkEvery - 1 && this.light.load < 0.9) {
+      const sl = life * 0.8;
+      if (age < sl) {
+        const c = tmpColor.copy(sp.color).lerp(this.white, 0.6);
+        this.light.spawn(p.x, p.y, p.z, 0, 0, 0, c, T.spark, sl, { age: pre, alpha: 0.9, grow: -0.6, fadeIn: 0.01, group });
+      }
+    }
+    if (i >= sp.nextChip) {
+      sp.nextChip = i + D.every[0] + (vrand(seed, i, 40) < 0.5 ? 0 : 1);
+      const cl = D.life[0] + (D.life[1] - D.life[0]) * vrand(seed, i, 41);
+      if (age < cl && this.chips.load < 0.8) {
+        const a = vrand(seed, i, 42) * Math.PI * 2;
+        const s = D.speed * vrand(seed, i, 43);
+        const vx = Math.cos(a) * s;
+        const vy = (vrand(seed, i, 44) - 0.3) * D.speed;
+        const vz = Math.sin(a) * s;
+        const size = D.size[0] + (D.size[1] - D.size[0]) * vrand(seed, i, 45);
+        this.chips.spawn(
+          p.x + (vrand(seed, i, 46) - 0.5) * 2 * D.spread + vx * pre,
+          p.y + (vrand(seed, i, 47) - 0.5) * 2 * D.spread + vy * pre,
+          p.z + (vrand(seed, i, 48) - 0.5) * 2 * D.spread + vz * pre,
+          vx,
+          vy,
+          vz,
+          sp.dark,
+          size * CHIP_SIZE,
+          cl,
+          { age: pre, grav: D.fall, drag: 1.2, fadeIn: 0.02, group },
+        );
+      }
+    }
+  }
+
+  /** The flight is over: the clump goes; a hit flares its light, a miss fizzles out. */
+  private endSpell(sp: Spell): void {
+    const base = sp.slot * HEAD_MAX;
+    for (let j = 0; j < HEAD_MAX; j++) this.glow.hide(base + j);
+    this.light.hide(sp.slot);
+    const l = sp.light;
+    if (sp.miss) {
+      const group = sp.test ? 1 : 0;
+      for (let i = 0; i < 7; i++) {
+        const a = vrand(sp.seed, i, 60) * Math.PI * 2;
+        const e = vrand(sp.seed, i, 61) - 0.3;
+        const s = 0.5 + 0.6 * vrand(sp.seed, i, 62);
+        this.glow.spawn(sp.head.x, sp.head.y, sp.head.z, Math.cos(a) * s, e * s, Math.sin(a) * s, i < 2 ? this.white : sp.color, 0.028 + 0.02 * vrand(sp.seed, i, 63), 0.2 + 0.1 * vrand(sp.seed, i, 64), {
+          drag: 3,
+          grow: -0.6,
+          fadeIn: 0.01,
+          group,
+        });
+      }
+      if (l) this.fadeLight(l, SPELL_FX.light.missFade);
+    } else if (l) {
+      l.state = 'flash';
+      l.t = 0;
+      l.owner = null;
+      l.light.position.copy(sp.head).addScaledVector(sp.dir, -SPELL_FX.light.pullBack);
+    }
+    sp.light = null;
+    sp.live = false;
+    sp.onEnd?.(sp.head);
+  }
+
+  /** Gone without an ending (a new floor, or the slot was needed). */
+  private dropSpell(sp: Spell): void {
+    const base = sp.slot * HEAD_MAX;
+    for (let j = 0; j < HEAD_MAX; j++) this.glow.hide(base + j);
+    this.light.hide(sp.slot);
+    if (sp.light) this.fadeLight(sp.light, SPELL_FX.light.missFade);
+    sp.light = null;
+    sp.live = false;
+  }
+
+  private takeLight(l: SpellLight, sp: Spell): void {
+    l.owner = sp;
+    l.state = 'follow';
+    l.t = 0;
+    l.test = sp.test;
+    l.home.x = sp.home.x;
+    l.home.y = sp.home.y;
+    l.light.color.copy(sp.color);
+    l.light.position.copy(sp.head);
+    l.reach = this.allowedReach(sp.head, l.home);
+    sp.light = l;
+  }
+
+  private fadeLight(l: SpellLight, span: number): void {
+    l.state = 'fade';
+    l.t = 0;
+    l.span = span;
+    l.from = l.light.intensity;
+    l.owner = null;
+  }
+
+  private releaseLight(l: SpellLight): void {
+    if (l.owner) l.owner.light = null;
+    l.owner = null;
+    l.state = 'idle';
+    l.t = 0;
+    l.light.intensity = 0;
+  }
+
+  /** How far a spell light at `p` may reach: its full range, or short of a cell it cannot see. */
+  private allowedReach(p: Vector3, home: { x: number; y: number }): number {
+    const L = SPELL_FX.light;
+    if (!this.open) return L.distance;
+    const m = this.reach.measure(p.x, p.z, home.x, home.y, this.open, L.distance);
+    return m >= L.distance ? L.distance : Math.max(0, m - L.margin);
+  }
+
+  private updateLights(dt: number, camera: PerspectiveCamera): void {
+    const L = SPELL_FX.light;
+    for (const l of this.spellLights) {
+      if (l.state === 'idle') continue;
+      l.t += l.test ? this.testStep : dt;
+      let intensity: number;
+      if (l.state === 'follow') {
+        l.light.position.copy(l.owner!.head);
+        intensity = this.lightBase * Math.min(1, l.t / L.rampIn);
+      } else if (l.state === 'flash') {
+        const k = (l.t - L.hold) / L.fade;
+        if (k >= 1) {
+          this.releaseLight(l);
+          continue;
+        }
+        intensity = this.lightBase * L.boost * (k <= 0 ? 1 : (1 - k) * (1 - k));
+      } else {
+        const k = l.t / l.span;
+        if (k >= 1) {
+          this.releaseLight(l);
+          continue;
+        }
+        intensity = l.from * (1 - k) * (1 - k);
+      }
+      // No shadows: keep the light out of cells it cannot see (shrink at once, grow back gently).
+      const want = this.allowedReach(l.light.position, l.home);
+      l.reach = want < l.reach ? want : Math.min(want, l.reach + dt * 10);
+      if (l.reach < 0.25) intensity = 0;
+      else l.light.distance = l.reach;
+      l.light.intensity = intensity;
+    }
+    // A light set free goes to the nearest spell in view that has none and some way still to go.
+    for (const l of this.spellLights) {
+      if (l.state !== 'idle') continue;
+      let best: Spell | null = null;
+      let bestD = Infinity;
+      for (const sp of this.spells) {
+        if (!sp.live || sp.light || sp.flight.elapsed > sp.flight.flight * 0.6) continue;
+        tmp.copy(sp.head).project(camera);
+        if (tmp.z > 1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
+        const d = sp.head.distanceToSquared(camera.position);
+        if (d < bestD) {
+          bestD = d;
+          best = sp;
+        }
+      }
+      if (!best) break;
+      this.takeLight(l, best);
+    }
+  }
+
+  /**
+   * Dev: stop the test effects `u` of the way through the last test spell's flight (they hold
+   * there, light and all, while the game goes on); null lets them run again.
+   */
+  freezeTest(u: number | null): void {
+    if (u === null) {
+      this.testStop = null;
+      return;
+    }
+    let last: Spell | null = null;
+    for (const s of this.spells) if (s.test && (!last || s.born > last.born)) last = s;
+    this.testStop = last ? last.testBorn + u * last.flight.flight : this.testTime;
+  }
+
+  /** Dev: the spells in flight (head, direction, phase) for checks and the camera orbit. */
+  spellsInFlight(): { head: Vector3; dir: Vector3; u: number; test: boolean; lit: boolean; from: Vector3; to: Vector3; lift: number; length: number; travelled: number }[] {
+    return this.spells
+      .filter((s) => s.live)
+      .map((s) => ({
+        head: s.head.clone(),
+        dir: s.dir.clone(),
+        u: Math.min(1, s.flight.elapsed / s.flight.flight),
+        test: s.test,
+        lit: !!s.light,
+        from: s.flight.path.from.clone(),
+        to: s.flight.path.to.clone(),
+        lift: s.flight.path.lift,
+        length: s.flight.path.length,
+        travelled: s.flight.travelled,
+      }));
+  }
+
+  /** Dev: the spell lights (position, range, intensity) for the leak check. */
+  lightsInUse(): { pos: Vector3; distance: number; intensity: number; state: string }[] {
+    return this.spellLights.map((l) => ({ pos: l.light.position.clone(), distance: l.light.distance, intensity: l.light.intensity, state: l.state }));
   }
 
   private shotMesh(kind: ShotKind): Mesh | null {
@@ -611,10 +1248,14 @@ export class Particles {
 
   update(dt: number, camera: PerspectiveCamera, viewHeight: number, focus: Vector3): void {
     this.time += dt;
+    // The dev test effect keeps its own time, which stands still at a freeze point.
+    this.testStep = this.testStop === null ? dt : Math.max(0, Math.min(dt, this.testStop - this.testTime));
+    this.testTime += this.testStep;
     // Pixel size of a 1 m particle at 1 m.
     const scale = viewHeight / (2 * Math.tan((camera.fov * Math.PI) / 360));
-    for (const pool of [this.light, this.smoke, this.chips]) pool.material.uniforms.uScale.value = scale;
+    for (const pool of this.pools) pool.material.uniforms.uScale.value = scale;
 
+    // Hits waiting for a projectile land first, so a flight's end and its hit share a frame.
     for (let i = this.pending.length - 1; i >= 0; i--) {
       if (this.pending[i].at <= this.time) {
         const p = this.pending.splice(i, 1)[0];
@@ -622,10 +1263,11 @@ export class Particles {
       }
     }
     this.updateShots(dt);
+    for (const sp of this.spells) if (sp.live) this.updateSpell(sp, sp.test ? this.testStep : dt);
+    this.updateLights(dt, camera);
     this.ambient(dt, focus);
-    this.light.update(dt);
-    this.smoke.update(dt);
-    this.chips.update(dt);
+    // The pools age after the shots: a trail square laid down this frame is aged once.
+    for (const pool of this.pools) pool.update(dt, this.testStep);
   }
 
   private updateShots(dt: number): void {
@@ -644,12 +1286,10 @@ export class Particles {
         else if (s.kind === 'bomb') s.mesh.rotateX(s.t * 8);
         else s.mesh.rotateX(-Math.cos(k * Math.PI) * s.arc * 0.6);
       }
-      // Trail.
-      const n = s.kind === 'spell' ? 4 : s.kind === 'bomb' ? 2 : 1;
+      // Trail (spells fly apart, see updateSpell).
+      const n = s.kind === 'bomb' ? 2 : 1;
       for (let j = 0; j < n; j++) {
-        if (s.kind === 'spell') {
-          this.light.spawn(p.x + spread(0.05), p.y + spread(0.05), p.z + spread(0.05), spread(0.3), spread(0.3), spread(0.3), s.color, j === 0 ? 0.32 : 0.14, 0.3, { grow: -0.8, fadeIn: 0.01 });
-        } else if (s.kind === 'bomb') {
+        if (s.kind === 'bomb') {
           this.light.spawn(p.x, p.y + 0.12, p.z, spread(0.4), rnd(0.2, 0.8), spread(0.4), tmpColor.setHex(0xffc040), 0.08, 0.3, { grow: -0.6 });
         } else {
           this.light.spawn(p.x, p.y, p.z, 0, 0, 0, s.color, 0.05, 0.18, { alpha: 0.6, grow: -0.5 });
@@ -701,7 +1341,11 @@ export class Particles {
   }
 
   dispose(): void {
-    for (const pool of [this.light, this.smoke, this.chips]) pool.dispose();
+    for (const pool of this.pools) pool.dispose();
+    for (const l of this.spellLights) {
+      l.light.removeFromParent();
+      l.light.dispose();
+    }
     for (const t of this.ownTextures) t.dispose();
     for (const list of this.shotMeshes.values()) for (const m of list) m.geometry.dispose();
   }
